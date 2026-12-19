@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { closeDayPay, reopenDayPay } from "./payroll.mjs";
 import {
   reasons,
   splitReview,
@@ -397,6 +398,7 @@ export async function settlementRequest({
         { status: s.status, review: priorReview },
         { review: r },
       ),
+      ...closeDayPay(q, f, u.id, b.id),
     );
   } else if (path === "reopenDay") {
     statements.push(
@@ -468,6 +470,7 @@ export async function settlementRequest({
         { status: "reopened", version: result.version },
         b.reason,
       ),
+      ...reopenDayPay(q, f, b.id),
     );
   }
   try {

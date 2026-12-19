@@ -1,3 +1,7 @@
+DROP TABLE incentive_awards;
+--> statement-breakpoint
+DROP TABLE staff_incentives;
+--> statement-breakpoint
 DROP TABLE sales_bill_lines;
 --> statement-breakpoint
 DROP TABLE sales_bills;

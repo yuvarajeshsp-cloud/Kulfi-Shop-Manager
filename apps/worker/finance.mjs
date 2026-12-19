@@ -97,7 +97,8 @@ export async function financeRequest({
     const balances =
       b.type === "salary"
         ? await get(
-            `SELECT p.id,u.name,coalesce(sum(CASE WHEN t.kind='accrual' THEN t.amount_paise ELSE 0 END),0) accrued,coalesce(sum(CASE WHEN t.kind='advance' THEN t.amount_paise ELSE 0 END),0) advances,coalesce(sum(CASE WHEN t.kind='payment' THEN t.amount_paise ELSE 0 END),0) payments
+            `SELECT p.id,u.name,coalesce(sum(CASE WHEN t.kind='accrual' THEN t.amount_paise ELSE 0 END),0) accrued,coalesce(sum(CASE WHEN t.kind='advance' THEN t.amount_paise ELSE 0 END),0) advances,coalesce(sum(CASE WHEN t.kind='payment' THEN t.amount_paise ELSE 0 END),0) payments,
+   coalesce((SELECT sum(a.amount_paise) FROM incentive_awards a WHERE a.franchise_id=p.franchise_id AND a.staff_id=p.id AND a.voided=0),0) incentive
    FROM staff_profiles p JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id LEFT JOIN salary_transactions t ON t.franchise_id=p.franchise_id AND t.staff_id=p.id AND t.voided=0 WHERE p.franchise_id=? AND u.role='staff' GROUP BY p.id,u.name ORDER BY u.name`,
             f,
           )

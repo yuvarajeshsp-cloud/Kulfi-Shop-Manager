@@ -9,6 +9,7 @@ import { dailySchemas, dailyRequest } from "./daily.mjs";
 import { stockRequest, stockSchemas } from "./inventory.mjs";
 import { catalogSchemas, catalogRequest } from "./catalog.mjs";
 import { kioskSchemas, kioskRequest } from "./kiosk.mjs";
+import { payrollSchemas, payrollRequest } from "./payroll.mjs";
 import {
   name,
   mobile,
@@ -106,6 +107,7 @@ const schemas = {
     }),
   ]),
   ...kioskSchemas,
+  ...payrollSchemas,
   ...shopLossSchemas,
   setup,
   login: z.object({
@@ -480,6 +482,8 @@ export async function handle(request, env) {
       return await financeRequest({ path, b, f, u, q, db, answer, fail, hash });
     if (Object.hasOwn(kioskSchemas, path))
       return await kioskRequest({ path, b, f, u, q, db, answer, fail });
+    if (Object.hasOwn(payrollSchemas, path))
+      return await payrollRequest({ path, b, f, u, q, db, answer, fail });
     if (Object.hasOwn(shopLossSchemas, path))
       return await shopLossRequest({
         path,
@@ -523,7 +527,7 @@ export async function handle(request, env) {
     if (path === "team") {
       const [people, devices] = await db.batch([
         q(
-          "SELECT u.id,u.name,u.mobile,u.status,u.version,p.salary_type,p.salary_paise,p.version AS salary_version,p.joining_date,p.offline_hours FROM users u JOIN staff_profiles p ON p.franchise_id=u.franchise_id AND p.user_id=u.id WHERE u.franchise_id=? AND u.role='staff' ORDER BY u.name",
+          "SELECT u.id,u.name,u.mobile,u.status,u.version,p.salary_type,p.salary_paise,p.version AS salary_version,p.joining_date,p.offline_hours,i.enabled AS incentive_enabled,i.period AS incentive_period,i.slabs AS incentive_slabs,i.version AS incentive_version FROM users u JOIN staff_profiles p ON p.franchise_id=u.franchise_id AND p.user_id=u.id LEFT JOIN staff_incentives i ON i.franchise_id=p.franchise_id AND i.staff_id=p.id WHERE u.franchise_id=? AND u.role='staff' ORDER BY u.name",
           f,
         ),
         q(

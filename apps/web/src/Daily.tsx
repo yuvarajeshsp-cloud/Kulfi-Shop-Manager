@@ -11,6 +11,7 @@ import { inr } from "../../../packages/shared";
 import { api } from "./access";
 import { db, type Operation } from "./offline";
 import { isBill, isVoid, type Bill, type BillLine } from "./kioskOps";
+import type { Incentive } from "./Incentive";
 import { AddRecord, Facts } from "./Records";
 import "./daily.css";
 
@@ -54,7 +55,7 @@ type Options = {
   })[];
 };
 type List = { rows: Day[]; more: boolean };
-type Assigned = { sessions: Session[] };
+type Assigned = { sessions: Session[]; incentive?: Incentive | null };
 const err = (e: unknown) => (e instanceof Error ? e.message : "service");
 function useLabels() {
   const { t, i18n } = useTranslation(),

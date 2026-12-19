@@ -1,5 +1,6 @@
 import { reportReturns } from "./returns.mjs";
 import { billsFor } from "./kiosk.mjs";
+import { incentiveFor } from "./payroll.mjs";
 import { provisional } from "../../packages/shared/sales.ts";
 import { z } from "zod";
 const id = z.uuid(),
@@ -207,9 +208,15 @@ export async function dailyRequest({
       u.id,
       now,
     ).all();
+    const profile = await q(
+      "SELECT id FROM staff_profiles WHERE franchise_id=? AND user_id=?",
+      f,
+      u.id,
+    ).first();
     return answer({
       scope: [f, u.id, u.device].join(":"),
       sessions: await details(q, f, rows.results, false),
+      incentive: profile ? await incentiveFor(q, f, profile.id, now) : null,
     });
   }
   if (path === "issueOptions") {

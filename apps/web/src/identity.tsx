@@ -1,3 +1,4 @@
+import { IncentiveSettings } from "./Incentive";
 import { Grid, pages } from "./Workspace";
 
 import { PageActions } from "./PageActions";
@@ -625,6 +626,10 @@ type Person = {
   salary_version: number;
   joining_date: string;
   offline_hours: number;
+  incentive_enabled?: number | null;
+  incentive_period?: "daily" | "monthly" | null;
+  incentive_slabs?: string | null;
+  incentive_version?: number | null;
 };
 type Device = {
   id: string;
@@ -781,6 +786,21 @@ export function Manage({
                     : t("onlineOnly"),
                 ],
               ]}
+            />
+            <IncentiveSettings
+              key={"inc" + member.id + member.incentive_version}
+              staffUser={member.id}
+              current={
+                member.incentive_version
+                  ? {
+                      enabled: !!member.incentive_enabled,
+                      period: member.incentive_period || "daily",
+                      slabs: JSON.parse(member.incentive_slabs || "[]"),
+                      version: member.incentive_version,
+                    }
+                  : null
+              }
+              onSaved={() => void load()}
             />
             <StaffRecords key={member.id} id={member.id} />
             <details className="wsRelated">

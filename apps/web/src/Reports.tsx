@@ -52,6 +52,7 @@ const enumLabels: Record<string, string> = {
   sample: "loss_sample",
   other: "loss_other",
   accrual: "fin_accrual",
+  incentive: "fin_incentive",
   advance: "fin_advance",
   payment: "fin_payment",
   cash: "fin_cash",

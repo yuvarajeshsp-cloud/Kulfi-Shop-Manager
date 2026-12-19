@@ -226,3 +226,56 @@
   padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
   background: var(--bg, #f6f9f8);
 }
+.incentiveProgress {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--mint);
+  color: var(--teal);
+  font-weight: 700;
+}
+.incentiveProgress small {
+  font-weight: 600;
+}
+.incentiveProgress i {
+  height: 8px;
+  border-radius: 4px;
+  background: white;
+  overflow: hidden;
+}
+.incentiveProgress b {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--teal);
+}
+.incentiveBox {
+  display: grid;
+  gap: 8px;
+  margin-block: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.incentiveBox h3 {
+  margin: 0;
+}
+.incentiveBox .slabRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+.incentiveBox button {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.incentiveBox .check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

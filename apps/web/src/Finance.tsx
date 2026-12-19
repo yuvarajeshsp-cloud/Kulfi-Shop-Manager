@@ -47,6 +47,7 @@ type Bal = {
   accrued: number;
   advances: number;
   payments: number;
+  incentive?: number;
 };
 type List = { rows: Row[]; more: boolean; balances: Bal[] };
 type Preview = {
@@ -234,16 +235,27 @@ export function Finance({ type, record }: { type: Type; record: string }) {
                   <Facts
                     items={[
                       [label("earned"), money(b.accrued)],
+                      [label("incentive"), money(b.incentive ?? 0)],
                       [label("advance"), money(b.advances)],
                       [label("payment"), money(b.payments)],
                       [
                         label(
-                          balance(b.accrued, b.advances, b.payments) < 0
+                          balance(
+                            b.accrued + (b.incentive ?? 0),
+                            b.advances,
+                            b.payments,
+                          ) < 0
                             ? "credit"
                             : "outstanding",
                         ),
                         money(
-                          Math.abs(balance(b.accrued, b.advances, b.payments)),
+                          Math.abs(
+                            balance(
+                              b.accrued + (b.incentive ?? 0),
+                              b.advances,
+                              b.payments,
+                            ),
+                          ),
                         ),
                       ],
                     ]}

@@ -14,6 +14,7 @@ import {
   type Bill,
   type BillLine,
 } from "./kioskOps";
+import { IncentiveProgress } from "./Incentive";
 import "./kiosk.css";
 
 type Assigned = ReturnType<typeof useAssigned>;
@@ -218,6 +219,17 @@ export function Kiosk({
         )}
         <KioskLock user={user} locked={locked} />
       </div>
+      {staff && day && state.data?.incentive?.enabled && (
+        <IncentiveProgress
+          inc={state.data.incentive}
+          pieces={
+            totals.pieces +
+            (state.data.incentive.period === "monthly"
+              ? (state.data.incentive.monthPieces ?? 0)
+              : 0)
+          }
+        />
+      )}
       {ownerError && <p role="alert">{t(ownerError)}</p>}
       {!day ? (
         <p className="panel">{t("kiosk_none")}</p>

@@ -1,6 +1,11 @@
 import { handle, checkAuth } from "./auth.mjs";
+import { runMonthly } from "./payroll.mjs";
 import files from "kulfi-assets";
 export default {
+  // Nightly: post last month's monthly wages and incentives (idempotent).
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(runMonthly(env.DB));
+  },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path.startsWith("/api/")) return handle(request, env);

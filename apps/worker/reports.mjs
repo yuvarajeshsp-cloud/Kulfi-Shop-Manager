@@ -44,9 +44,12 @@ const specs = {
  FROM v_cash_reconciliation r JOIN daily_sessions s ON s.franchise_id=r.franchise_id AND s.id=r.session_id
  JOIN staff_profiles p ON p.franchise_id=s.franchise_id AND p.id=s.staff_id JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id
  WHERE r.franchise_id=? AND s.business_date BETWEEN ? AND ? AND s.status='closed'`,
-  salary: `SELECT s.business_date day,u.name,s.kind,s.amount_paise amount,s.id FROM salary_transactions s
+  salary: `WITH r AS (SELECT ? f,? a,? b) SELECT s.business_date day,u.name,s.kind,s.amount_paise amount,s.id FROM r,salary_transactions s
  JOIN staff_profiles p ON p.franchise_id=s.franchise_id AND p.id=s.staff_id JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id
- WHERE s.franchise_id=? AND s.business_date BETWEEN ? AND ? AND s.voided=0`,
+ WHERE s.franchise_id=r.f AND s.business_date BETWEEN r.a AND r.b AND s.voided=0
+ UNION ALL SELECT i.period_end,u.name,'incentive',i.amount_paise,i.id FROM r,incentive_awards i
+ JOIN staff_profiles p ON p.franchise_id=i.franchise_id AND p.id=i.staff_id JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id
+ WHERE i.franchise_id=r.f AND i.period_end BETWEEN r.a AND r.b AND i.voided=0`,
   expenses: `SELECT business_date day,category,method,amount_paise amount,id FROM expenses WHERE franchise_id=? AND business_date BETWEEN ? AND ? AND voided=0`,
   profit: `SELECT business_date day,revenue_paise revenue,cogs_paise cost,gross_paise gross,non_sale_paise loss,salary_paise salary,expenses_paise expense,net_paise net
  FROM v_profit_loss WHERE franchise_id=? AND business_date BETWEEN ? AND ?`,
