@@ -31,6 +31,13 @@
 .dashMetrics .metric {
   min-width: 0;
 }
+.metricDelta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
 .dashGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

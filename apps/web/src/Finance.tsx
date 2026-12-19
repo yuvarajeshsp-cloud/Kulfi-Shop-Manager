@@ -3,6 +3,7 @@ import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { useEffect, useRef, useState } from "react";
+import { inr } from "../../../packages/shared";
 import { useTranslation } from "react-i18next";
 import { Button, Input, Select } from "../../../packages/ui";
 import { balance } from "../../../packages/shared/finance";
@@ -91,10 +92,7 @@ export function Finance({ type, record }: { type: Type; record: string }) {
   const [preview, showPreview] = useState<Preview>();
   const request = useRef({ key: "", id: "" });
   const base = "#owner/" + type;
-  const money = (n: number) =>
-    new Intl.NumberFormat(lang, { style: "currency", currency: "INR" }).format(
-      n / 100,
-    );
+  const money = (n: number) => inr(lang, n === 0 ? 0 : n / 100);
   const label = (s: string) => t("fin_" + s);
   useEffect(() => {
     let active = true;

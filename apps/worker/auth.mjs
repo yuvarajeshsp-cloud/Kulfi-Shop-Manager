@@ -145,6 +145,7 @@ const schemas = {
       .max(80),
   }),
   businessBackup: z.object({ current: z.string().min(1).max(128) }),
+  kioskUnlock: z.object({ secret: z.string().min(1).max(128) }),
   saveProfile: z.object({
     version,
     name,
@@ -456,6 +457,35 @@ export async function handle(request, env) {
           hash,
         });
       return await dailyRequest({ path, b, f, u, q, db, answer, fail, hash });
+    }
+    // A forgotten kiosk exit code is cleared with the owner's password,
+    // so staff cannot leave a kiosk the owner locked.
+    if (path === "kioskUnlock") {
+      const bucket = await hash("kiosk|" + f + u.id);
+      const limit = await one(
+        "INSERT INTO auth_limits(bucket,attempts,until_ms) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN until_ms<=? THEN 1 ELSE attempts+1 END,until_ms=CASE WHEN until_ms<=? THEN excluded.until_ms ELSE until_ms END RETURNING attempts",
+        bucket,
+        timestamp + 900000,
+        timestamp,
+        timestamp,
+      );
+      if (limit.attempts > 5) return fail("locked", 429);
+      const owner = await one(
+        "SELECT auth_ref FROM users WHERE franchise_id=? AND id=? AND role='owner' AND status='active'",
+        f,
+        install.owner_id,
+      );
+      const expected = owner?.auth_ref || "";
+      const check = await derive(
+        env.KULFI_AUTH_PEPPER,
+        b.secret,
+        expected.split(":")[1],
+      );
+      let diff = expected.length ^ check.length;
+      for (let i = 0; i < check.length; i++)
+        diff |= check.charCodeAt(i) ^ expected.charCodeAt(i);
+      if (!owner || diff) return fail("badLogin", 401);
+      return answer({ ok: true });
     }
     if (path === "language") {
       await q(

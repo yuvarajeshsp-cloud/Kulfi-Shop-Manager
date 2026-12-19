@@ -87,7 +87,7 @@ const testAccount: Account = {
   until: new Date(Date.now() + 3600000).toISOString(),
 };
 it("displays stored paise in rupees", () => {
-  expect(salaryLabel("en-IN", 25000)).toBe("₹250.00");
+  expect(salaryLabel("en-IN", 25000)).toBe("₹250");
   expect(salaryLabel("en-IN", 25075)).toBe("₹250.75");
 });
 it("encrypts staff identity and checks the PIN after database reopen", async () => {

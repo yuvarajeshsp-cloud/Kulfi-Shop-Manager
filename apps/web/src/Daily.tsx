@@ -9,6 +9,8 @@ import { useTranslation } from "react-i18next";
 import { Check, PackageCheck, ArrowRight, RefreshCw } from "lucide-react";
 import { Button, Input, Select } from "../../../packages/ui";
 import { inr } from "../../../packages/shared";
+import { businessToday } from "../../../packages/shared/finance";
+import { dateBefore } from "../../../packages/shared/restock";
 import { api } from "./access";
 import { db, type Operation } from "./offline";
 import { isBill, isVoid, type Bill, type BillLine } from "./kioskOps";
@@ -60,11 +62,29 @@ type Options = {
 type List = { rows: Day[]; more: boolean };
 type Assigned = { sessions: Session[]; incentive?: Incentive | null };
 const err = (e: unknown) => (e instanceof Error ? e.message : "service");
+// "Today", "Yesterday", "Sat, 19 Dec"; the year only when it differs.
+export function friendlyDay(
+  t: (key: string) => string,
+  lng: string,
+  day: string,
+) {
+  const today = businessToday();
+  if (day === today) return t("dayToday");
+  if (day === dateBefore(today, 1)) return t("dayYesterday");
+  return new Date(day + "T00:00:00+05:30").toLocaleDateString(lng, {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+  });
+}
 function useLabels() {
   const { t, i18n } = useTranslation(),
     lng = i18n.language;
   return {
     t,
+    day: (day: string) => friendlyDay(t, lng, day),
     date: (day: string) =>
       new Date(day + "T00:00:00+05:30").toLocaleDateString(lng, {
         timeZone: "Asia/Kolkata",
@@ -421,7 +441,7 @@ function Retry({ error, retry }: { error: string; retry: () => void }) {
   );
 }
 export function Daily({ record }: { record: string }) {
-  const { t } = useLabels();
+  const { t, day } = useLabels();
   const {
     i18n: { language: locale },
   } = useTranslation();
@@ -490,8 +510,17 @@ export function Daily({ record }: { record: string }) {
                 tone: d.status === "closed" ? "good" : "warn",
                 meter:
                   d.sold != null && d.issued ? d.sold / d.issued : undefined,
-                cells: [
+                extra: d.business_date,
+                keys: [
                   d.business_date,
+                  d.name,
+                  d.status,
+                  d.issued ?? 0,
+                  d.sold ?? -1,
+                  d.revenue ?? -1,
+                ],
+                cells: [
+                  day(d.business_date),
                   d.name,
                   t("day_" + d.status),
                   d.issued ?? 0,

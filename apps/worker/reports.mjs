@@ -174,6 +174,14 @@ export async function reportRequest({ path, b, f, q, db, answer, fail }) {
         `SELECT DISTINCT business_date day FROM daily_sessions WHERE franchise_id=? AND business_date BETWEEN ? AND ? AND status<>'closed'`,
         ...range,
       ),
+      // The same number of days just before, for the up/down arrows.
+      q(
+        `SELECT coalesce(sum(revenue_paise),0) revenue,coalesce(sum(gross_paise),0) gross,
+        coalesce(sum(net_paise),0) net,count(*) days
+        FROM v_profit_loss WHERE franchise_id=? AND business_date BETWEEN ? AND ?`,
+        f,
+        ...previousRange(b.from, b.to),
+      ),
     ]);
     const [
       daily,
@@ -189,6 +197,7 @@ export async function reportRequest({ path, b, f, q, db, answer, fail }) {
       wasteDaily,
       low,
       openDays,
+      previous,
     ] = results.map((r) => r.results);
     const productRows = (rows) =>
       rows.map((r) => ({
@@ -218,6 +227,7 @@ export async function reportRequest({ path, b, f, q, db, answer, fail }) {
       pending: pending[0].n,
       low: low[0].n,
       openDays: openDays.map((r) => r.day),
+      previous: previous[0].days ? previous[0] : null,
     });
   }
   if (path === "dashboardData") {
@@ -331,4 +341,12 @@ export async function reportRequest({ path, b, f, q, db, answer, fail }) {
     breakdown: type === "salary" ? results[3].results : [],
     today,
   });
+}
+// The period of equal length that ends the day before `from`.
+export function previousRange(from, to) {
+  const day = 86400000,
+    start = Date.parse(from + "T00:00:00Z"),
+    span = Date.parse(to + "T00:00:00Z") - start;
+  const iso = (t) => new Date(t).toISOString().slice(0, 10);
+  return [iso(start - day - span), iso(start - day)];
 }

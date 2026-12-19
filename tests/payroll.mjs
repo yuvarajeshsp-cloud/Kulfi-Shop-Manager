@@ -265,28 +265,64 @@ try {
     0,
   );
 
-  // Last month: one closed day for the monthly seller, then the monthly run.
+  // Last month: one closed day for the monthly seller. The month is already
+  // over, so closing it posts the monthly incentive at once; the run adds the wage.
+  const monthlyAward = () =>
+    sum(
+      "SELECT coalesce(sum(pieces),0) n FROM incentive_awards WHERE period='monthly' AND voided=0",
+    );
   const past = await allocate("Monthly", pastDay, 10);
   await close(past.id, 3);
+  assert.equal(await monthlyAward(), 7);
   const run = await call("payrollRun", { month: lastMonth });
   assert.deepEqual(
     { wages: run.wages, incentives: run.incentives },
-    { wages: 1, incentives: 1 },
+    { wages: 1, incentives: 0 },
   );
   const again = await call("payrollRun", { month: lastMonth });
   assert.deepEqual(
     { wages: again.wages, incentives: again.incentives },
     { wages: 0, incentives: 0 },
   );
+  // Reopening a day of a paid month works the incentive out again.
+  row = (await call("daily", { limit: 100 })).rows.find(
+    (r) => r.id === past.id,
+  );
+  await call("reopenDay", {
+    id: past.id,
+    version: row.version,
+    operation_id: id(),
+    reason: "recount",
+    confirmed: true,
+  });
+  assert.equal(await monthlyAward(), 0);
+  row = (await call("daily", { limit: 100 })).rows.find(
+    (r) => r.id === past.id,
+  );
+  await call("closeDay", {
+    id: past.id,
+    version: row.version,
+    operation_id: id(),
+    confirmed: true,
+    review: {
+      items: [{ product_id: pid, usable: 3, losses: [] }],
+      cash: 14000,
+      upi: 0,
+      handover: 14000,
+      verifiedUpi: 0,
+      expense: 0,
+    },
+  });
+  assert.equal(await monthlyAward(), 7);
   assert.equal(
     await sum(
-      "SELECT pieces n FROM incentive_awards WHERE period='monthly' AND voided=0",
+      "SELECT count(*) n FROM incentive_awards WHERE period='monthly' AND voided=0",
     ),
-    7,
+    1,
   );
   await assert.rejects(() => db.prepare("DELETE FROM incentive_awards").run());
   console.log(
-    "PASS automatic wage and slab incentive on close, reopen voids, payments, monthly run, owner excluded",
+    "PASS automatic wage and slab incentive on close, reopen voids, payments, monthly run, paid-month recompute, owner excluded",
   );
 } finally {
   await mf.dispose();

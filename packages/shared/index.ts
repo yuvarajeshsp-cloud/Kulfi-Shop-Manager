@@ -17,9 +17,15 @@ export const date = (locale: string, time = new Date()) =>
     dateStyle: "full",
     timeZone: "Asia/Kolkata",
   }).format(time);
-export const inr = (locale: string, n: number) =>
-  new Intl.NumberFormat(locale, { style: "currency", currency: "INR" }).format(
-    n,
-  );
+// Whole rupees show without ".00" (₹120, not ₹120.00); paise stay (₹12.50).
+export const inr = (locale: string, n: number) => {
+  const digits = Number.isInteger(n) ? 0 : 2;
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(n);
+};
 export const salaryLabel = (locale: string, paise: number) =>
   inr(locale, paise / 100);

@@ -104,3 +104,6 @@ Ported the Thulir/rajesh-hub BottomNav look to the phone bottom bar in Kulfi tea
 
 ## 20 December 2026 • Charts on daily-use screens
 Added lightweight Kulfi-styled charts: stock bars per flavour with minimum-stock markers, sold/returned/lost bars and a sold ring on day pages and the staff stock screen, flavour bars plus expected-vs-received collection, cash and UPI bars in the day review, sold meters on the daily list, paid/advance/owed bars on salary balances, stock-plus-order bars on smart restock, and a monthly sales ranking on the Staff tab, which now also has Add staff. Full tables remain under "All figures".
+
+## 20 December 2026 • Review follow-ups and kiosk limits
+Amounts drop ".00" for whole rupees. The Daily list and kiosk say Today, Yesterday or "Fri, 18 Dec". Dashboard money tiles show the change against the same number of days just before. Reports remember the last period on the device, and the pager says "Previous page" and hides when there is one page. A forgotten kiosk exit code can be cleared with the owner's password (rate limited). The owner kiosk keeps its open days on the device and queues bills offline. Closing or reopening a day of a finished month works that month's monthly incentive out again. No database migration.

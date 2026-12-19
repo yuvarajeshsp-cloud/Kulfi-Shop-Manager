@@ -1,8 +1,9 @@
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { ChartGroup, usePreferences } from "./Preferences";
 import { useEffect, useMemo, useState } from "react";
+import { inr } from "../../../packages/shared";
 import { useTranslation } from "react-i18next";
 import { api } from "./access";
 import { businessToday } from "../../../packages/shared/finance";
@@ -44,7 +45,13 @@ type Analytics = {
   pending: number;
   low: number;
   openDays?: string[];
+  previous?: { revenue: number; gross: number; net: number } | null;
 };
+// Change against the period just before; null when there is nothing to compare.
+function change(now: number, before: number | undefined) {
+  if (before == null || before === 0) return null;
+  return Math.round(((now - before) / Math.abs(before)) * 100);
+}
 const colors = [
   "#08766b",
   "#397eaa",
@@ -430,10 +437,7 @@ export function Dashboard({ online }: { online: boolean }) {
       active = false;
     };
   }, [from, to, valid, online, revision]);
-  const money = (n: number) =>
-    new Intl.NumberFormat(lang, { style: "currency", currency: "INR" }).format(
-      n === 0 ? 0 : n / 100,
-    );
+  const money = (n: number) => inr(lang, n === 0 ? 0 : n / 100);
   const qty = (n: number) => new Intl.NumberFormat(lang).format(n);
   const date = (s: string) =>
     new Date(s + "T00:00:00Z").toLocaleDateString(lang, {
@@ -542,14 +546,31 @@ export function Dashboard({ online }: { online: boolean }) {
             className="reportMetrics dashMetrics"
             aria-label={t("dash_summary")}
           >
-            {[
-              ["rep_revenue", money(data.totals.revenue), "reports/dailySales"],
-              ["rep_gross", money(data.totals.gross), "reports/profit"],
-              ["rep_net", money(data.totals.net), "reports/profit"],
-              ["rep_pending", qty(data.pending), "daily"],
-              ["dash_shop", qty(data.stock.shop), "inventory"],
-              ["rep_low", qty(data.low), "inventory/restock"],
-            ].map(([key, value, url]) => (
+            {(
+              [
+                [
+                  "rep_revenue",
+                  money(data.totals.revenue),
+                  "reports/dailySales",
+                  change(data.totals.revenue, data.previous?.revenue),
+                ],
+                [
+                  "rep_gross",
+                  money(data.totals.gross),
+                  "reports/profit",
+                  change(data.totals.gross, data.previous?.gross),
+                ],
+                [
+                  "rep_net",
+                  money(data.totals.net),
+                  "reports/profit",
+                  change(data.totals.net, data.previous?.net),
+                ],
+                ["rep_pending", qty(data.pending), "daily", null],
+                ["dash_shop", qty(data.stock.shop), "inventory", null],
+                ["rep_low", qty(data.low), "inventory/restock", null],
+              ] as [string, string, string, number | null][]
+            ).map(([key, value, url, delta]) => (
               <a className="panel metric" key={key} href={"#owner/" + url}>
                 <small>{t(key)}</small>
                 <strong
@@ -563,6 +584,23 @@ export function Dashboard({ online }: { online: boolean }) {
                 >
                   {value}
                 </strong>
+                {delta != null && (
+                  <span
+                    className={
+                      "metricDelta " + (delta < 0 ? "negative" : "positive")
+                    }
+                    title={t("dash_vsPrevious")}
+                  >
+                    {delta < 0 ? (
+                      <TrendingDown size={14} aria-hidden="true" />
+                    ) : (
+                      <TrendingUp size={14} aria-hidden="true" />
+                    )}
+                    {t(delta < 0 ? "dash_down" : "dash_up", {
+                      pct: Math.abs(delta).toLocaleString(lang) + "%",
+                    })}
+                  </span>
+                )}
               </a>
             ))}
           </section>

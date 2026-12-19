@@ -328,7 +328,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await cat.locator("[type=file]").setInputFiles("apps/web/public/icon192.png");
   await expect(cat.locator(".photo img")).toBeVisible();
   await press("Save");
-  await expect(cat.locator(".record")).toContainText("₹25.00");
+  await expect(cat.locator(".record")).toContainText("₹25");
   await check();
   await shot("catalog");
   await page.setViewportSize({ width: 360, height: 800 });
@@ -466,7 +466,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   });
   await page.locator("[name=hours]").selectOption("8");
   await submit();
-  await expect(page.locator(".person")).toContainText("₹250.00");
+  await expect(page.locator(".person")).toContainText("₹250");
   await shot("team");
   await page.locator(".person .recordLink").click();
   await expect(page.locator(".facts")).toContainText("9000000002");
@@ -674,7 +674,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(panel.locator("[name^=ret-]")).toHaveValue("7");
   await panel.locator("[name^=ret-]").fill("8");
   await panel.getByRole("button", { name: "Save returns" }).click();
-  await expect(panel.locator(".returnSummary")).toContainText("₹660.00");
+  await expect(panel.locator(".returnSummary")).toContainText("₹660");
   await expect(
     panel.getByText("Returns last updated by · Test", { exact: true }),
   ).toBeVisible();
@@ -711,7 +711,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   if (replay.status() === 409) {
     await page.goto("/#staff/sync");
     await expect(page.locator("main")).toContainText("Conflict");
-    await expect(page.locator("main")).toContainText("₹500.00");
+    await expect(page.locator("main")).toContainText("₹500");
     page.once("dialog", (d) => d.accept());
     await page.locator("main").getByRole("button", { name: "Discard" }).click();
     await page.goto("/#staff/collection");
@@ -737,7 +737,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await review.getByLabel("Verified UPI").fill("160.00");
   await review.getByLabel("Approved expenses from cash").fill("10.00");
   await review.getByLabel("Expense category").fill("Petrol");
-  await expect(review).toContainText("₹660.00");
+  await expect(review).toContainText("₹660");
   await panel.screenshot({
     path: "test-results/ownerReview.png",
     fullPage: true,
@@ -751,7 +751,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await panel.getByRole("button", { name: "Close day", exact: true }).click();
   await expect(panel.locator(".dailyPage")).toContainText("Closed");
   await panel.getByRole("button", { name: "View settlement" }).click();
-  await expect(panel.locator(".reviewTotals")).toContainText("₹660.00");
+  await expect(panel.locator(".reviewTotals")).toContainText("₹660");
   const analytics = await admin.newPage();
   await analytics.goto("/#owner/dashboard");
   await expect(
@@ -852,10 +852,10 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await panel.getByLabel("Amount").fill("100");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
-    panel.getByRole("heading", { name: "Test staff · ₹100.00" }),
+    panel.getByRole("heading", { name: "Test staff · ₹100" }),
   ).toBeVisible();
   await panel.locator('aside nav a[href="#owner/salary"]').click();
-  await expect(panel.locator(".financePage")).toContainText("₹100.00");
+  await expect(panel.locator(".financePage")).toContainText("₹100");
   await panel.screenshot({
     path: "test-results/salaryList.png",
     fullPage: true,

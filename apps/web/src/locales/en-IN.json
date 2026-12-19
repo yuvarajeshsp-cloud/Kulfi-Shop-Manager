@@ -546,5 +546,18 @@
   "chart_received": "Received",
   "chart_reported": "Reported",
   "chart_staffMonth": "Sales this month",
-  "chart_staffNote": "{{qty}} pcs · {{days}} days"
+  "chart_staffNote": "{{qty}} pcs · {{days}} days",
+  "dayToday": "Today",
+  "dayYesterday": "Yesterday",
+  "rep_prevPage": "Previous page",
+  "dash_vsPrevious": "Compared with the same number of days just before",
+  "dash_up": "Up {{pct}} vs before",
+  "dash_down": "Down {{pct}} vs before",
+  "kiosk_forgot": "Forgot the code?",
+  "kiosk_ownerPassword": "Owner's password",
+  "kiosk_forgotHint": "The owner's password unlocks the kiosk on any phone. Needs internet.",
+  "kiosk_wrongOwner": "That is not the owner's password.",
+  "kiosk_needOnline": "Connect to the internet to unlock with the owner's password.",
+  "kiosk_offlineOwner": "Offline: bills are saved on this phone and sent when the internet is back.",
+  "kiosk_notSaved": "This bill could not be saved because the day changed. Check the day and bill again."
 }

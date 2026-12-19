@@ -470,7 +470,7 @@ export async function settlementRequest({
         { status: "reopened", version: result.version },
         b.reason,
       ),
-      ...reopenDayPay(q, f, b.id),
+      ...reopenDayPay(q, f, u.id, b.id),
     );
   }
   try {

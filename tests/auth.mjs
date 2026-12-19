@@ -1026,6 +1026,14 @@ try {
     assert.equal(analytics.totals.revenue, profit.revenue_paise);
     assert.equal(analytics.totals.net, profit.net_paise);
     assert.equal(analytics.totals.gross, profit.gross_paise);
+    const before = await db
+      .prepare(
+        "SELECT coalesce(sum(revenue_paise),0) revenue,count(*) days FROM v_profit_loss WHERE business_date=date(?,'-1 day')",
+      )
+      .bind(date)
+      .first();
+    if (before.days) assert.equal(analytics.previous.revenue, before.revenue);
+    else assert.equal(analytics.previous, null);
     assert.ok(analytics.products.length > 0);
     assert.equal(
       analytics.products.reduce((n, p) => n + p.revenue, 0),

@@ -1,16 +1,19 @@
-// Kiosk tap-to-bill for staff (offline queue) and the owner (online).
-import { useCallback, useEffect, useMemo, useState } from "react";
+// Kiosk tap-to-bill for staff and the owner; bills queue offline on both.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Lock, LogOut, Minus, Plus, Trash2 } from "lucide-react";
 import { inr } from "../../../packages/shared";
 import { api, type Account } from "./access";
 import { Loader } from "./Loader";
-import type { Session, useAssigned } from "./Daily";
+import { db, type Operation } from "./offline";
+import { friendlyDay, type Session, type useAssigned } from "./Daily";
 import {
   billTotals,
   billedByProduct,
   mergeBills,
   isAck,
+  isBill,
+  isVoid,
   type Bill,
   type BillLine,
 } from "./kioskOps";
@@ -53,6 +56,134 @@ export function useKioskLock(userId: string) {
   return locked;
 }
 
+// The owner's open days are cached on this device and bills wait in the
+// outbox, so the owner can keep billing when the internet drops.
+function useOwnerKiosk(scope: string, enabled: boolean) {
+  const [days, setDays] = useState<Day[]>();
+  const [ops, setOps] = useState<Operation[]>([]);
+  const [error, setError] = useState("");
+  const [stale, setStale] = useState(false);
+  const running = useRef(false);
+  const sync = useCallback(async () => {
+    if (!enabled || running.current) return;
+    running.current = true;
+    let problem = "";
+    const local = async () => {
+      const queue = await db.operations(scope);
+      setOps(
+        queue.filter(
+          (o) =>
+            (isBill(o) || isVoid(o)) &&
+            !["synced", "conflict"].includes(o.state),
+        ),
+      );
+    };
+    try {
+      await local();
+      const cached = await db.read<Day[]>(scope, "kioskDays");
+      if (cached) setDays((d) => d ?? cached);
+      try {
+        if (!navigator.onLine) throw Error("needOnline");
+        await db.flush(scope, async (op) => {
+          if (!isBill(op) && !isVoid(op)) return "failed";
+          const p = op.payload;
+          try {
+            if (p.type === "bill")
+              await api("bill", {
+                id: p.id,
+                session_id: p.session_id,
+                method: p.method,
+                billed_at: p.billed_at,
+                items: p.items,
+              });
+            else await api("voidBill", { id: p.id, reason: p.reason });
+            return "synced";
+          } catch (e) {
+            const m = e instanceof Error ? e.message : "";
+            if (["changed", "billOver", "denied"].includes(m)) {
+              problem = m === "billOver" ? "billOver" : "kiosk_notSaved";
+              return "conflict";
+            }
+            throw e;
+          }
+        });
+        const list = await api<{ rows: Day[] }>("daily", { limit: 60 });
+        const open = list.rows.filter((r) => openStatus.includes(r.status));
+        const fresh = await Promise.all(
+          open.map((r) => api<Day>("daily", { id: r.id })),
+        );
+        await db.write(scope, "kioskDays", fresh);
+        setDays(fresh);
+        setStale(false);
+        setError(problem);
+      } catch (e) {
+        setStale(true);
+        const m = e instanceof Error ? e.message : "";
+        if (!cached)
+          setError(
+            ["needOnline", "expired", "denied"].includes(m)
+              ? m
+              : navigator.onLine
+                ? "service"
+                : "needOnline",
+          );
+        else if (problem) setError(problem);
+      }
+      await local();
+    } finally {
+      running.current = false;
+    }
+  }, [scope, enabled]);
+  useEffect(() => {
+    if (!enabled) return;
+    void sync();
+    const timer = setInterval(() => void sync(), 45000);
+    const online = () => void sync();
+    window.addEventListener("online", online);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", online);
+    };
+  }, [enabled, sync]);
+  async function saveBill(
+    day: Day,
+    method: "cash" | "upi",
+    items: BillLine[],
+    total: number,
+  ) {
+    const id = crypto.randomUUID();
+    await db.save(
+      scope,
+      {
+        type: "bill",
+        id,
+        session_id: day.id,
+        method,
+        billed_at: new Date().toISOString(),
+        items,
+        total,
+      },
+      day.version,
+      [],
+      id,
+    );
+    await sync();
+  }
+  async function voidBill(day: Day, id: string, reason: string) {
+    const parent = (await db.operations(scope)).find(
+      (o) => isBill(o) && o.payload.id === id && o.state !== "synced",
+    );
+    await db.save(
+      scope,
+      { type: "voidBill", id, session_id: day.id, reason },
+      day.version,
+      parent ? [parent.id] : [],
+    );
+    await sync();
+  }
+  return { days, ops, error, stale, saveBill, voidBill };
+}
+
 export function Kiosk({
   user,
   state,
@@ -68,29 +199,16 @@ export function Kiosk({
   const staff = user.role === "staff";
   const errorKey = (e: unknown): string =>
     e instanceof Error && i18n.exists(e.message) ? String(e.message) : "failed";
-  const [ownerDays, setOwnerDays] = useState<Day[]>();
-  const [ownerError, setOwnerError] = useState("");
+  const owner = useOwnerKiosk(
+    [user.franchise, user.id, user.device].join(":"),
+    !staff,
+  );
+  const ownerDays = owner.days,
+    ownerError = owner.error;
   const [chosen, choose] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
   const [message, say] = useState("");
   const [busy, wait] = useState(false);
-
-  const loadOwner = useCallback(async () => {
-    if (staff) return;
-    try {
-      const list = await api<{ rows: Day[] }>("daily", { limit: 60 });
-      const open = list.rows.filter((r) => openStatus.includes(r.status));
-      setOwnerDays(
-        await Promise.all(open.map((r) => api<Day>("daily", { id: r.id }))),
-      );
-      setOwnerError("");
-    } catch (e) {
-      setOwnerError(e instanceof Error ? e.message : "service");
-    }
-  }, [staff]);
-  useEffect(() => {
-    void loadOwner();
-  }, [loadOwner]);
 
   const days: Day[] = useMemo(
     () =>
@@ -106,9 +224,7 @@ export function Kiosk({
     days.find((d) => d.business_date === today) ||
     days[0];
   const bills: Bill[] = day
-    ? staff
-      ? mergeBills(day.id, day.bills, state.ops)
-      : (day.bills ?? [])
+    ? mergeBills(day.id, day.bills, staff ? state.ops : owner.ops)
     : [];
   const billed = billedByProduct(bills);
   const totals = billTotals(bills);
@@ -145,16 +261,7 @@ export function Kiosk({
     const items = lines.map(({ product_id, qty }) => ({ product_id, qty }));
     try {
       if (staff) await state.saveBill(day, method, items, total);
-      else {
-        await api("bill", {
-          id: crypto.randomUUID(),
-          session_id: day.id,
-          method,
-          billed_at: new Date().toISOString(),
-          items,
-        });
-        await loadOwner();
-      }
+      else await owner.saveBill(day, method, items, total);
       setCart({});
       say(t("kiosk_saved", { amount: money(total) }));
     } catch (e) {
@@ -169,10 +276,7 @@ export function Kiosk({
     if (!reason || reason.length < 3) return;
     try {
       if (staff) await state.voidBill(day, bill.id, reason);
-      else {
-        await api("voidBill", { id: bill.id, reason });
-        await loadOwner();
-      }
+      else await owner.voidBill(day, bill.id, reason);
     } catch (e) {
       say(t(errorKey(e)));
     }
@@ -195,7 +299,7 @@ export function Kiosk({
             >
               {days.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.business_date} · {d.name}
+                  {friendlyDay(t, lng, d.business_date)} · {d.name}
                 </option>
               ))}
             </select>
@@ -203,7 +307,7 @@ export function Kiosk({
         ) : (
           day && (
             <strong className="kioskDay">
-              {day.name} · {day.business_date}
+              {day.name} · {friendlyDay(t, lng, day.business_date)}
             </strong>
           )
         )}
@@ -231,6 +335,9 @@ export function Kiosk({
         />
       )}
       {ownerError && <p role="alert">{t(ownerError)}</p>}
+      {!staff && owner.stale && ownerDays && (
+        <p className="notice">{t("kiosk_offlineOwner")}</p>
+      )}
       {!day ? (
         <p className="panel">{t("kiosk_none")}</p>
       ) : needsReceipt ? (
@@ -382,7 +489,36 @@ function KioskLock({ user, locked }: { user: Account; locked: boolean }) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [forgot, setForgot] = useState(false);
+  const [secret, setSecret] = useState("");
   const valid = /^\d{4}$/.test(code);
+  function close() {
+    setOpen(false);
+    setForgot(false);
+    setCode("");
+    setSecret("");
+    setError("");
+  }
+  async function reset() {
+    if (!secret) return;
+    try {
+      await api("kioskUnlock", { secret });
+      localStorage.removeItem(LOCK);
+      close();
+      announce();
+    } catch (e) {
+      setSecret("");
+      setError(
+        t(
+          e instanceof Error && e.message === "locked"
+            ? "locked"
+            : e instanceof Error && e.message === "badLogin"
+              ? "kiosk_wrongOwner"
+              : "kiosk_needOnline",
+        ),
+      );
+    }
+  }
   async function submit() {
     if (!valid) return;
     const hash = await digest(user.id + ":" + code);
@@ -406,6 +542,38 @@ function KioskLock({ user, locked }: { user: Account; locked: boolean }) {
         {locked ? <LogOut size={18} /> : <Lock size={18} />}
         {t(locked ? "kiosk_exit" : "kiosk_lock")}
       </button>
+    );
+  if (forgot)
+    return (
+      <form
+        className="kioskCode"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void reset();
+        }}
+      >
+        <label>
+          <span>{t("kiosk_ownerPassword")}</span>
+          <input
+            className="field"
+            type="password"
+            autoComplete="off"
+            autoFocus
+            value={secret}
+            onChange={(e) => setSecret(e.target.value)}
+          />
+        </label>
+        <small>{t("kiosk_forgotHint")}</small>
+        {error && <small role="alert">{error}</small>}
+        <div className="kioskCodeActions">
+          <button type="submit" disabled={!secret}>
+            {t("kiosk_exit")}
+          </button>
+          <button type="button" onClick={close}>
+            {t("kiosk_close")}
+          </button>
+        </div>
+      </form>
     );
   return (
     <form
@@ -434,17 +602,23 @@ function KioskLock({ user, locked }: { user: Account; locked: boolean }) {
         <button type="submit" disabled={!valid}>
           {t(locked ? "kiosk_exit" : "kiosk_start")}
         </button>
+        <button type="button" onClick={close}>
+          {t("kiosk_close")}
+        </button>
+      </div>
+      {locked && (
         <button
           type="button"
+          className="kioskForgot"
           onClick={() => {
-            setOpen(false);
+            setForgot(true);
             setCode("");
             setError("");
           }}
         >
-          {t("kiosk_close")}
+          {t("kiosk_forgot")}
         </button>
-      </div>
+      )}
     </form>
   );
 }

@@ -31,9 +31,46 @@ export const payrollSchemas = {
 const best = (field, pieces) =>
   `(SELECT json_extract(value,'$.${field}') FROM json_each(i.slabs) WHERE json_extract(value,'$.min')<=${pieces} ORDER BY json_extract(value,'$.min') DESC LIMIT 1)`;
 
+// When a day of an already-finished month is closed or reopened, that
+// month's monthly incentive is worked out again from the closed days.
+function monthlyRedo(q, f, ownerId, sessionId) {
+  const today = istToday();
+  const scope = `WITH d AS (SELECT franchise_id,staff_id,date(business_date,'start of month') first,
+ date(business_date,'start of month','+1 month','-1 day') last FROM daily_sessions WHERE franchise_id=? AND id=?),
+ x AS (SELECT coalesce(sum(s.final_qty),0) pieces FROM v_daily_sales s JOIN d ON s.franchise_id=d.franchise_id
+ AND s.staff_id=d.staff_id WHERE s.status='closed' AND s.business_date BETWEEN d.first AND d.last)`;
+  return [
+    q(
+      `${scope} UPDATE incentive_awards SET voided=1,voided_at=${stamp}
+ WHERE franchise_id=? AND voided=0 AND period='monthly'
+ AND staff_id=(SELECT staff_id FROM d) AND period_start=(SELECT first FROM d) AND (SELECT last FROM d)<?
+ AND pieces<>(SELECT pieces FROM x)
+ AND EXISTS(SELECT 1 FROM staff_incentives i WHERE i.franchise_id=? AND i.staff_id=(SELECT staff_id FROM d) AND i.enabled=1 AND i.period='monthly')`,
+      f,
+      sessionId,
+      f,
+      today,
+      f,
+    ),
+    q(
+      `${scope} INSERT INTO incentive_awards(id,franchise_id,created_by,staff_id,period,period_start,period_end,pieces,slab_min,amount_paise)
+ SELECT ?,i.franchise_id,?,i.staff_id,'monthly',d.first,d.last,x.pieces,${best("min", "x.pieces")},${best("amount", "x.pieces")}
+ FROM d JOIN staff_incentives i ON i.franchise_id=d.franchise_id AND i.staff_id=d.staff_id JOIN x
+ WHERE i.enabled=1 AND i.period='monthly' AND d.last<?
+ AND EXISTS(SELECT 1 FROM json_each(i.slabs) WHERE json_extract(value,'$.min')<=x.pieces)
+ AND NOT EXISTS(SELECT 1 FROM incentive_awards a WHERE a.franchise_id=d.franchise_id AND a.staff_id=d.staff_id AND a.period='monthly' AND a.period_start=d.first AND a.voided=0)`,
+      f,
+      sessionId,
+      uuid(),
+      ownerId,
+      today,
+    ),
+  ];
+}
 // Appended to the close batch after the session is marked closed.
 export function closeDayPay(q, f, ownerId, sessionId) {
   return [
+    ...monthlyRedo(q, f, ownerId, sessionId),
     q(
       `INSERT INTO salary_transactions(id,franchise_id,created_by,staff_id,business_date,period_start,period_end,kind,amount_paise,operation_id,basis,rate_paise)
  SELECT ?,p.franchise_id,?,p.id,d.business_date,d.business_date,d.business_date,'accrual',p.salary_paise,?,'daily',p.salary_paise
@@ -65,8 +102,9 @@ export function closeDayPay(q, f, ownerId, sessionId) {
   ];
 }
 // Appended to the reopen batch: the day's wage and incentive come back on re-close.
-export function reopenDayPay(q, f, sessionId) {
+export function reopenDayPay(q, f, ownerId, sessionId) {
   return [
+    ...monthlyRedo(q, f, ownerId, sessionId),
     q(
       `UPDATE salary_transactions SET voided=1,version=version+1,updated_at=${stamp}
  WHERE franchise_id=? AND kind='accrual' AND voided=0 AND basis='daily' AND period_start=period_end

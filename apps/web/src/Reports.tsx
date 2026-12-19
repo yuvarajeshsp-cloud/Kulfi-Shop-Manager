@@ -1,6 +1,7 @@
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { useEffect, useRef, useState } from "react";
+import { inr } from "../../../packages/shared";
 import { useTranslation } from "react-i18next";
 import { Button, Input, Select } from "../../../packages/ui";
 import { businessToday } from "../../../packages/shared/finance";
@@ -64,10 +65,7 @@ function useFormat() {
     t,
     i18n: { language: lang },
   } = useTranslation();
-  const money = (n: number) =>
-    new Intl.NumberFormat(lang, { style: "currency", currency: "INR" }).format(
-      n / 100,
-    );
+  const money = (n: number) => inr(lang, n === 0 ? 0 : n / 100);
   const qty = (n: number) =>
     n.toLocaleString(lang, { maximumFractionDigits: 2 });
   const day = (s: string) =>
@@ -201,12 +199,39 @@ export function Dashboard({ online }: { online: boolean }) {
   );
 }
 const presets = ["today", "yesterday", "week", "month", "year", "custom"];
+// The owner's last period choice is kept on this device for every report.
+const periodKey = "kulfi-report-period";
+function savedPeriod(today: string): {
+  preset: string;
+  range: [string, string];
+} {
+  try {
+    const v = JSON.parse(localStorage.getItem(periodKey) || "null");
+    if (v && presets.includes(v.preset)) {
+      if (v.preset !== "custom")
+        return { preset: v.preset, range: reportRange(v.preset, today) };
+      const [a, b] = v.range ?? [];
+      if (
+        /^\d{4}-\d{2}-\d{2}$/.test(a) &&
+        /^\d{4}-\d{2}-\d{2}$/.test(b) &&
+        a <= b &&
+        b <= today
+      )
+        return { preset: "custom", range: [a, b] };
+    }
+  } catch {
+    /* no saved choice */
+  }
+  return { preset: "today", range: [today, today] };
+}
 export function Reports({ record }: { record: string }) {
   const f = useFormat();
   const type = reportTypes.find((t) => t === record);
   const today = businessToday();
-  const [preset, setPreset] = useState("today"),
-    [range, setRange] = useState<[string, string]>([today, today]);
+  const [preset, setPreset] = useState(() => savedPeriod(today).preset),
+    [range, setRange] = useState<[string, string]>(
+      () => savedPeriod(today).range,
+    );
   const [offset, setOffset] = useState(0),
     [data, setData] = useState<Report>(),
     [error, fail] = useState(""),
@@ -214,11 +239,19 @@ export function Reports({ record }: { record: string }) {
   const [busy, wait] = useState(false);
   const printRequested = useRef(false);
   useEffect(() => {
+    const saved = savedPeriod(today);
     setOffset(0);
-    setPreset("today");
-    setRange([today, today]);
+    setPreset(saved.preset);
+    setRange(saved.range);
     printRows(undefined);
   }, [record, today]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(periodKey, JSON.stringify({ preset, range }));
+    } catch {
+      /* storage full or blocked */
+    }
+  }, [preset, range]);
   useEffect(() => {
     if (!type) return;
     let active = true;
@@ -449,20 +482,22 @@ export function Reports({ record }: { record: string }) {
             </section>
             <section className="panel">
               {data.rows.length ? table(data.rows) : <p>{f.t("rep_noData")}</p>}
-              <div className="reportActions">
-                <Button
-                  disabled={!offset}
-                  onClick={() => setOffset(Math.max(0, offset - 100))}
-                >
-                  {f.t("back")}
-                </Button>
-                <Button
-                  disabled={!data.more}
-                  onClick={() => setOffset(offset + 100)}
-                >
-                  {f.t("fin_next")}
-                </Button>
-              </div>
+              {(offset > 0 || data.more) && (
+                <div className="reportActions">
+                  <Button
+                    disabled={!offset}
+                    onClick={() => setOffset(Math.max(0, offset - 100))}
+                  >
+                    {f.t("rep_prevPage")}
+                  </Button>
+                  <Button
+                    disabled={!data.more}
+                    onClick={() => setOffset(offset + 100)}
+                  >
+                    {f.t("fin_next")}
+                  </Button>
+                </div>
+              )}
             </section>
             <div className="reportActions">
               <Button disabled={busy} onClick={() => void print()}>

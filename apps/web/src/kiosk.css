@@ -279,3 +279,17 @@
   gap: 8px;
   align-items: center;
 }
+.kioskCode button.kioskForgot {
+  background: none;
+  border: 0;
+  color: var(--teal);
+  font-weight: 700;
+  text-decoration: underline;
+  padding: 4px 0;
+  justify-self: start;
+}
+.kioskCode input:not([inputmode]) {
+  font-size: 18px;
+  letter-spacing: normal;
+  max-width: 100%;
+}

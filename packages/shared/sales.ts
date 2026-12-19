@@ -39,9 +39,11 @@ export function provisional(items: SalesInput[]) {
 }
 export function revenue(locale: string, paise: string) {
   const n = BigInt(paise);
+  const whole = n % 100n === 0n;
   const formatter = new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "INR",
+    ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}),
   });
   return formatter
     .formatToParts(n / 100n)

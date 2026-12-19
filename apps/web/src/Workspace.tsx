@@ -10,6 +10,7 @@ type Row = {
   tone?: string;
   extra?: string;
   meter?: number; // 0..1, drawn under the first cell
+  keys?: (string | number)[]; // sort values when a cell shows friendly text
 };
 function compare(a: string | number, b: string | number) {
   const num = (s: string | number) => Number(String(s).replace(/[₹,\s]/g, ""));
@@ -76,7 +77,12 @@ export function Grid({
   );
   if (order.index >= 0)
     filtered.sort(
-      (a, b) => order.dir * compare(a.cells[order.index], b.cells[order.index]),
+      (a, b) =>
+        order.dir *
+        compare(
+          (a.keys ?? a.cells)[order.index],
+          (b.keys ?? b.cells)[order.index],
+        ),
     );
   const count = filtered.length,
     start = Math.min(offset, Math.max(0, Math.floor((count - 1) / 20) * 20));

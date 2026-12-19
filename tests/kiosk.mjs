@@ -194,8 +194,13 @@ try {
     ownerDay.items.find((i) => i.product_id === pista).billed_qty,
     2,
   );
+  // A forgotten exit code is cleared only with the owner's password.
+  await call(staff, "kioskUnlock", { secret: setup.password });
+  await call(owner, "kioskUnlock", { secret: setup.password });
+  await call(staff, "kioskUnlock", { secret: "246810" }, 401);
+  await call(owner, "kioskUnlock", { secret: "wrong-password" }, 401);
   console.log(
-    "PASS kiosk bills: receipt first, replay, issued limit, cancel, owner day, billed quantities",
+    "PASS kiosk bills: receipt first, replay, issued limit, cancel, owner day, billed quantities, owner unlock",
   );
 } finally {
   await mf.dispose();
