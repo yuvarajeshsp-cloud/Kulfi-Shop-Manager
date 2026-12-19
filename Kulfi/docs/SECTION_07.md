@@ -1,0 +1,16 @@
+# Section 07 • Daily returns and automatic sales
+
+1. **Module** — Phase 1 Section 07. Authorized 18 December 2026.
+2. **Status** — Implemented and tested. Private release 12. Hosted commit e52c310e0715516a76bf25b43dc8502fb40d3565, deployment appgdep_6b24b04df4108191a0eae6c8240bd332.
+3. **Functionality** — Staff report one count for each issued variety. Each row shows units sold and revenue at its locked selling price. Totals appear when every count is valid. Staff can save offline, see pending reports and revise synchronized counts before verification. Owners see provisional results.
+4. **Files** — Added apps/web/src/Returns.tsx, returns.css, apps/worker/returns.mjs, packages/shared/sales.ts, this report and four screenshots. Updated Daily.tsx, Records.tsx, main.tsx, offline.ts, all five locale files, worker auth.mjs and daily.mjs, tests/auth.mjs, tests/browser.spec.ts, tests/unit.test.ts, README.md, CHANGELOG.md, API_DOCUMENTATION.md, DECISIONS.md, DEVELOPMENT_PROGRESS.md and TESTING_REPORT.md. Rebuilt hosted worker/index.js.
+5. **Database** — No migration. Existing D1 stock_returns, daily_sessions, stock_allocations, audit_logs and sync_logs support this workflow.
+6. **API** — Added POST /api/reportReturns. Extended POST /api/assigned and POST /api/daily detail. See API_DOCUMENTATION.md.
+7. **Screens** — Staff Return stock list, entry, details and edit. Owner Daily operations session detail.
+8. **Preview** — [Return stock](https://kulfi-franchise-manager-pdkt.brown-koi-7323.chatgpt.site/#staff/returns) and [Daily operations](https://kulfi-franchise-manager-pdkt.brown-koi-7323.chatgpt.site/#owner/daily). Test screenshots [returnEntry.png](screens/returnEntry.png), [offlineReturns.png](screens/offlineReturns.png), [returnsTamil.png](screens/returnsTamil.png), [ownerReturns.png](screens/ownerReturns.png).
+9. **Results** — Build, lint, 14 unit tests, API and D1 suites and two Chromium runs passed. Details in TESTING_REPORT.md.
+10. **Limitations** — Save before leaving the form. Prior online setup and cached assignments are required offline. Keep the app open to sync. Conflicted reports remain local for review. Separate ChatGPT accounts require site access. Physical Android testing remains pending. Vite warned about bundle size.
+11. **Decisions** — Group issue lots by variety. Split reported counts in reverse issue order for provisional storage. Preserve the original version, process receipts first and audit revisions. Verified calculation accepts usable returns and owner-approved non-sales separately. Owner verification and settlement are reserved for Section 08.
+12. **Impact** — Daily operations shows the provisional summary. Staff access stays scoped to assigned sessions. No change to inventory balances, financial posting, existing sharing or credentials.
+13. **Manual verification** — Staff open Return stock after acknowledging receipt. Choose Enter returns or open a dated row. Enter each returned count, using zero for none. Compare issued minus returned with the displayed sale and multiply by the displayed price. Leave without saving for a preview. For a real return, save and reconnect. When sync completes, open the corresponding owner Daily operations row and compare totals. Never share owner credentials.
+14. **Next** — Section 08, owner wastage, collections and day closing. Awaiting explicit approval.

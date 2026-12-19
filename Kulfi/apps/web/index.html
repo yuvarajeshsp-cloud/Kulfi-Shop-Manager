@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#08695e" />
+    <link rel="icon" href="/mark.svg" />
+    <title>Kulfi</title>
+  </head>
+  <body>
+    <div
+      id="splash"
+      style="
+        position: fixed;
+        inset: 0;
+        background: white;
+        display: grid;
+        place-items: center;
+        z-index: 9999;
+      "
+      role="status"
+    >
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="/mark.svg" />
+        <img width="196" height="196" src="/melting-v2.gif" alt="Kulfi" />
+      </picture>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

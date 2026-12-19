@@ -1,0 +1,17 @@
+.financeActions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.financePage .balanceRow {
+  border-top: 1px solid var(--border, #dbe4e1);
+  padding: 1rem 0;
+}
+.financePage form {
+  display: grid;
+  gap: 1rem;
+}
+.financePage .entry {
+  max-width: 680px;
+}

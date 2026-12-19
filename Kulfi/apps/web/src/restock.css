@@ -1,0 +1,28 @@
+.restockActions,
+.restockLine {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.restockPage form,
+.restockPage .entry {
+  display: grid;
+  gap: 1rem;
+}
+.restockLine {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border, #dbe4e1);
+  padding: 0.75rem 0;
+}
+.restockCheck {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.restockLine .field {
+  max-width: 8rem;
+}
+.restockPage .entry {
+  max-width: 680px;
+}

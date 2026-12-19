@@ -1,0 +1,74 @@
+.dailyPage {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 22px;
+}
+.dailyPage .bar,
+.dailyPage .action,
+.dailyPage .recordLink .detailsHead {
+  margin: 0;
+}
+.dailyPage .panel > .bar,
+.dailyPage .panel > .action {
+  margin-top: 18px;
+}
+.dailyPage a:not(.action, .recordLink) {
+  color: var(--teal);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.dailyPage .issuedRow {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 0;
+  border-top: 1px solid var(--line);
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+}
+.dailyPage .issuedRow:has(> :nth-child(4)) {
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+}
+.dailyPage .issuedRow input {
+  max-width: 130px;
+}
+.dailyPage .issueTotal,
+.dailyPage .allocationState {
+  background: var(--mint);
+  color: var(--teal);
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.dailyPage .allocationState.allocated {
+  background: #fff2d3;
+  color: #814700;
+}
+.dailyPage .issueTotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+}
+.dailyPage .issueHint,
+.dailyPage [role="status"]:not(picture) {
+  margin: 14px 0;
+}
+.dailyPage [role="alert"] {
+  color: #992919;
+  background: #ffefef;
+  padding: 12px;
+  border-radius: 10px;
+}
+.dailyPage .detailsHead strong {
+  font-size: 18px;
+}
+@media (max-width: 650px) {
+  .dailyPage .issuedRow,
+  .dailyPage .issuedRow:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dailyPage .issuedRow:not(:has(> :nth-child(4))) > div:first-child {
+    grid-column: 1/-1;
+  }
+}

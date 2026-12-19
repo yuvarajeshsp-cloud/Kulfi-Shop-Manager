@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 245">
+<defs>
+<g id="wheel" stroke="#134a46"><circle r="25" fill="#d6eee2" stroke-width="7"/><path d="M0-22V22M-22 0H22M-16-16L16 16M-16 16L16-16" stroke-width="2"/><circle r="6" fill="#ffa938" stroke-width="3"/></g>
+<g id="tree" fill="#66b6a0"><path d="M0 0Q3-58-21-118Q-1-96 6 0"/><path d="M-19-113Q-63-148-85-96Q-49-120-19-113Q-67-111-60-66Q-43-98-19-113Q-12-140 25-139Q0-157-19-122Q-33-171-68-151Q-34-147-19-113Q30-138 45-92Q12-117-19-113Q20-104 10-73Z"/></g>
+</defs>
+<circle cx="322" cy="100" r="74" fill="#ffdb8c"/>
+<path fill="#b4e5d5" d="M0 211Q68 195 120 169Q166 134 233 173Q348 89 440 126V245H0Z"/>
+<path fill="#8fd2bc" d="M60 245Q187 151 292 179Q370 141 440 164V245"/>
+<use href="#tree" transform="translate(391 202) scale(1.08)"/>
+<use href="#tree" transform="translate(81 215) scale(-.64 .64)"/>
+<g fill="white"><path d="M10 95q7-15 20-11q16-30 37-5q25-4 28 16"/><path d="M277 59q7-16 19-11q14-24 30-2q19-3 23 13"/></g>
+<ellipse cx="221" cy="220" rx="146" ry="9" fill="#74c4ac"/>
+<g stroke="#154c49" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M140 71V143M296 71V143M136 160H110L90 138H74" fill="none"/>
+<path fill="#087a70" d="M129 141H311V199H129Z"/>
+<path fill="#20a697" d="M129 142H274V199H129Z"/>
+<path fill="#fffbdf" d="M121 132H318V144H121Z"/>
+<path fill="#fff4cd" d="M115 72L149 34H285L319 72V83H115Z"/>
+<path fill="#ffa62c" stroke="none" d="M118 72L151 37H176L159 72ZM197 72L205 37H231L237 72ZM277 72L259 37H284L316 72Z"/>
+<path fill="#ffa62c" d="M115 72H319V83Q299 107 278 83Q258 107 237 83Q217 107 197 83Q178 107 158 83Q137 107 115 83Z"/>
+<path stroke-width="3" fill="#fff9df" d="M158 73V83Q178 107 197 83V73ZM237 73V83Q258 107 278 83V73Z"/>
+<path stroke-width="3" fill="#fff7df" d="M166 131V113H193V131ZM233 131V104H263V131Z"/>
+<path d="M164 112H195M232 104H264"/>
+<path d="M214 113V129" stroke="#aa6324"/>
+<rect x="205" y="93" width="18" height="26" rx="7" fill="#ffbd49" stroke-width="3"/>
+</g>
+<use href="#wheel" x="157" y="198"/><use href="#wheel" x="282" y="198"/>
+<g transform="translate(219 173) rotate(28)"><path stroke="#ffbc55" stroke-width="5" d="M0 0V17"/><rect x="-9" y="-20" width="18" height="29" rx="8" fill="#fff5d6"/></g>
+</svg>

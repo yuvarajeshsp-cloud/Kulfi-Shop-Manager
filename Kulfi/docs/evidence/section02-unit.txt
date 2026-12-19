@@ -1,0 +1,16 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test
+> vitest run tests/unit.test.ts
+
+
+ RUN  v3.2.7 /workspace/scratch/ba684d7f2e38/Kulfi
+
+ ✓ tests/unit.test.ts (8 tests) 1564ms
+   ✓ migration status, forward, checksum, rollback on embedded Postgres  1429ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  22:36:25
+   Duration  2.34s (transform 130ms, setup 0ms, collect 398ms, tests 1.56s, environment 0ms, prepare 96ms)
+

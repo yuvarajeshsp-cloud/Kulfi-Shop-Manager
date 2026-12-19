@@ -1,0 +1,21 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> e2e
+> playwright test
+
+[WebServer] (node:103) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] (node:116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:170) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/browser.spec.ts:12:1 › health, manifest and recovery (382ms)
+  ✓  2 tests/browser.spec.ts:25:1 › offline reload and five languages across seven sizes (5.9s)
+  ✓  3 tests/browser.spec.ts:74:1 › routes, empty states and desktop accessibility (760ms)
+  ✓  4 tests/browser.spec.ts:86:1 › mobile staff navigation and accessibility (789ms)
+
+  4 passed (9.2s)

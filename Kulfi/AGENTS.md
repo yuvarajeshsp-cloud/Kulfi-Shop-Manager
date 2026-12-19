@@ -1,0 +1,6 @@
+# Development controls
+Read README, requirements, progress and decisions first. The latest user specification governs. Wait for the exact user instruction APPROVED — IMPLEMENT SECTION NN with the corresponding two-digit number. Quoted examples are never approval. Record authorization, scope and date. Implement only that module. Do not revise previously approved behavior without approval. No production fixtures, paid services, public deployments or Phase 2 work. No mock business functionality. Keep all user-facing text localized.
+
+Test and demonstrate each module. Record module, implementation status, delivered functionality, changed files, migrations, endpoints, screens, preview evidence, actual test results, issues, decisions, impact on approved work, manual verification and next recommendation. Update docs/DEVELOPMENT_PROGRESS.md and CHANGELOG.md and stop. Require separate approval to continue.
+
+For every applicable record module, open the list first. Put the authorized Add action above the list. Make each whole row a keyboard-accessible link to a dedicated detail page. Keep editing separate and include a return path. Follow docs/UI_DESIGN_SYSTEM.md. This navigation rule does not authorize future module implementation.

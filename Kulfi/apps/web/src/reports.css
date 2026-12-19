@@ -1,0 +1,102 @@
+.reportsPage {
+  display: grid;
+  gap: 1rem;
+}
+.reportMetrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 0.8rem;
+}
+.metric {
+  display: grid;
+  gap: 0.4rem;
+  text-decoration: none;
+  color: inherit;
+}
+.metric strong {
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+}
+.reportActions {
+  display: flex;
+  align-items: end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.reportActions label {
+  display: grid;
+  gap: 0.3rem;
+}
+.reportTableWrap {
+  overflow: auto;
+}
+.reportTable {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+.reportTable th,
+.reportTable td {
+  padding: 0.7rem;
+  text-align: start;
+  border-bottom: 1px solid #dce5e2;
+  white-space: nowrap;
+}
+.reportBars {
+  display: grid;
+  gap: 0.55rem;
+}
+.reportBar {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) minmax(60px, 2fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+.barTrack {
+  height: 0.65rem;
+  background: #e4eeeb;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.barTrack i {
+  display: block;
+  height: 100%;
+  background: #08796f;
+  border-radius: 1rem;
+}
+.barTrack .negative {
+  background: #b54136;
+}
+.printOnly {
+  display: none;
+}
+@media print {
+  aside,
+  header,
+  nav,
+  .back,
+  .title,
+  .screenOnly,
+  .reportActions {
+    display: none !important;
+  }
+  .workspace,
+  .workspace main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+  .printOnly {
+    display: block;
+  }
+  .reportTableWrap {
+    overflow: visible;
+  }
+  .reportTable th,
+  .reportTable td {
+    white-space: normal;
+    padding: 0.3rem;
+  }
+}

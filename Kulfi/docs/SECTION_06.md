@@ -1,0 +1,16 @@
+# Section 06 • Daily stock allocation
+
+1. **Module** — Phase 1 Section 06. Approved for implementation on 18 December 2026.
+2. **Status** — Implemented, tested and privately published as release 11. Hosted commit cc28c33124f7364bf615a91b7702716d9fbf0c0f, deployment appgdep_6b24a93ee8c88191b745c70b45cd30c1.
+3. **Functionality** — Owners select eligible staff and a business date, enter quantities by variety, review locked price and cost, confirm and inspect receipt status. Stock transfers once on server acceptance. Staff can see assigned quantities and selling prices and acknowledge offline after initial synchronization.
+4. **Files** — Added apps/web/src/Daily.tsx, apps/web/src/daily.css, apps/worker/daily.mjs, this report and three screenshots in docs/screens. Updated main.tsx, the five translation files, apps/worker/auth.mjs, tests/auth.mjs, tests/browser.spec.ts, README.md, CHANGELOG.md, API_DOCUMENTATION.md, DECISIONS.md, TESTING_REPORT.md and DEVELOPMENT_PROGRESS.md. Hosted worker/index.js rebuilt.
+5. **Migrations** — None. Existing daily_sessions, stock_allocations, stock_ledger, audit_logs and sync_logs used.
+6. **API** — POST /api/daily, /api/issueOptions, /api/allocate, /api/assigned and /api/acknowledge. Contracts in API_DOCUMENTATION.md.
+7. **Screens** — Owner Daily operations list, allocation form, review and session details. Staff Today's stock and sync status. Owner dashboard points to Daily operations.
+8. **Preview** — [Daily operations](https://kulfi-franchise-manager-pdkt.brown-koi-7323.chatgpt.site/#owner/daily). Disposable test screenshots [allocationReview.png](screens/allocationReview.png), [allocatedInventory.png](screens/allocatedInventory.png), [offlineReceipt.png](screens/offlineReceipt.png).
+9. **Results** — Build, lint, 12 unit tests, D1 and API integration and Chromium workflow passed. Issuing 32 of 40 left 8 shop units and 32 staff units. Value remained ₹583.60. Offline confirmation survived reload and was accepted on reconnect. See TESTING_REPORT.md.
+10. **Limitations** — Owner allocation requires connectivity. Unsaved owner form not persisted. Staff need prior online registration, an enabled offline period and synchronized stock for offline use. Synchronization runs while the app is active. The hosted site remains owner-only. Staff with separate accounts require authorized site access. Hardware and live multi-device testing pending.
+11. **Architecture** — One session per staff member per business date, earliest expiry first, locked selling price and weighted-average cost, atomic D1 writes, version checks and idempotent acknowledgement. No sales or second inventory movement on acknowledgement.
+12. **Impact** — Existing inventory shows internal transfers and balances. No production fixtures, changes to sharing, returns, sales, settlement or financial posting.
+13. **Verify** — Open Daily operations → Allocate stock. Select an active employee and enter units for a stocked product. Review, then stop for a preview. Only confirm a real handover. Open Inventory to verify balances. On an authorized staff device, refresh Today's stock while connected, check the handover and acknowledge. Refresh the owner's session to verify Stock received. Do not share the owner's sign-in.
+14. **Next** — Section 07, daily returns and automatic sales calculation. Awaiting explicit approval.

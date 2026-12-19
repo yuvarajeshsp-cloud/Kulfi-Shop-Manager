@@ -1,0 +1,10 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:auth
+> node tests/auth.mjs
+
+PASS field-specific server errors, safe retry, country prefix and email normalization
+PASS site identity, origin, one-time setup, session and device checks
+PASS staff create, duplicate and PIN validation, owner-only API, locale, salary and version checks
+PASS reset, disable, re-enable, revocation and seven secret-free audit events
+PASS logout, owner mobile and failed attempt lockout

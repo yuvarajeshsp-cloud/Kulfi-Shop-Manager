@@ -1,0 +1,239 @@
+/* Only owner record lists, field pairs and their related sections. */
+main .kulfiList {
+  max-width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+main .kulfiList > input.field {
+  width: min(100%, 320px);
+  margin-bottom: 14px;
+}
+main .kulfiScroll {
+  max-width: 100%;
+  overflow: auto;
+}
+main .kulfiScroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+main .kulfiScroll table tr.wsRow {
+  display: table-row;
+  cursor: default;
+}
+main .kulfiScroll table tr[data-link="true"] {
+  cursor: pointer;
+}
+main .kulfiScroll tr[data-link="true"]:is(:hover, :focus-within) {
+  background: var(--mint);
+}
+main .kulfiScroll :is(th, td) {
+  text-align: left;
+  vertical-align: middle;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  min-width: 82px;
+  overflow-wrap: normal;
+}
+main .kulfiScroll td:first-child {
+  min-width: 120px;
+  font-weight: 700;
+}
+main .kulfiScroll td {
+  overflow-wrap: anywhere;
+}
+main .kulfiScroll .amountCell {
+  text-align: right;
+  white-space: nowrap;
+}
+main .kulfiScroll th {
+  padding-block: 0;
+  color: var(--grey);
+  background: color-mix(in srgb, var(--mint) 42%, transparent);
+}
+main .kulfiScroll th button {
+  display: inline-block;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: inherit;
+  line-height: 1.35;
+  color: inherit;
+  padding: 6px 0;
+  width: 100%;
+  margin: 0;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+main .kulfiScroll th button:hover {
+  color: var(--teal);
+}
+main .kulfiScroll td a.recordLink {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  background: transparent;
+  color: var(--teal);
+  font-weight: 750;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-decoration: none;
+}
+main .kulfiScroll td a.recordLink:hover {
+  text-decoration: underline;
+}
+main .kulfiScroll td:has(a.recordLink) {
+  padding-block: 2px;
+}
+main .kulfiScroll .recordState {
+  font-weight: 650;
+  white-space: nowrap;
+  font-size: 13px;
+}
+main .kulfiScroll .recordState.good {
+  color: var(--teal);
+}
+main .kulfiScroll .recordState.warn {
+  color: #925000;
+}
+main .kulfiScroll .recordState.bad {
+  color: #ad3526;
+}
+main .kulfiPages,
+main .wsLinks,
+main .wsTabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+main .kulfiPages small {
+  margin-right: auto;
+  color: var(--grey);
+}
+main .kulfiPages button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  min-height: 44px;
+  width: 44px;
+  color: var(--teal);
+}
+main .kulfiPages button:disabled {
+  opacity: 0.35;
+}
+main .panel:has(.kulfiList),
+main .list:has(.kulfiList),
+main .wsRelated {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace main dl.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+}
+.workspace main dl.facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: baseline;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.workspace main dl.facts dt {
+  font-size: 13px;
+  color: var(--grey);
+}
+.workspace main dl.facts dd {
+  margin: 0;
+  text-align: left;
+  font-weight: 650;
+}
+main .wsLinks,
+main .wsRelated {
+  margin-block: 20px;
+}
+main :is(.wsLinks, .posting, .detailsHead) a {
+  color: var(--teal);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+main .wsTabs {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+main .wsTabs button {
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--grey);
+  background: transparent;
+  font-weight: 700;
+}
+main .wsTabs button[aria-pressed="true"] {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+main .wsRelated summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  main dl.facts {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  main .kulfiScroll table,
+  main .kulfiScroll tbody {
+    display: block;
+  }
+  main .kulfiScroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  main .kulfiScroll thead:focus-within {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    display: block;
+  }
+  main .kulfiScroll table tr.wsRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 18px;
+    padding: 12px 0 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  main .kulfiScroll table tr.wsRow td {
+    padding: 0;
+    border: none;
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+  }
+  main .kulfiScroll td:first-child {
+    grid-column: 1/-1;
+  }
+  main .kulfiScroll td:not(:first-child):before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--grey);
+    margin-bottom: 2px;
+  }
+  main .kulfiScroll td a.recordLink {
+    min-height: 32px;
+  }
+}

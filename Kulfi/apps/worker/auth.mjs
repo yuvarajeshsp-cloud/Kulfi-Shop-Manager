@@ -1,0 +1,718 @@
+import { tables } from "../../packages/shared/archive.ts";
+import { reasons } from "../../packages/shared/settlement.ts";
+import { reportSchemas, reportRequest } from "./reports.mjs";
+import { restockSchemas, restockRequest } from "./restock.mjs";
+import { financeSchemas, financeRequest } from "./finance.mjs";
+import { shopLossSchemas, shopLossRequest } from "./shop-loss.mjs";
+import { settlementSchemas, settlementRequest } from "./settlement.mjs";
+import { dailySchemas, dailyRequest } from "./daily.mjs";
+import { stockRequest, stockSchemas } from "./inventory.mjs";
+import { catalogSchemas, catalogRequest } from "./catalog.mjs";
+import {
+  name,
+  mobile,
+  email,
+  locale,
+  setup,
+  firstIssue,
+} from "../../packages/shared/registration.ts";
+import { z } from "zod";
+const uuid = () => crypto.randomUUID();
+const bytes = (s) => new TextEncoder().encode(s);
+const hex = (buf) =>
+  Array.from(new Uint8Array(buf), (n) => n.toString(16).padStart(2, "0")).join(
+    "",
+  );
+const hash = async (s) => hex(await crypto.subtle.digest("SHA-256", bytes(s)));
+async function derive(pepper, secret, salt = uuid()) {
+  if (!pepper || !/^[a-f0-9]{64}$/.test(pepper)) throw Error("authConfig");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    bytes(secret),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: bytes(salt), iterations: 100000, hash: "SHA-256" },
+    key,
+    256,
+  );
+  const mac = await crypto.subtle.importKey(
+    "raw",
+    bytes(pepper),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  return "p2:" + salt + ":" + hex(await crypto.subtle.sign("HMAC", mac, bits));
+}
+// Private readiness check, independent of user credentials and all writes.
+export async function checkAuth(env) {
+  const probe = uuid();
+  const encoded = await derive(env.KULFI_AUTH_PEPPER, probe);
+  if (
+    encoded !==
+    (await derive(env.KULFI_AUTH_PEPPER, probe, encoded.split(":")[1]))
+  )
+    throw Error("authConfig");
+  await env.DB.batch(
+    [
+      "auth_installation",
+      "franchises",
+      "users",
+      "devices",
+      "auth_sessions",
+      "auth_limits",
+    ].map((t) => env.DB.prepare("SELECT 1 FROM " + t + " LIMIT 1")),
+  );
+}
+const pin = z.string().regex(/^\d{6}$/);
+const salary = {
+  basis: z.enum(["daily", "monthly"]),
+  paise: z.number().int().min(0).max(9999999999),
+};
+const uid = z.uuid();
+const version = z.number().int().positive();
+const schemas = {
+  ...reportSchemas,
+  ...restockSchemas,
+  ...financeSchemas,
+  ...catalogSchemas,
+  ...stockSchemas,
+  ...dailySchemas,
+  ...settlementSchemas,
+  syncOperation: z.discriminatedUnion("type", [
+    z.strictObject({
+      type: z.literal("acknowledge"),
+      body: dailySchemas.acknowledge.strict(),
+    }),
+    z.strictObject({
+      type: z.literal("reportReturns"),
+      body: dailySchemas.reportReturns.strict(),
+    }),
+    z.strictObject({
+      type: z.literal("submitDay"),
+      body: settlementSchemas.submitDay.strict(),
+    }),
+  ]),
+  ...shopLossSchemas,
+  setup,
+  login: z.object({
+    login: z.union([mobile, email]),
+    secret: z.string().min(1).max(128),
+    role: z.enum(["owner", "staff"]),
+  }),
+  create: z.object({
+    name,
+    mobile,
+    pin,
+    ...salary,
+    joined: z.iso.date(),
+    hours: z.union([0, 8, 12, 24].map((n) => z.literal(n))),
+  }),
+  salary: z.object({ id: uid, version, ...salary }),
+  status: z.object({
+    id: uid,
+    version,
+    status: z.enum(["disabled", "active"]),
+  }),
+  reset: z.object({ id: uid, version, pin }),
+  revoke: z.object({ id: uid }),
+  language: z.object({ locale }),
+  defaults: z.object({ locale }),
+  session: z.object({}),
+  logout: z.object({}),
+  team: z.object({}),
+  profile: z.object({}),
+  lossPresets: z.object({}),
+  setLossPresets: z.object({
+    version,
+    items: z
+      .array(z.strictObject({ label: name, reason: z.enum(reasons) }))
+      .max(80),
+  }),
+  businessBackup: z.object({ current: z.string().min(1).max(128) }),
+  saveProfile: z.object({
+    version,
+    name,
+    address: z.string().trim().max(300),
+    contact: z.string().trim().max(100),
+    logo: z.union([
+      z.literal(""),
+      z
+        .string()
+        .max(48000)
+        .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/),
+    ]),
+  }),
+  changePass: z.object({
+    current: z.string().min(1).max(128),
+    password: setup.shape.password,
+  }),
+  lease: z.object({
+    id: uid,
+    version,
+    hours: z.union([0, 8, 12, 24].map((n) => z.literal(n))),
+  }),
+};
+function answer(data, status = 200, cookie) {
+  const headers = {
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (cookie !== undefined)
+    headers["Set-Cookie"] =
+      "__Host-kulfi=" +
+      cookie +
+      "; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=" +
+      (cookie ? 86400 : 0);
+  return Response.json(data, { status, headers });
+}
+const fail = (error = "denied", status = 403) => answer({ error }, status);
+const touch =
+  "version=version+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+export async function handle(request, env) {
+  try {
+    const url = new URL(request.url),
+      path = url.pathname.slice(5);
+    if (!Object.hasOwn(schemas, path)) return fail("invalid", 404);
+    const identity = request.headers.get("oai-authenticated-user-id");
+    if (
+      !identity ||
+      request.method !== "POST" ||
+      request.headers.get("origin") !== url.origin ||
+      request.headers.get("content-type") !== "application/json" ||
+      request.headers.get("x-kulfi") !== "1"
+    )
+      return fail();
+    const body = await request.text();
+    if (
+      body.length >
+      (path === "setLossPresets" ||
+      path === "syncOperation" ||
+      path === "purchase" ||
+      path === "allocate" ||
+      path === "reportReturns" ||
+      Object.hasOwn(settlementSchemas, path)
+        ? 250000
+        : path === "product" || path === "saveProfile"
+          ? 56000
+          : 4096)
+    )
+      return fail("invalid", 400);
+    const parsed = (
+      path === "syncOperation" ? schemas[path] : schemas[path].strict()
+    ).safeParse(JSON.parse(body));
+    if (!parsed.success) {
+      if (path === "reportReturns") return fail("returnError", 400);
+      if (path === "setup") return fail(firstIssue(parsed.error.issues), 400);
+      if (path === "login") return fail("badLogin", 400);
+      if (path === "create" && parsed.error.issues[0]?.path[0] === "mobile")
+        return fail("mobileError", 400);
+      return fail("invalid", 400);
+    }
+    const b = parsed.data,
+      principal = await hash(identity),
+      db = env.DB;
+    const q = (sql, ...args) =>
+      args.length ? db.prepare(sql).bind(...args) : db.prepare(sql);
+    const one = (...args) => q(...args).first();
+    const timestamp = Date.now(),
+      iso = new Date(timestamp).toISOString();
+    const sessionHash = await hash(
+      request.headers
+        .get("cookie")
+        ?.match(/(?:^|;\s*)__Host-kulfi=([a-f0-9]{64})(?:;|$)/)?.[1] || "",
+    );
+    const install = await one("SELECT * FROM auth_installation WHERE id=1");
+    if (path === "logout") {
+      await q(
+        "DELETE FROM auth_sessions WHERE token_hash=? AND principal_hash=?",
+        sessionHash,
+        principal,
+      ).run();
+      return answer({ ok: true }, 200, "");
+    }
+    if (!install && path === "session") return answer({ setup: true });
+    if (path === "setup") {
+      if (install || (await one("SELECT id FROM franchises LIMIT 1")))
+        return fail("changed", 409);
+      const f = uuid(),
+        u = uuid(),
+        encoded = await derive(env.KULFI_AUTH_PEPPER, b.password);
+      await db.batch([
+        q(
+          "INSERT INTO franchises(id,name,default_locale,timezone,status) VALUES(?,?,?,'Asia/Kolkata','active')",
+          f,
+          b.business,
+          b.locale,
+        ),
+        q(
+          "INSERT INTO users(id,franchise_id,role,name,mobile,email,auth_ref,status) VALUES(?,?,'owner',?,?,?,?,'active')",
+          u,
+          f,
+          b.name,
+          b.mobile,
+          b.email,
+          encoded,
+        ),
+        q("INSERT INTO auth_installation VALUES(1,?,?,?)", f, u, principal),
+      ]);
+      return answer({ ok: true });
+    }
+    if (!install) return fail();
+    const f = install.franchise_id;
+    const dev = request.headers.get("x-device");
+    if (!uid.safeParse(dev).success) return fail("invalid", 400);
+    const publicUser = (u) => ({
+      id: u.id,
+      role: u.role,
+      name: u.name,
+      locale: u.preferred_locale || u.default_locale,
+      franchise: f,
+      device: u.device,
+      until: u.offline_until,
+      ...(u.role === "owner" ? { defaultLocale: u.default_locale } : {}),
+    });
+    if (path === "login") {
+      const bucket = await hash(f + "|" + b.login);
+      const limit = await one(
+        "INSERT INTO auth_limits(bucket,attempts,until_ms) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN until_ms<=? THEN 1 ELSE attempts+1 END,until_ms=CASE WHEN until_ms<=? THEN excluded.until_ms ELSE until_ms END RETURNING attempts",
+        bucket,
+        timestamp + 900000,
+        timestamp,
+        timestamp,
+      );
+      if (limit.attempts > 5) return fail("locked", 429);
+      const u = await one(
+        "SELECT u.*,f.default_locale,p.offline_hours FROM users u JOIN franchises f ON f.id=u.franchise_id LEFT JOIN staff_profiles p ON p.franchise_id=u.franchise_id AND p.user_id=u.id WHERE u.franchise_id=? AND u.role=? AND (u.mobile=? OR (u.role='owner' AND u.email=? COLLATE NOCASE)) AND u.status='active' AND f.status='active'",
+        f,
+        b.role,
+        b.login,
+        b.login,
+      );
+      const check = await derive(
+        env.KULFI_AUTH_PEPPER,
+        b.secret,
+        u?.auth_ref?.split(":")[1],
+      );
+      const expected = u?.auth_ref || "";
+      let diff = expected.length ^ check.length;
+      for (let i = 0; i < check.length; i++)
+        diff |= check.charCodeAt(i) ^ expected.charCodeAt(i);
+      if (
+        !u ||
+        diff ||
+        (u.role === "owner" &&
+          (principal !== install.principal_hash || u.id !== install.owner_id))
+      )
+        return fail("badLogin", 401);
+      const deviceKey = await hash(f + ":" + u.id + ":" + dev);
+      const previous = await one(
+        "SELECT id,revoked_at FROM devices WHERE franchise_id=? AND device_key=?",
+        f,
+        deviceKey,
+      );
+      if (previous?.revoked_at) return fail("revoked");
+      const device = previous?.id || uuid(),
+        token = hex(crypto.getRandomValues(new Uint8Array(32)));
+      const until =
+        u.role === "staff" && u.offline_hours
+          ? new Date(timestamp + u.offline_hours * 3600000).toISOString()
+          : null;
+      const ttl = u.role === "staff" ? 86400000 : 28800000;
+      const results = await db.batch([
+        q(
+          "DELETE FROM auth_limits WHERE bucket=? OR until_ms<=?",
+          bucket,
+          timestamp,
+        ),
+        q(
+          "DELETE FROM auth_sessions WHERE expires<=? OR token_hash=? OR (franchise_id=? AND device_id=?)",
+          timestamp,
+          sessionHash,
+          f,
+          device,
+        ),
+        previous
+          ? q(
+              "UPDATE devices SET last_seen=?,offline_until=?," +
+                touch +
+                " WHERE franchise_id=? AND id=? AND revoked_at IS NULL",
+              iso,
+              until,
+              f,
+              device,
+            )
+          : q(
+              "INSERT INTO devices(id,franchise_id,created_by,user_id,device_key,offline_until,last_seen) VALUES(?,?,?,?,?,?,?)",
+              device,
+              f,
+              u.id,
+              u.id,
+              deviceKey,
+              until,
+              iso,
+            ),
+        q(
+          "INSERT INTO auth_sessions SELECT ?,?,u.franchise_id,u.id,d.id,? FROM users u JOIN devices d ON d.franchise_id=u.franchise_id AND d.user_id=u.id WHERE u.franchise_id=? AND u.id=? AND d.id=? AND d.revoked_at IS NULL AND u.status='active' AND u.auth_ref=?",
+          await hash(token),
+          principal,
+          timestamp + ttl,
+          f,
+          u.id,
+          device,
+          u.auth_ref,
+        ),
+      ]);
+      if (!results[3].meta.changes) return fail("revoked");
+      return answer(
+        { user: publicUser({ ...u, device, offline_until: until }) },
+        200,
+        token,
+      );
+    }
+    const u = await one(
+      `SELECT u.id,u.name,u.role,u.preferred_locale,f.default_locale,d.id device,d.device_key,d.offline_until
+ FROM auth_sessions s JOIN users u ON u.id=s.user_id AND u.franchise_id=s.franchise_id
+ JOIN devices d ON d.id=s.device_id AND d.franchise_id=s.franchise_id AND d.user_id=u.id
+ JOIN franchises f ON f.id=u.franchise_id
+ WHERE s.franchise_id=? AND s.token_hash=? AND s.principal_hash=? AND s.expires>? AND f.status='active' AND u.status='active' AND d.revoked_at IS NULL`,
+      f,
+      sessionHash,
+      principal,
+      timestamp,
+    );
+    if (!u || u.device_key !== (await hash(f + ":" + u.id + ":" + dev))) {
+      // Session discovery can report signed-out without a gateway authentication challenge.
+      if (path === "session") return answer({ signedIn: false });
+      return fail("expired", 401);
+    }
+    if (path === "session") return answer({ user: publicUser(u) });
+    if (path === "syncOperation") {
+      if (u.role !== "staff") return fail();
+      const args = { path: b.type, b: b.body, f, u, q, db, answer, fail, hash };
+      return b.type === "submitDay"
+        ? await settlementRequest(args)
+        : await dailyRequest(args);
+    }
+    if (
+      path === "submitDay" ||
+      path === "assigned" ||
+      path === "acknowledge" ||
+      (path === "reportReturns" && u.role === "staff")
+    ) {
+      if (u.role !== "staff") return fail();
+      if (path === "submitDay")
+        return await settlementRequest({
+          path,
+          b,
+          f,
+          u,
+          q,
+          db,
+          answer,
+          fail,
+          hash,
+        });
+      return await dailyRequest({ path, b, f, u, q, db, answer, fail, hash });
+    }
+    if (path === "language") {
+      await q(
+        "UPDATE users SET preferred_locale=?," +
+          touch +
+          " WHERE franchise_id=? AND id=?",
+        b.locale,
+        f,
+        u.id,
+      ).run();
+      return answer({ ok: true });
+    }
+    if (
+      u.role !== "owner" ||
+      u.id !== install.owner_id ||
+      principal !== install.principal_hash
+    )
+      return fail();
+    if (Object.hasOwn(reportSchemas, path))
+      return await reportRequest({ path, b, f, q, db, answer, fail });
+    if (Object.hasOwn(restockSchemas, path))
+      return await restockRequest({ path, b, f, u, q, db, answer, fail, hash });
+    if (Object.hasOwn(financeSchemas, path))
+      return await financeRequest({ path, b, f, u, q, db, answer, fail, hash });
+    if (Object.hasOwn(shopLossSchemas, path))
+      return await shopLossRequest({
+        path,
+        b,
+        f,
+        u,
+        q,
+        db,
+        answer,
+        fail,
+        hash,
+      });
+    if (Object.hasOwn(settlementSchemas, path))
+      return await settlementRequest({
+        path,
+        b,
+        f,
+        u,
+        q,
+        db,
+        answer,
+        fail,
+        hash,
+      });
+    if (Object.hasOwn(dailySchemas, path))
+      return await dailyRequest({ path, b, f, u, q, db, answer, fail, hash });
+    if (Object.hasOwn(stockSchemas, path))
+      return await stockRequest({ path, b, f, u, q, db, answer, fail });
+    if (Object.hasOwn(catalogSchemas, path))
+      return await catalogRequest({
+        path,
+        b,
+        f,
+        u,
+        q,
+        db,
+        answer,
+        fail,
+        iso: new Date().toISOString(),
+      });
+    if (path === "team") {
+      const [people, devices] = await db.batch([
+        q(
+          "SELECT u.id,u.name,u.mobile,u.status,u.version,p.salary_type,p.salary_paise,p.version AS salary_version,p.joining_date,p.offline_hours FROM users u JOIN staff_profiles p ON p.franchise_id=u.franchise_id AND p.user_id=u.id WHERE u.franchise_id=? AND u.role='staff' ORDER BY u.name",
+          f,
+        ),
+        q(
+          "SELECT d.id,d.user_id,u.name,d.last_seen,d.revoked_at,d.offline_until FROM devices d JOIN users u ON u.franchise_id=d.franchise_id AND u.id=d.user_id WHERE d.franchise_id=? ORDER BY d.last_seen DESC",
+          f,
+        ),
+      ]);
+      return answer({ people: people.results, devices: devices.results });
+    }
+    const audit = (entity, target, action, info) =>
+      q(
+        "INSERT INTO audit_logs(id,franchise_id,created_by,entity,entity_id,action,after_json) VALUES(?,?,?,?,?,?,?)",
+        uuid(),
+        f,
+        u.id,
+        entity,
+        target,
+        action,
+        JSON.stringify(info),
+      );
+    if (path === "create") {
+      const target = uuid();
+      await db.batch([
+        q(
+          "INSERT INTO users(id,franchise_id,created_by,role,name,mobile,auth_ref,status) VALUES(?,?,?,'staff',?,?,?,'active')",
+          target,
+          f,
+          u.id,
+          b.name,
+          b.mobile,
+          await derive(env.KULFI_AUTH_PEPPER, b.pin),
+        ),
+        q(
+          "INSERT INTO staff_profiles(id,franchise_id,created_by,user_id,salary_type,salary_paise,joining_date,offline_hours) VALUES(?,?,?,?,?,?,?,?)",
+          uuid(),
+          f,
+          u.id,
+          target,
+          b.basis,
+          b.paise,
+          b.joined,
+          b.hours,
+        ),
+        audit("users", target, "create_staff", { hours: b.hours }),
+      ]);
+      return answer({ ok: true });
+    }
+    if (path === "profile")
+      return answer(
+        await one(
+          "SELECT name,version,coalesce(address,'') address,coalesce(contact,'') contact,coalesce(logo,'') logo FROM franchises WHERE id=?",
+          f,
+        ),
+      );
+    let write;
+    if (path === "saveProfile")
+      write = q(
+        "UPDATE franchises SET name=?,address=?,contact=?,logo=?," +
+          touch +
+          " WHERE id=? AND version=?",
+        b.name,
+        b.address,
+        b.contact,
+        b.logo,
+        f,
+        b.version,
+      );
+    if (path === "lease")
+      write = q(
+        "UPDATE staff_profiles SET offline_hours=?," +
+          touch +
+          " WHERE franchise_id=? AND user_id=? AND version=?",
+        b.hours,
+        f,
+        b.id,
+        b.version,
+      );
+    if (path === "lossPresets") {
+      const r = await one(
+        "SELECT version,loss_presets FROM franchises WHERE id=?",
+        f,
+      );
+      return answer({
+        version: r.version,
+        items: JSON.parse(r.loss_presets || "[]"),
+      });
+    }
+    if (path === "setLossPresets")
+      write = q(
+        "UPDATE franchises SET loss_presets=?," +
+          touch +
+          " WHERE id=? AND version=?",
+        JSON.stringify(b.items),
+        f,
+        b.version,
+      );
+    if (path === "changePass" || path === "businessBackup") {
+      const bucket = await hash("change|" + f + u.id);
+      const limit = await one(
+        "INSERT INTO auth_limits(bucket,attempts,until_ms) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN until_ms<=? THEN 1 ELSE attempts+1 END,until_ms=CASE WHEN until_ms<=? THEN excluded.until_ms ELSE until_ms END RETURNING attempts",
+        bucket,
+        timestamp + 900000,
+        timestamp,
+        timestamp,
+      );
+      if (limit.attempts > 5) return fail("locked", 429);
+      const old = await one(
+        "SELECT auth_ref FROM users WHERE franchise_id=? AND id=?",
+        f,
+        u.id,
+      );
+      if (
+        (await derive(
+          env.KULFI_AUTH_PEPPER,
+          b.current,
+          old.auth_ref.split(":")[1],
+        )) !== old.auth_ref
+      )
+        return fail("badLogin", 401);
+      if (path === "businessBackup") {
+        const results = await db.batch(
+          tables.map((k) =>
+            q(
+              "SELECT " +
+                (k === "users"
+                  ? "id,franchise_id,created_by,created_at,updated_at,version,role,name,mobile,email,NULL auth_ref,preferred_locale,status"
+                  : k === "devices"
+                    ? "id,franchise_id,created_by,created_at,updated_at,version,user_id,id device_key,NULL offline_until,last_seen,revoked_at"
+                    : "*") +
+                " FROM " +
+                k +
+                " WHERE " +
+                (k === "franchises" ? "id" : "franchise_id") +
+                "=?",
+              f,
+            ),
+          ),
+        );
+        return answer({
+          format: "business-8",
+          at: iso,
+          franchise: f,
+          tables: Object.fromEntries(
+            tables.map((k, i) => [k, results[i].results]),
+          ),
+        });
+      }
+      write = q(
+        "UPDATE users SET auth_ref=?," +
+          touch +
+          " WHERE franchise_id=? AND id=? AND auth_ref=?",
+        await derive(env.KULFI_AUTH_PEPPER, b.password),
+        f,
+        u.id,
+        old.auth_ref,
+      );
+    }
+    if (path === "defaults")
+      write = q(
+        "UPDATE franchises SET default_locale=?," + touch + " WHERE id=?",
+        b.locale,
+        f,
+      );
+    if (path === "salary")
+      write = q(
+        "UPDATE staff_profiles SET salary_type=?,salary_paise=?," +
+          touch +
+          " WHERE franchise_id=? AND user_id=? AND version=?",
+        b.basis,
+        b.paise,
+        f,
+        b.id,
+        b.version,
+      );
+    if (path === "status" || path === "reset")
+      write = q(
+        "UPDATE users SET " +
+          (path === "reset" ? "auth_ref" : "status") +
+          "=?," +
+          touch +
+          " WHERE franchise_id=? AND role='staff' AND id=? AND version=?",
+        path === "reset"
+          ? await derive(env.KULFI_AUTH_PEPPER, b.pin)
+          : b.status,
+        f,
+        b.id,
+        b.version,
+      );
+    if (path === "revoke")
+      write = q(
+        "UPDATE devices SET revoked_at=?,offline_until=NULL," +
+          touch +
+          " WHERE franchise_id=? AND id=? AND revoked_at IS NULL AND id<>?",
+        iso,
+        f,
+        b.id,
+        u.device,
+      );
+    if (!write) return fail();
+    const log = q(
+      "INSERT INTO audit_logs(id,franchise_id,created_by,entity,entity_id,action,after_json) SELECT ?,?,?,?,?,?,? WHERE changes()=1",
+      uuid(),
+      f,
+      u.id,
+      path === "defaults" || path === "saveProfile" || path === "setLossPresets"
+        ? "franchises"
+        : path === "revoke"
+          ? "devices"
+          : "users",
+      path === "changePass" ? u.id : b.id || f,
+      path,
+      JSON.stringify(
+        ["reset", "changePass", "saveProfile"].includes(path) ? {} : b,
+      ),
+    );
+    const [result] = await db.batch([write, log]);
+    return result.meta.changes ? answer({ ok: true }) : fail("changed", 409);
+  } catch (e) {
+    if (e instanceof SyntaxError) return fail("invalid", 400);
+    if (String(e).includes("UNIQUE constraint")) return fail("duplicate", 409);
+    const category =
+      e?.message === "authConfig" ||
+      ["OperationError", "NotSupportedError"].includes(e?.name)
+        ? "authConfig"
+        : String(e).includes("D1_ERROR")
+          ? "authStorage"
+          : "service";
+    console.error("Account service failed", category);
+    return fail(category, 503);
+  }
+}

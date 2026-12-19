@@ -1,0 +1,49 @@
+.returnSummary,
+.returnEntry {
+  margin-top: 22px;
+}
+.dailyPage .provisional {
+  color: #774810;
+  background: #fff3d9;
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin: 10px 0;
+}
+.saleLine {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.saleLine small {
+  margin: 5px 0;
+}
+.editReturn {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
+}
+.dailyPage .saleLabels {
+  font-size: 14px;
+  color: var(--grey);
+  margin: 12px 0 6px;
+}
+.dailyPage .returnEntry [role="alert"] {
+  display: block;
+  color: #982a20;
+}
+.dailyPage .panel > .returnSummary + .bar {
+  margin-top: 18px;
+}
+.dailyPage .panel [role="status"] {
+  font-weight: 700;
+  color: var(--teal);
+}
+@media (max-width: 560px) {
+  .editReturn {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .editReturn label {
+    grid-column: 1/-1;
+  }
+}

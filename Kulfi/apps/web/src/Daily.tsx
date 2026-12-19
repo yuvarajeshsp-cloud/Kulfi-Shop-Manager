@@ -1,0 +1,716 @@
+import { Grid, pages } from "./Workspace";
+import { PageActions } from "./PageActions";
+import { Loader } from "./Loader";
+import { OwnerSettlement, isSubmission } from "./Settlement";
+import { OwnerReturns, isReport, type Report } from "./Returns";
+import { useEffect, useState, useRef, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Check, PackageCheck, ArrowRight, RefreshCw } from "lucide-react";
+import { Button, Input, Select } from "../../../packages/ui";
+import { inr } from "../../../packages/shared";
+import { api } from "./access";
+import { db, type Operation } from "./offline";
+import { AddRecord, Facts } from "./Records";
+import "./daily.css";
+
+type Item = {
+  name: string;
+  sku: string;
+  regional_names: Record<string, string>;
+  selling_paise: number;
+  unit_micro?: number;
+};
+type Day = {
+  issued?: number;
+  sold?: number;
+  revenue?: number;
+  staff_user?: string;
+  id: string;
+  name: string;
+  business_date: string;
+  version: number;
+  status: string;
+};
+export type Session = Day & {
+  returnEditor?: string;
+  items: (Item & {
+    product_id: string;
+    qty: number;
+    reported_qty?: number | null;
+  })[];
+};
+type Options = {
+  today: string;
+  date: string;
+  staff: { id: string; name: string }[];
+  products: (Item & {
+    id: string;
+    version: number;
+    ledger_version: number;
+    available: number;
+  })[];
+};
+type List = { rows: Day[]; more: boolean };
+type Assigned = { sessions: Session[] };
+const err = (e: unknown) => (e instanceof Error ? e.message : "service");
+function useLabels() {
+  const { t, i18n } = useTranslation(),
+    lng = i18n.language;
+  return {
+    t,
+    date: (day: string) =>
+      new Date(day + "T00:00:00+05:30").toLocaleDateString(lng, {
+        timeZone: "Asia/Kolkata",
+        dateStyle: "medium",
+      }),
+    qty: (n: number) => n.toLocaleString(lng),
+    name: (p: Item) => p.regional_names[lng] || p.name,
+    price: (p: Item) => inr(lng, p.selling_paise / 100),
+    cost: (n: number) =>
+      new Intl.NumberFormat(lng, {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 6,
+      }).format(n / 1e6),
+  };
+}
+function Lines({
+  items,
+  owner = false,
+}: {
+  items: Session["items"];
+  owner?: boolean;
+}) {
+  const { t, qty, name, price, cost } = useLabels();
+  return (
+    <>
+      {items.map((p) => (
+        <div className="issuedRow" key={p.product_id}>
+          <div>
+            <strong>{name(p)}</strong>
+            <small>{p.sku}</small>
+          </div>
+          <div>
+            <small>{t("selling")}</small>
+            <strong>{price(p)}</strong>
+          </div>
+          {owner && p.unit_micro !== undefined && (
+            <div>
+              <small>{t("weighted")}</small>
+              <strong>{cost(p.unit_micro)}</strong>
+            </div>
+          )}
+          <div>
+            <small>{t("issuedQty")}</small>
+            <strong>{qty(p.qty)}</strong>
+          </div>
+        </div>
+      ))}
+      <div className="issueTotal">
+        {t("issuedQty")}
+        <strong>{qty(items.reduce((n, p) => n + p.qty, 0))}</strong>
+      </div>
+    </>
+  );
+}
+function SessionHead({ session }: { session: Day }) {
+  const { t, date } = useLabels();
+  return (
+    <div className="detailsHead">
+      <div>
+        <strong>
+          {session.staff_user ? (
+            <a href={"#owner/staff/" + session.staff_user}>{session.name}</a>
+          ) : (
+            session.name
+          )}
+        </strong>
+        <small>{date(session.business_date)}</small>
+      </div>
+      <span className={"allocationState " + session.status}>
+        {t("day_" + session.status)}
+      </span>
+    </div>
+  );
+}
+function Issue() {
+  const { t, name, price, qty, date } = useLabels();
+  const [options, set] = useState<Options>(),
+    [day, choose] = useState(""),
+    [staff, select] = useState(""),
+    [values, input] = useState<Record<string, string>>({}),
+    [review, show] = useState(false),
+    [busy, wait] = useState(false),
+    [error, fail] = useState(""),
+    [revision, refresh] = useState(0),
+    [op] = useState(() => crypto.randomUUID());
+  useEffect(() => {
+    let live = true;
+    set(undefined);
+    show(false);
+    select("");
+    input({});
+    fail("");
+    api<Options>("issueOptions", day ? { date: day } : {})
+      .then((r) => {
+        if (live) set(r);
+      })
+      .catch((e) => {
+        if (live) fail(err(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [day, revision]);
+  if (!options)
+    return error ? (
+      <Retry error={error} retry={() => refresh(revision + 1)} />
+    ) : (
+      <Loader />
+    );
+  const selected = options.products
+    .filter((p) => values[p.id] && values[p.id] !== "0")
+    .map((p) => ({ ...p, product_id: p.id, qty: Number(values[p.id]) }));
+  const person = options.staff.find((s) => s.id === staff);
+  async function save() {
+    if (!options || !person || busy) return;
+    fail("");
+    wait(true);
+    try {
+      const r = await api<{ id: string }>("allocate", {
+        operation_id: op,
+        date: options.date,
+        staff_id: staff,
+        items: selected.map(({ product_id, version, ledger_version, qty }) => ({
+          ledger_version,
+          product_id,
+          version,
+          qty,
+        })),
+      });
+      if (location.hash === "#owner/daily/new")
+        location.replace("#owner/daily/" + r.id);
+    } catch (e) {
+      fail(err(e));
+      wait(false);
+    }
+  }
+  if (review && person)
+    return (
+      <article className="panel">
+        <h2 tabIndex={-1} ref={focusReview}>
+          {t("reviewIssue")}
+        </h2>
+        <div className="detailsHead">
+          <strong>{person.name}</strong>
+          {date(options.date)}
+        </div>
+        <Lines owner items={selected} />
+        <p className="issueHint">{t("issueWarning")}</p>
+        {error && <p role="alert">{t(error)}</p>}
+        <div className="bar">
+          <button
+            disabled={busy}
+            onClick={() => {
+              show(false);
+              fail("");
+            }}
+          >
+            {t("edit")}
+          </button>
+          {["changed", "notEnough", "alreadyIssued"].includes(error) ? (
+            <Button onClick={() => refresh(revision + 1)}>
+              {t("reloadStock")}
+            </Button>
+          ) : (
+            <Button disabled={busy} onClick={save}>
+              <PackageCheck size={18} />
+              {busy ? <Loader small /> : t("issueStock")}
+            </Button>
+          )}
+        </div>
+      </article>
+    );
+  return (
+    <form
+      className="panel entry"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!person) return fail("chooseStaff");
+        for (const p of options.products) {
+          const value = values[p.id];
+          if (!value || value === "0") continue;
+          if (!/^[1-9]\d{0,8}$/.test(value) || Number(value) > p.available) {
+            fail(Number(value) > p.available ? "notEnough" : "qtyError");
+            document.getElementById("qty-" + p.id)?.focus();
+            return;
+          }
+        }
+        if (!selected.length) return fail("chooseQty");
+        fail("");
+        show(true);
+      }}
+    >
+      <h2>{t("addAllocation")}</h2>
+      <div className="pair">
+        <label>
+          {t("allocationDate")}
+          <Input
+            type="date"
+            name="issueDate"
+            max={options.today}
+            value={options.date}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value && value <= options.today) choose(value);
+              else fail("issueDateError");
+            }}
+          />
+        </label>
+        <label>
+          {t("shortStaff")}
+          <Select
+            name="staff"
+            value={staff}
+            onChange={(e) => {
+              select(e.target.value);
+              fail("");
+            }}
+          >
+            <option value="">{t("chooseStaff")}</option>
+            {options.staff.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+        </label>
+      </div>
+      {!options.staff.length ? (
+        <p>
+          {t("noEligibleStaff")} <a href="#owner/staff">{t("staff")}</a>
+        </p>
+      ) : !options.products.length ? (
+        <p>
+          {t("noUsable")} <a href="#owner/purchases">{t("purchases")}</a>
+        </p>
+      ) : (
+        <>
+          {options.products.map((p) => (
+            <div className="issuedRow" key={p.id}>
+              <div>
+                <strong>{name(p)}</strong>
+                <small>
+                  {p.sku} · {price(p)}
+                </small>
+              </div>
+              <div>
+                <small>{t("shopQty")}</small>
+                <strong>{qty(p.available)}</strong>
+              </div>
+              <label>
+                {t("issuedQty")}
+                <Input
+                  id={"qty-" + p.id}
+                  aria-label={t("issuedQty") + " " + name(p)}
+                  name={"qty-" + p.id}
+                  inputMode="numeric"
+                  maxLength={9}
+                  placeholder="0"
+                  value={values[p.id] || ""}
+                  onChange={(e) => {
+                    input({ ...values, [p.id]: e.target.value });
+                    fail("");
+                  }}
+                />
+              </label>
+            </div>
+          ))}
+          <Button type="submit">
+            {t("reviewIssue")}
+            <ArrowRight size={17} />
+          </Button>
+        </>
+      )}
+      {error && <p role="alert">{t(error)}</p>}
+    </form>
+  );
+}
+function focusReview(el: HTMLElement | null) {
+  el?.focus();
+}
+function Retry({ error, retry }: { error: string; retry: () => void }) {
+  const { t } = useLabels();
+  return (
+    <>
+      <p role="alert">{t(error)}</p>
+      <Button onClick={retry}>{t("reloadStock")}</Button>
+    </>
+  );
+}
+export function Daily({ record }: { record: string }) {
+  const { t } = useLabels();
+  const {
+    i18n: { language: locale },
+  } = useTranslation();
+  const [data, set] = useState<Session | List>(),
+    [revision, refresh] = useState(0),
+    [error, fail] = useState("");
+  useEffect(() => {
+    let live = true;
+    set(undefined);
+    fail("");
+    if (record === "new") return;
+    (record
+      ? api<Session>("daily", { id: record })
+      : pages<List>("daily", {}, () => live)
+    )
+      .then((r) => {
+        if (live) set(r);
+      })
+      .catch((e) => {
+        if (live) fail(err(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [record, revision]);
+  return (
+    <div className="catalog dailyPage">
+      {!record && (
+        <PageActions>
+          <div className="bar">
+            <AddRecord to="daily/new">{t("addAllocation")}</AddRecord>
+            <button
+              aria-label={t("reloadStock")}
+              onClick={() => refresh(revision + 1)}
+            >
+              <RefreshCw size={18} />
+            </button>
+          </div>
+        </PageActions>
+      )}
+      {record === "new" ? (
+        <Issue />
+      ) : error ? (
+        <Retry error={error} retry={() => refresh(revision + 1)} />
+      ) : !data ? (
+        <Loader />
+      ) : "rows" in data ? (
+        <div className="panel">
+          {!data.rows.length && <p>{t("empty")}</p>}
+          {!!data.rows.length && (
+            <Grid
+              name="daily"
+              status={2}
+              numeric={[3, 4, 5]}
+              headers={[
+                t("fin_date"),
+                t("staff"),
+                t("fin_status"),
+                t("issuedQty"),
+                t("rep_sold"),
+                t("rep_revenue"),
+              ]}
+              rows={data.rows.map((d) => ({
+                id: d.id,
+                to: "daily/" + d.id,
+                tone: d.status === "closed" ? "good" : "warn",
+                cells: [
+                  d.business_date,
+                  d.name,
+                  t("day_" + d.status),
+                  d.issued ?? 0,
+                  d.sold ?? "—",
+                  d.revenue == null ? "—" : inr(locale, d.revenue / 100),
+                ],
+              }))}
+            />
+          )}
+        </div>
+      ) : (
+        <article className="panel">
+          <SessionHead session={data} />
+          <Facts
+            items={[
+              [t("issuedQty"), data.issued],
+              [t("rep_sold"), data.sold ?? "—"],
+              [
+                t("rep_revenue"),
+                data.revenue == null ? "—" : inr(locale, data.revenue / 100),
+              ],
+              [
+                t("returnedCount"),
+                data.items.every((x) => x.reported_qty != null)
+                  ? data.items.reduce(
+                      (sum, x) => sum + (x.reported_qty ?? 0),
+                      0,
+                    )
+                  : "—",
+              ],
+            ]}
+          />
+          <h2>{t("products")}</h2>
+          <Lines owner items={data.items} />
+          {["allocated", "confirmed", "reopened"].includes(data.status) && (
+            <OwnerReturns
+              key={data.id}
+              session={data}
+              refresh={() => refresh((n) => n + 1)}
+            />
+          )}
+          <OwnerSettlement
+            key={"settle" + data.id}
+            session={data}
+            refresh={() => refresh((n) => n + 1)}
+          />
+          <PageActions>
+            <div className="bar">
+              <a href="#owner/inventory">{t("inventory")}</a>
+              <button onClick={() => refresh(revision + 1)}>
+                {t("reloadStock")}
+              </button>
+            </div>
+          </PageActions>
+        </article>
+      )}
+    </div>
+  );
+}
+type Confirmation = { type: "acknowledge"; id: string };
+function isAck(op: Operation): op is Operation & { payload: Confirmation } {
+  return (op.payload as Confirmation)?.type === "acknowledge";
+}
+export function useAssigned(scope: string, staff: boolean, offline: boolean) {
+  const [data, set] = useState<Assigned>(),
+    [ops, pending] = useState<Operation[]>([]),
+    [last, time] = useState(0),
+    [error, fail] = useState(""),
+    [busy, wait] = useState(false),
+    [tick, refresh] = useState(0);
+  const saving = useRef(false);
+  useEffect(() => {
+    if (!staff) return;
+    let active = true,
+      running = false;
+    async function local() {
+      const [cache, queue, meta] = await Promise.all([
+        db.read<Assigned>(scope, "assigned"),
+        db.operations(scope),
+        db.meta.get(scope),
+      ]);
+      if (active) {
+        set(cache ?? { sessions: [] });
+        pending(
+          queue.filter(
+            (o) =>
+              (isAck(o) || isReport(o) || isSubmission(o)) &&
+              o.state !== "synced",
+          ),
+        );
+        time(meta?.lastSync || 0);
+      }
+    }
+    async function sync() {
+      if (running || !active) return;
+      running = true;
+      wait(true);
+      fail("");
+      try {
+        await local();
+        if (offline || !navigator.onLine || !active) return;
+        // Revalidate the device and account before sending any queued changes.
+        const verified = await api<Assigned & { scope: string }>("assigned");
+        if (verified.scope !== scope) throw Error("expired");
+        await db.flush(scope, async (op) => {
+          if (!isAck(op) && !isReport(op) && !isSubmission(op)) return "failed";
+          try {
+            await api("syncOperation", {
+              type: op.payload.type,
+              body: {
+                ...(isReport(op)
+                  ? { items: op.payload.items }
+                  : isSubmission(op)
+                    ? { cash: op.payload.cash, upi: op.payload.upi }
+                    : {}),
+                operation_id: op.id,
+                id: op.payload.id,
+                version: op.version,
+              },
+            });
+            const assigned = await db.read<Assigned>(scope, "assigned");
+            const session = assigned?.sessions.find(
+              (s) => s.id === op.payload.id,
+            );
+            if (assigned && session && session.version === op.version) {
+              if (isReport(op)) {
+                const counts = new Map(
+                  op.payload.items.map((i) => [i.product_id, i.reported_qty]),
+                );
+                for (const i of session.items)
+                  i.reported_qty = counts.get(i.product_id);
+              } else if (isSubmission(op)) session.status = "submitted";
+              else session.status = "confirmed";
+              session.version++;
+              await db.write(scope, "assigned", assigned);
+            }
+            return "synced";
+          } catch (e) {
+            return err(e) === "changed" ? "conflict" : "failed";
+          }
+        });
+        const result = await api<Assigned & { scope: string }>("assigned");
+        if (result.scope !== scope) throw Error("expired");
+        if (!active) return;
+        await db.write(scope, "assigned", result);
+        await db.meta.put({ scope, lastSync: Date.now() });
+        await local();
+      } catch (e) {
+        if (active) {
+          if (["expired", "denied"].includes(err(e)))
+            window.dispatchEvent(new Event("kulfi-auth-invalid"));
+          fail(err(e));
+          await local().catch(() => fail("failed"));
+        }
+      } finally {
+        running = false;
+        if (active) wait(false);
+      }
+    }
+    void sync();
+    const timer = setInterval(sync, 45000);
+    const online = () => void sync();
+    window.addEventListener("online", online);
+    const wake = (e: MessageEvent) => {
+      if (e.data === "kulfi-sync") void sync();
+    };
+    navigator.serviceWorker?.addEventListener("message", wake);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("online", online);
+      navigator.serviceWorker?.removeEventListener("message", wake);
+    };
+  }, [scope, staff, offline, tick]);
+  async function acknowledge(s: Session) {
+    if (
+      saving.current ||
+      busy ||
+      ops.some((o) => isAck(o) && o.payload.id === s.id)
+    )
+      return;
+    saving.current = true;
+    try {
+      await db.save(scope, { type: "acknowledge", id: s.id }, s.version);
+      refresh((n) => n + 1);
+    } catch {
+      fail("failed");
+    } finally {
+      saving.current = false;
+    }
+  }
+  return {
+    data,
+    ops,
+    last,
+    error,
+    busy,
+    acknowledge,
+    saveReport: async (s: Session, items: Report["items"]) => {
+      if (saving.current || busy) return false;
+      saving.current = true;
+      try {
+        const existing = await db.operations(scope);
+        if (
+          existing.some(
+            (o) => isReport(o) && o.payload.id === s.id && o.state !== "synced",
+          )
+        ) {
+          refresh((n) => n + 1);
+          return false;
+        }
+        const ack = existing.find(
+          (o) => isAck(o) && o.payload.id === s.id && o.version === s.version,
+        );
+        if (s.status !== "confirmed" && !ack) throw Error("changed");
+        await db.save(
+          scope,
+          { type: "reportReturns", id: s.id, items },
+          s.version + (s.status === "allocated" ? 1 : 0),
+          ack ? [ack.id] : [],
+        );
+        refresh((n) => n + 1);
+        return true;
+      } catch (e) {
+        fail(err(e) === "changed" ? "changed" : "failed");
+        return false;
+      } finally {
+        saving.current = false;
+      }
+    },
+    retry: () => refresh((n) => n + 1),
+  };
+}
+export function StaffStock({
+  state,
+  action,
+}: {
+  state: ReturnType<typeof useAssigned>;
+  action: ReactNode;
+}) {
+  const { t } = useLabels();
+  const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+  const sessions =
+    state.data?.sessions.filter(
+      (s) => s.status === "allocated" || s.business_date === today,
+    ) ?? [];
+  return (
+    <div className="catalog dailyPage">
+      {!state.data ? (
+        <Loader />
+      ) : !sessions.length ? (
+        <div className="panel">
+          <h2>{t("none")}</h2>
+          {action}
+        </div>
+      ) : (
+        sessions.map((s) => {
+          const op = state.ops.find((o) => isAck(o) && o.payload.id === s.id);
+          return (
+            <article key={s.id} className="panel">
+              <SessionHead session={s} />
+              <Lines items={s.items} />
+              {op ? (
+                <p role="status">
+                  {t(
+                    op.state === "conflict"
+                      ? "ackConflict"
+                      : op.state === "failed"
+                        ? "ackFailed"
+                        : "ackPending",
+                  )}
+                </p>
+              ) : s.status === "allocated" ? (
+                <Button
+                  disabled={state.busy}
+                  onClick={() => void state.acknowledge(s)}
+                >
+                  <Check size={18} />
+                  {t("confirmStock")}
+                </Button>
+              ) : null}
+            </article>
+          );
+        })
+      )}
+      {state.error && <p role="alert">{t(state.error)}</p>}
+      <PageActions>
+        <button onClick={state.retry} disabled={state.busy}>
+          <RefreshCw size={18} />
+          {t("reloadStock")}
+        </button>
+      </PageActions>
+    </div>
+  );
+}

@@ -1,0 +1,23 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:d1
+> node tests/d1.mjs
+
+PASS 0001_core.sql 20 statements
+PASS 0002_indexes.sql 44 statements
+PASS 0003_integrity.sql 101 statements
+PASS 0004_reporting.sql 6 statements
+PASS 0005_auth.sql 8 statements
+PASS empty schema, 20 tables and 6 views
+PASS ../rollback.local.sql 31 statements
+PASS 0001_core.sql 20 statements
+PASS 0002_indexes.sql 44 statements
+PASS 0003_integrity.sql 101 statements
+PASS 0004_reporting.sql 6 statements
+PASS 0005_auth.sql 8 statements
+PASS tenant FK, duplicate session, quantity, UUID and fractional paise rejection
+PASS scoped staff projections, report authorization, stock transfer, over-return, owner loss, provisional 90
+PASS atomic insufficient-stock rollback, stale version and incomplete closing
+PASS six reports, 87 units, INR 2980 revenue, INR 1930 net, INR 10 short, no repeat sync or expense
+PASS concurrent issue, immutable history, closed lock, audited reversal and reclose, FK check
+PASS damaged return counted once, 12 issued, 10 physically returned, 8 usable, 2 damaged, 2 sold

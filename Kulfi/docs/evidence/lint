@@ -1,0 +1,6 @@
+
+> lint
+> tsc --noUnusedLocals --noUnusedParameters && prettier --check apps packages tests playwright.config.ts
+
+Checking formatting...
+All matched files use Prettier code style!

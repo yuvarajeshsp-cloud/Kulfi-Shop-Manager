@@ -1,0 +1,170 @@
+.warehouse {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.warehouse .bar,
+.warehouse .action {
+  margin: 0;
+}
+.warehouse a:not(.action) {
+  color: var(--teal);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.warehouse .panel {
+  min-width: 0;
+}
+.warehouse .panel h2 {
+  margin-bottom: 4px;
+}
+.warehouse .purchaseFields,
+.warehouse .stats,
+.warehouse .figures {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.warehouse .purchaseLine,
+.warehouse fieldset,
+.warehouse label,
+.warehouse .field {
+  min-width: 0;
+  max-width: 100%;
+}
+.warehouse input[type="date"] {
+  appearance: none;
+}
+.warehouse fieldset:disabled .field {
+  opacity: 1;
+  background: #f5f8f7;
+  color: var(--ink);
+  -webkit-text-fill-color: var(--ink);
+}
+.warehouse .purchaseLine,
+.warehouse .balance {
+  padding: 18px 0 0;
+  border-top: 1px solid var(--line);
+}
+.warehouse .balance {
+  margin-top: 20px;
+}
+.warehouse .purchaseLine .bar,
+.warehouse .balance .bar {
+  margin-bottom: 12px;
+}
+.warehouse details {
+  border: 0;
+  padding: 6px 0;
+}
+.warehouse .bill,
+.warehouse .posting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+}
+.warehouse .bill {
+  background: #e2f5ee;
+  border-radius: 12px;
+  padding: 16px;
+  color: #074e45;
+}
+.warehouse .bill strong:last-child {
+  font-size: 21px;
+}
+.warehouse .posting {
+  border-bottom: 1px solid var(--line);
+}
+.warehouse .subtotal {
+  text-align: right;
+  font-weight: 700;
+}
+.warehouse .addLine {
+  justify-self: start;
+}
+.warehouse .stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.warehouse .stats strong {
+  font-size: clamp(18px, 2vw, 26px);
+  color: var(--teal);
+}
+.warehouse .figures {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 14px 0;
+}
+.warehouse .stocksearch {
+  display: flex;
+  flex-wrap: wrap;
+}
+.warehouse .stocksearch input {
+  flex: 2;
+  min-width: min(240px, 100%);
+}
+.warehouse .stocksearch select {
+  flex: 1;
+  min-width: min(184px, 100%);
+}
+.warehouse .available,
+.warehouse .lowStock,
+.warehouse .outStock {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--mint);
+  color: #115643;
+}
+.warehouse .lowStock {
+  background: #fff2d3;
+  color: #844500;
+}
+.warehouse .outStock {
+  background: #ffebeb;
+  color: #9b2424;
+}
+.warehouse .balance p {
+  margin: 10px 0;
+}
+.warehouse .balance p svg {
+  display: inline;
+}
+@media (max-width: 720px) {
+  .warehouse .purchaseFields,
+  .warehouse .stats,
+  .warehouse .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .warehouse .purchaseFields label:first-child {
+    grid-column: 1/-1;
+  }
+  .warehouse .entry .bar button {
+    flex: 1;
+  }
+}
+.warehouse fieldset[hidden] {
+  display: none;
+}
+.warehouse .purchaseFields {
+  align-items: end;
+}
+.warehouse .reviewSummary {
+  scroll-margin-top: 100px;
+}
+.warehouse .movementTitle {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.warehouse .invoice .bill {
+  margin-top: 18px;
+}
+.warehouse .recordLink .posting {
+  border: 0;
+}

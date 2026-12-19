@@ -1,0 +1,363 @@
+.hub.manage {
+  max-width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.searchSettings {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 12px;
+  background: white;
+}
+.searchSettings input {
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+}
+.hub .panel h2 {
+  font-size: 14px;
+  color: var(--grey);
+  margin-bottom: 6px;
+}
+main .hub .recordLink {
+  padding: 8px 0;
+  min-height: 50px;
+}
+.hub .recordLink > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+.hub .recordLink > div svg {
+  color: var(--teal);
+}
+.hub small {
+  font-weight: 500;
+}
+@media (max-width: 720px) {
+  .hub.manage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+.loadingKulfi .brand img {
+  content: url("/melting-v2.gif");
+}
+.prefRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.prefs label {
+  flex: 1;
+  min-height: 44px;
+  align-content: center;
+}
+.prefs input {
+  accent-color: var(--teal);
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.prefRow button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+.prefs .prefRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  min-width: 0;
+}
+.prefs .prefRow label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prefs .prefRow input {
+  flex: none;
+}
+.prefs .prefRow button {
+  width: 44px;
+  padding: 0;
+}
+.prefs .prefRow button:disabled {
+  cursor: default;
+}
+.displayPrefs {
+  min-height: 100dvh;
+}
+.roomy .workspace .panel {
+  padding: clamp(18px, 3vw, 32px);
+}
+.roomy main a.recordLink {
+  padding-block: 20px;
+}
+.larger
+  .workspace
+  :is(label, p, a, button, small, span, td, th, strong, input, select) {
+  font-size: 1.15rem;
+}
+.larger .workspace .mobile a {
+  font-size: 0.86rem;
+}
+.night {
+  color-scheme: dark;
+  --ink: #edf9f6;
+  --grey: #c2d9d4;
+  --line: #36504e;
+  --teal: #86e2cf;
+  --mint: #17433e;
+  background: #0c1919;
+  color: var(--ink);
+}
+.night
+  :is(
+    aside,
+    header,
+    .panel,
+    .mobile,
+    .picker,
+    .accountPopover,
+    .searchSettings,
+    .dashMore,
+    .field,
+    button,
+    .dashRefresh,
+    select,
+    input,
+    .recordLink:hover,
+    .recordLink:focus-visible
+  ) {
+  background: #152927 !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+.night :is(.action, nav a[aria-current]) {
+  background: #08695e !important;
+  color: white !important;
+}
+.night :is(.good, .positive) {
+  color: #8ae5b8;
+}
+.night :is(.negative, [role="alert"], .warn, .notice) {
+  color: #ffb79f;
+}
+.night .recordLink,
+.night .dashHead a {
+  color: var(--teal);
+}
+@media print {
+  .displayPrefs.night {
+    background: white;
+    color: black;
+    color-scheme: light;
+    --ink: black;
+    --grey: black;
+  }
+}
+.kulfiLoader {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+}
+.kulfiLoader img,
+.kulfiMini img {
+  object-fit: contain;
+  aspect-ratio: 1;
+}
+.kulfiLoader img {
+  width: min(124px, 100%);
+  height: auto;
+  border-radius: 22%;
+}
+.kulfiMini,
+.kulfiMini img {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  vertical-align: middle;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loadingKulfi .brand img {
+    content: normal;
+  }
+}
+header .tools .languageLink {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  color: var(--teal);
+}
+.reportNav button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  padding: 12px 14px;
+  font-weight: 650;
+  min-height: 44px;
+  color: var(--grey);
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.reportNav button svg:last-child {
+  margin-left: auto;
+}
+.reportNav button[aria-expanded="true"] svg:last-child {
+  transform: rotate(90deg);
+}
+.reportNav button:hover,
+.reportNav button[aria-expanded="true"] {
+  color: var(--teal);
+  background: var(--mint);
+}
+#reportLinks {
+  margin: 4px 0 8px 23px;
+  border-left: 1px solid var(--line);
+  padding-left: 7px;
+}
+#reportLinks a {
+  font-size: 14px;
+  line-height: 1.35;
+  padding: 8px 10px;
+  min-height: 44px;
+  margin-bottom: 1px;
+  overflow-wrap: anywhere;
+}
+.hub .commonSettings {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.hub .quickPrefs {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.hub [hidden] {
+  display: none !important;
+}
+.hub .commonSettings .panel {
+  margin: 0;
+  max-width: none;
+  width: 100%;
+  min-width: 0;
+  gap: 10px;
+}
+.hub .commonSettings h2 {
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  margin: 0;
+}
+.hub .commonSettings h2 svg {
+  color: var(--teal);
+}
+.hub .languageSettings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  align-items: end;
+}
+.hub .languageSettings h2 {
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.hub .languageSettings .picker {
+  display: flex;
+  max-width: 100%;
+  gap: 6px;
+}
+.hub .languageSettings select {
+  min-width: 0;
+  flex: 1;
+  max-width: 100%;
+}
+.hub .languageSettings p {
+  grid-column: 1/-1;
+}
+.hub .commonSettings .panel > button.action {
+  margin: 0;
+  min-height: 42px;
+  justify-self: start;
+  padding: 8px 22px;
+}
+.hub .languageSettings button.action:disabled {
+  cursor: default;
+}
+.hub .displayOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.hub .displayOptions label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+}
+.hub .prefs summary {
+  color: var(--teal);
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-weight: 700;
+}
+.hub .commonSettings .field {
+  min-width: 0;
+  max-width: 100%;
+}
+.hub .commonSettings p {
+  margin: 0;
+}
+.hub .commonSettings > div,
+.hub .quickPrefs > div,
+.hub .commonSettings label {
+  min-width: 0;
+}
+.hub .commonSettings input[type="file"] {
+  width: 100%;
+}
+.hub.manage {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.hub .languageSettings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.hub .languageSettings > button.action {
+  grid-column: 2;
+}
+.hub .languageSettings > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hub .languageSettings .picker select {
+  width: 100%;
+}
+@media (max-width: 359px) {
+  .hub .languageSettings {
+    grid-template-columns: 1fr;
+  }
+  .hub .languageSettings > button.action {
+    grid-column: 1;
+  }
+}
