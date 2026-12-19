@@ -275,6 +275,14 @@ export async function handle(request, env) {
           encoded,
         ),
         q("INSERT INTO auth_installation VALUES(1,?,?,?)", f, u, principal),
+        // Hidden unpaid seller profile so the owner can take a sales day.
+        q(
+          "INSERT INTO staff_profiles(id,franchise_id,created_by,user_id,salary_type,salary_paise,joining_date) VALUES(?,?,?,?,'monthly',0,'2000-01-01')",
+          uuid(),
+          f,
+          u,
+          u,
+        ),
       ]);
       return answer({ ok: true });
     }

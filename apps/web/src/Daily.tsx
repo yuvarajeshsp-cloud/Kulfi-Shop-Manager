@@ -42,7 +42,7 @@ export type Session = Day & {
 type Options = {
   today: string;
   date: string;
-  staff: { id: string; name: string }[];
+  staff: { id: string; name: string; role?: string }[];
   products: (Item & {
     id: string;
     version: number;
@@ -281,7 +281,7 @@ function Issue() {
             <option value="">{t("chooseStaff")}</option>
             {options.staff.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {s.role === "owner" ? t("ownerSelf") : s.name}
               </option>
             ))}
           </Select>

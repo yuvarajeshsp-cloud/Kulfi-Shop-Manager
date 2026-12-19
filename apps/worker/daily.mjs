@@ -42,7 +42,7 @@ export const dailySchemas = {
   acknowledge: z.object({ operation_id: id, id, version }),
 };
 const today = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);
-const staffQuery = `SELECT s.id,u.name,s.joining_date FROM staff_profiles s JOIN users u ON u.id=s.user_id AND u.franchise_id=s.franchise_id WHERE s.franchise_id=? AND u.role='staff' AND u.status='active' AND s.joining_date<=?`;
+const staffQuery = `SELECT s.id,u.name,u.role,s.joining_date FROM staff_profiles s JOIN users u ON u.id=s.user_id AND u.franchise_id=s.franchise_id WHERE s.franchise_id=? AND u.role IN ('staff','owner') AND u.status='active' AND s.joining_date<=?`;
 async function options(q, f, day) {
   // Quantities are bounded both by stock on the business date and what is still in the shop.
   const { results } = await q(
@@ -141,7 +141,7 @@ export async function dailyRequest({
 }) {
   const now = today();
   if (path === "daily") {
-    const ownerSelect = `SELECT d.id,d.business_date,d.version,d.status,u.name,u.id staff_user FROM daily_sessions d JOIN staff_profiles s ON s.franchise_id=d.franchise_id AND s.id=d.staff_id JOIN users u ON u.franchise_id=s.franchise_id AND u.id=s.user_id WHERE d.franchise_id=?`;
+    const ownerSelect = `SELECT d.id,d.business_date,d.version,d.status,u.name,CASE WHEN u.role='staff' THEN u.id END staff_user FROM daily_sessions d JOIN staff_profiles s ON s.franchise_id=d.franchise_id AND s.id=d.staff_id JOIN users u ON u.franchise_id=s.franchise_id AND u.id=s.user_id WHERE d.franchise_id=?`;
     const summarize = async (rows) => {
       if (!rows.length) return rows;
       const { results } = await q(
@@ -201,7 +201,7 @@ export async function dailyRequest({
     if (day > now) return fail("issueDateError", 400);
     const staff = await q(
       staffQuery +
-        " AND NOT EXISTS(SELECT 1 FROM daily_sessions d WHERE d.franchise_id=s.franchise_id AND d.staff_id=s.id AND d.business_date=?) ORDER BY u.name",
+        " AND NOT EXISTS(SELECT 1 FROM daily_sessions d WHERE d.franchise_id=s.franchise_id AND d.staff_id=s.id AND d.business_date=?) ORDER BY u.role<>'owner',u.name",
       f,
       day,
       day,
@@ -334,7 +334,7 @@ export async function dailyRequest({
     await db.batch([
       record,
       q(
-        `INSERT INTO daily_sessions(id,franchise_id,created_by,staff_id,business_date,status) VALUES(?,?,?,(SELECT s.id FROM staff_profiles s JOIN users u ON u.franchise_id=s.franchise_id AND u.id=s.user_id WHERE s.franchise_id=? AND s.id=? AND u.role='staff' AND u.status='active' AND s.joining_date<=?),?,'allocated')`,
+        `INSERT INTO daily_sessions(id,franchise_id,created_by,staff_id,business_date,status) VALUES(?,?,?,(SELECT s.id FROM staff_profiles s JOIN users u ON u.franchise_id=s.franchise_id AND u.id=s.user_id WHERE s.franchise_id=? AND s.id=? AND u.role IN ('staff','owner') AND u.status='active' AND s.joining_date<=?),?,'allocated')`,
         target,
         f,
         u.id,

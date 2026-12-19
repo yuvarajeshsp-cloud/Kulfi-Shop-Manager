@@ -64,7 +64,7 @@ export async function financeRequest({
   const staff = () =>
     get(
       `SELECT p.id,p.salary_type,p.salary_paise,p.joining_date,p.version,u.name,u.status
- FROM staff_profiles p JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id WHERE p.franchise_id=? ORDER BY u.name`,
+ FROM staff_profiles p JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id WHERE p.franchise_id=? AND u.role='staff' ORDER BY u.name`,
       f,
     );
   if (path === "financeOptions") {
@@ -98,7 +98,7 @@ export async function financeRequest({
       b.type === "salary"
         ? await get(
             `SELECT p.id,u.name,coalesce(sum(CASE WHEN t.kind='accrual' THEN t.amount_paise ELSE 0 END),0) accrued,coalesce(sum(CASE WHEN t.kind='advance' THEN t.amount_paise ELSE 0 END),0) advances,coalesce(sum(CASE WHEN t.kind='payment' THEN t.amount_paise ELSE 0 END),0) payments
-   FROM staff_profiles p JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id LEFT JOIN salary_transactions t ON t.franchise_id=p.franchise_id AND t.staff_id=p.id AND t.voided=0 WHERE p.franchise_id=? GROUP BY p.id,u.name ORDER BY u.name`,
+   FROM staff_profiles p JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id LEFT JOIN salary_transactions t ON t.franchise_id=p.franchise_id AND t.staff_id=p.id AND t.voided=0 WHERE p.franchise_id=? AND u.role='staff' GROUP BY p.id,u.name ORDER BY u.name`,
             f,
           )
         : [];

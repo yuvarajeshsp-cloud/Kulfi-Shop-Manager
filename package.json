@@ -36,7 +36,8 @@
     "test:backup": "npm run build && node tests/backup.mjs",
     "test:standalone": "node tests/standalone.mjs",
     "db:migrate": "wrangler d1 migrations apply kulfi --remote",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "test:owner": "node tests/owner-seller.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

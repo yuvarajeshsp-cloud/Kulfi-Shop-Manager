@@ -204,6 +204,7 @@
   "day_pending": "Pending verification",
   "day_closed": "Closed",
   "day_reopened": "Reopened",
+  "ownerSelf": "Myself (owner)",
   "chooseStaff": "Choose a staff member",
   "chooseQty": "Enter a quantity for at least one product.",
   "noEligibleStaff": "No staff available. Check joining dates and existing sessions.",

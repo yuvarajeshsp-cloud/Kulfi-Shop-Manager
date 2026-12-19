@@ -92,3 +92,6 @@ Restored original Kulfi styling and navigation. Limited layout changes to record
 
 ## 19 December 2026 • Own Cloudflare deployment and cleanup
 Moved hosting from the ChatGPT Site to Rajesh's own Cloudflare account (Worker `kulfi-franchise-manager`, D1 `kulfi`, APAC) with `KULFI_AUTH_MODE=standalone` and a private owner setup link. Removed the old Fastify harness, PostgreSQL migration runner and its packages, the ChatGPT Site copy (`kulfi-site`), demo review files and test evidence. Flattened `Kulfi/` to the repository root, archived section delivery notes to `docs/history`, and replaced the section-approval rules in `AGENTS.md` with current project standards. No schema or business behaviour change.
+
+## 19 December 2026 • Owner as salesperson
+Added "Myself (owner)" at the top of the Allocate staff picker so the owner can take a sales day when there is no staff or staff are absent. Migration 0009 gives each owner one hidden seller profile fixed at ₹0 salary (enforced by triggers) and backfills existing owners. Owner days appear in daily operations and sales reports under the owner's name, never in salary or staff lists. The owner runs the day from owner screens: allocate, enter returns, review and close.

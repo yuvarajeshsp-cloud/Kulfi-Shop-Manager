@@ -36,6 +36,7 @@ npm test
 npm run test:d1
 npm run test:auth
 npm run test:standalone
+npm run test:owner
 npm run e2e            # needs Playwright Chromium or CHROME_PATH
 ```
 
@@ -52,6 +53,7 @@ npm run deploy         # build and deploy the Worker
 - Backup and restore: see `docs/RECOVERY.md` and `npm run test:backup`.
 
 ## Using the app
+- **Owner selling:** with no staff or staff absent, choose **Myself (owner)** when allocating stock, then enter returns and close the day from Daily operations.
 - **Daily returns:** staff open Return stock → Enter returns after receiving stock. Owners can enter or edit returns from Daily operations → staff session.
 - **Settlement:** staff enter cash and UPI under Collection and submit the day. Owners review under Daily operations → session → Review day, then close (or reopen with a reason).
 - **Shop wastage:** Inventory → Shop wastage.
