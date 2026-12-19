@@ -95,3 +95,6 @@ Moved hosting from the ChatGPT Site to Rajesh's own Cloudflare account (Worker `
 
 ## 19 December 2026 • Owner as salesperson
 Added "Myself (owner)" at the top of the Allocate staff picker so the owner can take a sales day when there is no staff or staff are absent. Migration 0009 gives each owner one hidden seller profile fixed at ₹0 salary (enforced by triggers) and backfills existing owners. Owner days appear in daily operations and sales reports under the owner's name, never in salary or staff lists. The owner runs the day from owner screens: allocate, enter returns, review and close.
+
+## 19 December 2026 • Phone fixes and kiosk billing
+Fixed report overflow on phones, mid-word label splits, sticky tab highlight and the sales trend dropping to zero for open days; moved Enter returns, settlement and stock receipt above the product lists. Added kiosk tap-to-bill for staff (works offline, synced as bills) and the owner: big flavour buttons with stock left, cash or UPI bills, cancel with reason, and a lock mode with a 4-digit exit code. Returns are pre-filled as issued minus billed and collections from bill totals. Migration 0010 adds sales_bills and sales_bill_lines; triggers block billing beyond issued stock or on closed days and keep bills unchangeable except cancellation.

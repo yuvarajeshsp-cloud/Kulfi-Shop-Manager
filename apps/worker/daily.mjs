@@ -1,4 +1,5 @@
 import { reportReturns } from "./returns.mjs";
+import { billsFor } from "./kiosk.mjs";
 import { provisional } from "../../packages/shared/sales.ts";
 import { z } from "zod";
 const id = z.uuid(),
@@ -110,16 +111,31 @@ async function details(q, f, sessions, owner) {
     f,
     JSON.stringify(sessions.map((s) => s.id)),
   ).all();
+  const bills = await billsFor(
+    q,
+    f,
+    sessions.map((s) => s.id),
+  );
   return sessions
-    .map((s) => ({
-      ...s,
-      items: results
-        .filter((r) => r.session_id === s.id)
-        .map((r) => ({
-          ...r,
-          regional_names: JSON.parse(r.regional_names || "{}"),
-        })),
-    }))
+    .map((s) => {
+      const own = bills.filter((x) => x.session_id === s.id);
+      const billed = new Map();
+      for (const x of own)
+        if (!x.voided)
+          for (const l of x.lines)
+            billed.set(l.product_id, (billed.get(l.product_id) || 0) + l.qty);
+      return {
+        ...s,
+        bills: own.map(({ session_id, ...x }) => x),
+        items: results
+          .filter((r) => r.session_id === s.id)
+          .map((r) => ({
+            ...r,
+            regional_names: JSON.parse(r.regional_names || "{}"),
+            billed_qty: billed.get(r.product_id) || 0,
+          })),
+      };
+    })
     .map((s) => ({
       ...s,
       sales:

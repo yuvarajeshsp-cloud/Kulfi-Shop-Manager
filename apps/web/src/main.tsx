@@ -12,6 +12,7 @@ import { ShopLoss } from "./ShopLoss";
 import { StaffCollection } from "./Settlement";
 import { Returns } from "./Returns";
 import { Daily, StaffStock, useAssigned } from "./Daily";
+import { Kiosk, useKioskLock } from "./Kiosk";
 import { SyncDetails } from "./SyncDetails";
 import { Stock } from "./Stock";
 import { Catalog } from "./Catalog";
@@ -43,6 +44,7 @@ import {
   CloudOff,
   ShieldCheck,
   UserRound,
+  Calculator,
 } from "lucide-react";
 import { date, health } from "../../../packages/shared";
 import { Button, Panel, Status } from "../../../packages/ui";
@@ -64,13 +66,22 @@ const owner = [
   "products",
   "purchases",
   "daily",
+  "kiosk",
   "staff",
   "salary",
   "expenses",
   "reports",
   "settings",
 ];
-const worker = ["today", "returns", "collection", "submit", "sync", "language"];
+const worker = [
+  "today",
+  "kiosk",
+  "returns",
+  "collection",
+  "submit",
+  "sync",
+  "language",
+];
 const icons: Record<string, typeof Package> = {
   dashboard: LayoutDashboard,
   inventory: Package,
@@ -89,6 +100,7 @@ const icons: Record<string, typeof Package> = {
   sync: CloudCheck,
   language: Languages,
   more: Ellipsis,
+  kiosk: Calculator,
 };
 let storageError = false;
 async function boot() {
@@ -267,6 +279,7 @@ function App({
     staff,
     offline,
   );
+  const kioskLocked = useKioskLock(user.id);
   const [existingCount, setCount] = useState(0),
     [now, setNow] = useState(new Date());
   const count = staff ? assignment.ops.length : existingCount;
@@ -424,6 +437,13 @@ function App({
   const mobile = staff
     ? worker.slice(0, 4)
     : ["dashboard", "inventory", "daily", "staff"];
+  // Locked kiosk: only billing is reachable until the exit code is entered.
+  if (kioskLocked)
+    return (
+      <div className="kioskOnly">
+        <Kiosk user={user} state={assignment} locked />
+      </div>
+    );
   return (
     <>
       <aside>
@@ -573,6 +593,8 @@ function App({
                       submitPage={page === "submit"}
                     />
                   </div>
+                ) : page === "kiosk" ? (
+                  <Kiosk user={user} state={assignment} />
                 ) : staff && page === "returns" ? (
                   <Returns state={assignment} record={record} key={record} />
                 ) : !staff && page === "reports" ? (
@@ -629,7 +651,7 @@ function App({
             row(
               n,
               staff
-                ? ["shortToday", "shortReturn", "collection", "shortSubmit"][i]
+                ? ["shortToday", "kiosk", "shortReturn", "collection"][i]
                 : ["home", "stock", "day", "shortStaff"][i],
             ),
           )}

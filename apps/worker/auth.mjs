@@ -8,6 +8,7 @@ import { settlementSchemas, settlementRequest } from "./settlement.mjs";
 import { dailySchemas, dailyRequest } from "./daily.mjs";
 import { stockRequest, stockSchemas } from "./inventory.mjs";
 import { catalogSchemas, catalogRequest } from "./catalog.mjs";
+import { kioskSchemas, kioskRequest } from "./kiosk.mjs";
 import {
   name,
   mobile,
@@ -95,7 +96,16 @@ const schemas = {
       type: z.literal("submitDay"),
       body: settlementSchemas.submitDay.strict(),
     }),
+    z.strictObject({
+      type: z.literal("bill"),
+      body: kioskSchemas.bill.strict(),
+    }),
+    z.strictObject({
+      type: z.literal("voidBill"),
+      body: kioskSchemas.voidBill.strict(),
+    }),
   ]),
+  ...kioskSchemas,
   ...shopLossSchemas,
   setup,
   login: z.object({
@@ -196,6 +206,7 @@ export async function handle(request, env) {
       body.length >
       (path === "setLossPresets" ||
       path === "syncOperation" ||
+      path === "bill" ||
       path === "purchase" ||
       path === "allocate" ||
       path === "reportReturns" ||
@@ -418,6 +429,7 @@ export async function handle(request, env) {
     if (path === "syncOperation") {
       if (u.role !== "staff") return fail();
       const args = { path: b.type, b: b.body, f, u, q, db, answer, fail, hash };
+      if (Object.hasOwn(kioskSchemas, b.type)) return await kioskRequest(args);
       return b.type === "submitDay"
         ? await settlementRequest(args)
         : await dailyRequest(args);
@@ -466,6 +478,8 @@ export async function handle(request, env) {
       return await restockRequest({ path, b, f, u, q, db, answer, fail, hash });
     if (Object.hasOwn(financeSchemas, path))
       return await financeRequest({ path, b, f, u, q, db, answer, fail, hash });
+    if (Object.hasOwn(kioskSchemas, path))
+      return await kioskRequest({ path, b, f, u, q, db, answer, fail });
     if (Object.hasOwn(shopLossSchemas, path))
       return await shopLossRequest({
         path,

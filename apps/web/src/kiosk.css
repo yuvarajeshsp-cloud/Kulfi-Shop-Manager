@@ -1,0 +1,228 @@
+.kiosk {
+  display: grid;
+  gap: 12px;
+}
+.kioskTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.kioskDay {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.kioskStats {
+  display: flex;
+  gap: 14px;
+  font-size: 15px;
+}
+.kioskStats b {
+  color: var(--teal);
+  font-size: 18px;
+}
+.kioskLockButton,
+.kioskCode button,
+.kioskBills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  font-weight: 700;
+  color: var(--teal);
+}
+.kioskCode {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+.kioskCode label {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+.kioskCode input {
+  font-size: 24px;
+  letter-spacing: 0.4em;
+  max-width: 10ch;
+}
+.kioskCodeActions {
+  display: flex;
+  gap: 8px;
+}
+.kioskGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.kioskItem {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-height: 104px;
+  padding: 14px;
+  text-align: left;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  touch-action: manipulation;
+  transition: transform 80ms ease;
+}
+.kioskItem strong {
+  font-size: 18px;
+}
+.kioskItem span {
+  font-size: 16px;
+  color: var(--teal);
+  font-weight: 700;
+}
+.kioskItem small {
+  color: var(--grey);
+}
+.kioskItem:active:not(:disabled) {
+  transform: scale(0.97);
+  border-color: var(--teal);
+}
+.kioskItem:disabled {
+  opacity: 0.45;
+}
+.kioskBadge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  min-width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--teal);
+  color: white;
+  font-style: normal;
+  font-weight: 800;
+}
+.kioskCart {
+  position: sticky;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 -6px 24px rgb(0 0 0 / 0.08);
+}
+.kioskLocked .kioskCart {
+  bottom: calc(8px + env(safe-area-inset-bottom));
+}
+.kioskCart ul,
+.kioskBills ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.kioskCart li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+}
+.kioskQty {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.kioskQty button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+}
+.kioskTotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 18px;
+}
+.kioskTotal strong {
+  font-size: 28px;
+}
+.kioskActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+}
+.kiosk .kioskPay {
+  min-height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--teal);
+  color: white;
+  font-size: 18px;
+  font-weight: 800;
+}
+.kiosk .kioskPay.upi {
+  background: #2f6f9f;
+}
+.kiosk .kioskPay:disabled,
+.kioskClear:disabled {
+  opacity: 0.4;
+}
+.kioskClear {
+  width: 56px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  color: #b54136;
+}
+.kioskMessage {
+  margin: 0;
+  font-weight: 700;
+  color: var(--teal);
+}
+.kioskReceive {
+  display: grid;
+  gap: 12px;
+}
+.kioskBills summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.kioskBills li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.kioskBills li.voided span,
+.kioskBills li.voided strong {
+  text-decoration: line-through;
+  color: var(--grey);
+}
+/* Locked kiosk: nothing but billing on screen. */
+.kioskOnly {
+  min-height: 100dvh;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg, #f6f9f8);
+}

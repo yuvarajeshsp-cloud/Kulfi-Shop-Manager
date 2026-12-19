@@ -1,3 +1,4 @@
+import { withLocalBills } from "./kioskOps";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { useState, useRef } from "react";
@@ -104,9 +105,17 @@ function Entry({
     i18n: { language: lang },
   } = useTranslation();
   const [original] = useState(s);
+  // With kiosk bills, unsold = issued − billed is filled in for checking.
+  const prefill =
+    s.items.every((i) => i.reported_qty == null) &&
+    s.items.some((i) => (i.billed_qty ?? 0) > 0);
   const [fields, set] = useState<Record<string, string>>(() =>
     Object.fromEntries(
-      s.items.map((i) => [i.product_id, i.reported_qty?.toString() ?? ""]),
+      s.items.map((i) => [
+        i.product_id,
+        i.reported_qty?.toString() ??
+          (prefill ? String(Math.max(0, i.qty - (i.billed_qty ?? 0))) : ""),
+      ]),
     ),
   );
   const [attempt, mark] = useState(false),
@@ -144,6 +153,7 @@ function Entry({
         if (ok) close();
       }}
     >
+      {prefill && <p className="notice">{t("kiosk_prefilled")}</p>}
       <p className="provisional">{t("provisionalNote")}</p>
       <p>{t("returnHelp")}</p>
       {edited.items.map((i) => {
@@ -303,7 +313,7 @@ export function Returns({ state, record }: { state: State; record: string }) {
             <a href="#staff/today">{t("receiptFirst")}</a>
           ) : editing ? (
             <Entry
-              s={chosen}
+              s={withLocalBills(chosen, state.ops)}
               state={state}
               close={() => {
                 edit(false);

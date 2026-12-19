@@ -1,3 +1,4 @@
+import { billTotals, mergeBills } from "./kioskOps";
 import { Loader } from "./Loader";
 import { useReasons } from "./Advanced";
 import { useEffect, useRef, useState } from "react";
@@ -58,6 +59,12 @@ export function StaffCollection({
           const v = r;
           setCash(v.cash);
           setUpi(v.upi);
+        } else if (active && s) {
+          const bills = billTotals(mergeBills(s.id, s.bills, state.ops));
+          if (bills.count) {
+            setCash(moneyText(bills.cash));
+            setUpi(moneyText(bills.upi));
+          }
         }
       })
       .catch(() => fail("failed"))
@@ -256,6 +263,21 @@ type ReviewData = {
 };
 function initial(session: Session, data: ReviewData): Review {
   if (data.review) return data.review;
+  // Without a staff submission, kiosk bills give the expected collection.
+  const bills = billTotals(session.bills ?? []);
+  if (!data.cash && bills.count)
+    return {
+      items: session.items.map((i) => ({
+        product_id: i.product_id,
+        usable: i.reported_qty ?? 0,
+        losses: [],
+      })),
+      cash: bills.cash,
+      upi: bills.upi,
+      handover: bills.cash,
+      verifiedUpi: bills.upi,
+      expense: 0,
+    };
   return {
     items: session.items.map((i) => ({
       product_id: i.product_id,

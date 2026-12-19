@@ -1,3 +1,7 @@
+DROP TABLE sales_bill_lines;
+--> statement-breakpoint
+DROP TABLE sales_bills;
+--> statement-breakpoint
 DROP TRIGGER auth_device_block;
 --> statement-breakpoint
 DROP TRIGGER auth_invalidate;

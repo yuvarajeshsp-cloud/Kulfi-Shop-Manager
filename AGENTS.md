@@ -20,7 +20,7 @@ Kulfi Franchise Manager: owner and staff app for a kulfi franchise (catalogue, p
 - Apply with `npm run db:migrate` (remote D1), then deploy.
 
 ## Before committing
-Run `npm run lint`, `npm test`, `npm run test:d1`, `npm run test:auth` and `npm run test:standalone`, `npm run test:owner` (build first: `npm run build`). `npm run e2e` needs Playwright Chromium.
+Run `npm run lint`, `npm test`, `npm run test:d1`, `npm run test:auth` and `npm run test:standalone`, `npm run test:owner`, `npm run test:kiosk` (build first: `npm run build`). `npm run e2e` needs Playwright Chromium.
 
 ## Deploying
 - `npm run deploy` builds and deploys the Worker. Requires `npx wrangler login`.

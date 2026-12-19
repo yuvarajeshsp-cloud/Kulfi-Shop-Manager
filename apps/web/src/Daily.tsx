@@ -10,6 +10,7 @@ import { Button, Input, Select } from "../../../packages/ui";
 import { inr } from "../../../packages/shared";
 import { api } from "./access";
 import { db, type Operation } from "./offline";
+import { isBill, isVoid, type Bill, type BillLine } from "./kioskOps";
 import { AddRecord, Facts } from "./Records";
 import "./daily.css";
 
@@ -33,10 +34,12 @@ type Day = {
 };
 export type Session = Day & {
   returnEditor?: string;
+  bills?: Bill[];
   items: (Item & {
     product_id: string;
     qty: number;
     reported_qty?: number | null;
+    billed_qty?: number;
   })[];
 };
 type Options = {
@@ -506,7 +509,11 @@ export function useAssigned(scope: string, staff: boolean, offline: boolean) {
         pending(
           queue.filter(
             (o) =>
-              (isAck(o) || isReport(o) || isSubmission(o)) &&
+              (isAck(o) ||
+                isReport(o) ||
+                isSubmission(o) ||
+                isBill(o) ||
+                isVoid(o)) &&
               o.state !== "synced",
           ),
         );
@@ -525,6 +532,29 @@ export function useAssigned(scope: string, staff: boolean, offline: boolean) {
         const verified = await api<Assigned & { scope: string }>("assigned");
         if (verified.scope !== scope) throw Error("expired");
         await db.flush(scope, async (op) => {
+          if (isBill(op) || isVoid(op)) {
+            const p = op.payload;
+            try {
+              await api("syncOperation", {
+                type: p.type,
+                body:
+                  p.type === "bill"
+                    ? {
+                        id: p.id,
+                        session_id: p.session_id,
+                        method: p.method,
+                        billed_at: p.billed_at,
+                        items: p.items,
+                      }
+                    : { id: p.id, reason: p.reason },
+              });
+              return "synced";
+            } catch (e) {
+              return ["changed", "billOver", "denied"].includes(err(e))
+                ? "conflict"
+                : "failed";
+            }
+          }
           if (!isAck(op) && !isReport(op) && !isSubmission(op)) return "failed";
           try {
             await api("syncOperation", {
@@ -611,6 +641,45 @@ export function useAssigned(scope: string, staff: boolean, offline: boolean) {
       saving.current = false;
     }
   }
+  async function saveBill(
+    s: Session,
+    method: "cash" | "upi",
+    items: BillLine[],
+    total: number,
+  ) {
+    const id = crypto.randomUUID();
+    const ack = (await db.operations(scope)).find(
+      (o) => isAck(o) && o.payload.id === s.id && o.state !== "synced",
+    );
+    await db.save(
+      scope,
+      {
+        type: "bill",
+        id,
+        session_id: s.id,
+        method,
+        billed_at: new Date().toISOString(),
+        items,
+        total,
+      },
+      s.version,
+      ack ? [ack.id] : [],
+      id,
+    );
+    refresh((n) => n + 1);
+  }
+  async function voidBill(s: Session, id: string, reason: string) {
+    const parent = (await db.operations(scope)).find(
+      (o) => isBill(o) && o.payload.id === id && o.state !== "synced",
+    );
+    await db.save(
+      scope,
+      { type: "voidBill", id, session_id: s.id, reason },
+      s.version,
+      parent ? [parent.id] : [],
+    );
+    refresh((n) => n + 1);
+  }
   return {
     data,
     ops,
@@ -618,6 +687,8 @@ export function useAssigned(scope: string, staff: boolean, offline: boolean) {
     error,
     busy,
     acknowledge,
+    saveBill,
+    voidBill,
     saveReport: async (s: Session, items: Report["items"]) => {
       if (saving.current || busy) return false;
       saving.current = true;
