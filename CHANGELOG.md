@@ -1,0 +1,94 @@
+# Change history
+## 17 December 2026 • Planning
+Reviewed the V2 prompt, 12-page project report, two-page architecture reference and latest brief. Established a documentation baseline. No implementation, migration, deployment or module approval.
+
+## 17 December 2026 • Section 01
+Implemented the local npm workspace, typed health API, responsive preview routes, components, five local language bundles, PWA caching, draft/outbox primitives, SQL migration runner and automated checks. Captured desktop and mobile evidence. Pending owner review.
+
+## 17 December 2026 • Hosted storage
+Recorded the Cloudflare D1 selection and amended the database plan. No runtime or business schema changes.
+
+## 17 December 2026 • Section 02
+Applied four ordered D1 migrations to the owner-only Site. Added the dictionary, ER diagram, constraints, report views, scoped query helpers, disposable test fixtures, rollback rehearsal and release evidence. No account setup, product seed or frontend change.
+
+## 17 December 2026 • Section 03
+Added private owner setup, credential and session checks, staff profiles, salary settings, PIN resets, device revocation, user and franchise locales, PIN-based offline staff unlock and automated tests. Replaced the role preview with authenticated navigation. Fixed paise formatting before deployment. No product workflows added.
+
+## 17 December 2026 • Section 03 registration correction
+Added specific multilingual owner setup errors and shared browser/server validation. Accept common Indian mobile prefixes and spacing, trim email addresses and activate the updated PWA cache. No database or access policy changes.
+
+## Section 03 hosted authentication repair
+Applied the hosted runtime limit with a separate server secret, added a read-only authentication check and localized service error codes.
+
+18 December 2026 • Updated keyboard traversal and focus visibility across existing pages. Private deployment succeeded.
+
+## 18 December 2026 • Section 04
+Added owner product and category management, search, optional regional names and compressed photos, batch and expiry flags, exact INR prices, historical price pairs, stock thresholds and reversible product archiving. No D1 migration or production seed data.
+
+## 18 December 2026 • Section 05
+Added owner purchase review, atomic confirmation, supplier invoice history, lot receipts, stock balances, weighted-average valuation, expiry and availability filters, and movement history in all five languages. Reconnect can restore a purchase review within the same open tab. No schema change or seeded business transactions.
+
+## 18 December 2026 • Common record navigation
+Purchases opens with the confirmed invoice list and Add new purchase. Open individual invoices, products, categories, inventory items, staff and registered devices via full-row links. Product and category edits now start from details. Receipt movements link to the originating purchase. No migrations, public access or new business module.
+
+## 18 December 2026 • Section 06
+Owner session list, allocation review, atomic shop-to-staff transfers, locked prices and costs, assigned stock and offline receipt acknowledgement with reconnect sync. Existing D1 schema reused. No returns, sales or settlement functionality added.
+
+## 18 December 2026 • Section 07
+Private release 12 adds staff return entry, offline receipt dependencies, exact per-variety provisional sales and owner review. No schema changes or financial postings. See docs/SECTION_07.md.
+
+## 18 December 2026 • Section 07 owner enhancement
+Owners can enter or revise returns in Daily operations. The detail page shows the latest editor. No migration or inventory posting. See docs/SECTION_07_OWNER.md.
+
+## 18 December 2026 • Section 08
+Added staff collections and submission, owner verification and audited closing and reopening, shop wastage and reversals, reconciliation and sales-cash expense approval. Applied migration 0006 and published privately as release 14.
+
+## 18 December 2026 • Section 09
+Added owner salary accruals, advances, payments, balances, expense categories and expense records with audited reversal. Added migration 0007 and updated profit accounting. Published privately as release 15.
+
+## 18 December 2026 • Section 10
+Added owner smart restock, finalized sales windows, configurable coverage and safety stock, editable WhatsApp sharing and audited settings. No migration.
+
+Section 10 privately published as release 16.
+
+## 18 December 2026 • Section 11
+Added the owner dashboard, twelve business reports, date filters, charts, printable reports and WhatsApp summaries. No migration.
+
+Section 11 privately published as release 17.
+
+## 18 December 2026 • Section 12
+
+Added encrypted scoped offline storage, authenticated synchronization, conflict review and discard, background wake-up, provisional purchase drafts, security headers and isolated encrypted recovery rehearsal. See docs/SECTION_12.md.
+
+## 18 December 2026 • Compact mobile interface
+Restructured mobile headers, account navigation, dashboard metrics and the sign-in/setup screen to give content more space. Added responsive browser checks and screenshots. Section 13 remains paused.
+
+## 18 December 2026 • Dashboard analytics
+Added date-filtered sales trends, product and collection donuts, profit and loss, and expandable staff, stock, non-sale and expense analytics. Added owner-scoped aggregates, translations and tests.
+
+## 18 December 2026 • Settings 01–04
+Searchable configuration, business profile, password and staff access controls, dashboard and appearance preferences, wastage presets, encrypted export and verification, storage details and melting loader. Migration 0008_profile.
+
+## 18 December 2026 • Version 22
+Added the approved V2 refresh animation and inline loading icons. Added a collapsible 12-report owner sidebar. Moved configuration editors to Settings and retained operational entry screens. Corrected the Yesterday label in report filters.
+
+## 18 December 2026 • Version 23
+Centered page headings, moved Back into the same row and reduced vertical spacing. Moved identity and Sign out into the right-hand profile menu across desktop and mobile.
+
+## 18 December 2026 • Version 24
+Aligned Dashboard period and Refresh with the title. Used the same heading area for page actions and filters throughout the app. Narrow screens use compact controls or wrap additional actions.
+
+## 18 December 2026 • Version 25
+Fixed stretched reorder buttons in Settings → Dashboard. Chart labels and checkboxes share the left side and both arrow controls align on the right.
+
+## 18 December 2026 • Version 26
+Fixed the cropped Kulfi loading icon in empty sections. Product thumbnails keep their original dimensions.
+
+## 19 December 2026 • Development v30
+Added configurable owner grids, filters, grouping, selection, CSV export, preview, printable record details, staff related lists, report links, module search and revised navigation. Preserved posting controls and database schema.
+
+## 19 December 2026 • Development v31
+Restored original Kulfi styling and navigation. Limited layout changes to record lists, field pairs and related details. Removed the v30 toolbar and row controls.
+
+## 19 December 2026 • Own Cloudflare deployment and cleanup
+Moved hosting from the ChatGPT Site to Rajesh's own Cloudflare account (Worker `kulfi-franchise-manager`, D1 `kulfi`, APAC) with `KULFI_AUTH_MODE=standalone` and a private owner setup link. Removed the old Fastify harness, PostgreSQL migration runner and its packages, the ChatGPT Site copy (`kulfi-site`), demo review files and test evidence. Flattened `Kulfi/` to the repository root, archived section delivery notes to `docs/history`, and replaced the section-approval rules in `AGENTS.md` with current project standards. No schema or business behaviour change.

@@ -1,13 +1,14 @@
 node_modules/
 dist/
+test-results/
+playwright-report/
+.wrangler/
 .env
 .env.*
 !.env.example
 .dev.vars*
-.wrangler/
 *.sqlite*
 *.db
 *.pem
 *.key
-review*.json
 .DS_Store
