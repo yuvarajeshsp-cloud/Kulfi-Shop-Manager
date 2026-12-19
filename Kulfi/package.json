@@ -54,10 +54,14 @@
     "lint": "tsc --noUnusedLocals --noUnusedParameters && prettier --check apps packages tests playwright.config.ts",
     "test:d1": "node tests/d1.mjs",
     "test:auth": "node tests/auth.mjs",
-    "test:backup": "npm run build && node tests/backup.mjs"
+    "test:backup": "npm run build && node tests/backup.mjs",
+    "test:standalone": "node tests/standalone.mjs",
+    "db:migrate": "wrangler d1 migrations apply kulfi --remote",
+    "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "miniflare": "^4.20260730.0"
+    "miniflare": "^4.20260730.0",
+    "wrangler": "^4.176.0"
   }
 }

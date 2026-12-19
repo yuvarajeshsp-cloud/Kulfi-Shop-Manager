@@ -1,0 +1,23 @@
+# Cloudflare Workers deployment on your own account.
+# Build first (npm run build), then: npm run deploy
+name = "kulfi-franchise-manager"
+main = "dist/worker/index.js"
+compatibility_date = "2026-12-01"
+# dist/worker/index.js is already bundled (web assets inlined) by scripts/bundle.mjs.
+no_bundle = true
+workers_dev = true
+
+[vars]
+# No ChatGPT Sites identity header here; app credentials are the gate and
+# first-run setup needs the KULFI_SETUP_TOKEN secret (?setup=<token>).
+KULFI_AUTH_MODE = "standalone"
+
+# Secrets (set with `npx wrangler secret put <NAME>`, never committed):
+#   KULFI_AUTH_PEPPER  64 lowercase hex chars; never change after first owner setup
+#   KULFI_SETUP_TOKEN  at least 32 chars; only needed until the owner is created
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kulfi"
+database_id = "REPLACE_WITH_D1_ID"
+migrations_dir = "packages/database/d1/migrations"

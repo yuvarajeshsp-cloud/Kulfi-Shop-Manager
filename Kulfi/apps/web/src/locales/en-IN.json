@@ -75,6 +75,7 @@
   "expired": "Session ended. Sign in again.",
   "revoked": "Device access revoked",
   "denied": "Access denied",
+  "setupLink": "Open the private setup link to create the owner account.",
   "changed": "Record changed. Reload and retry.",
   "duplicate": "Account already exists.",
   "service": "The server could not complete this request. Please retry. Code A03.",

@@ -1,7 +1,7 @@
 import { Miniflare } from "miniflare";
 import { readFileSync, readdirSync } from "node:fs";
 process.env.NO_PROXY = process.env.no_proxy = "localhost,127.0.0.1";
-export async function sandbox() {
+export async function sandbox(extra = {}) {
   const mf = new Miniflare({
     host: "127.0.0.1",
     modules: true,
@@ -10,6 +10,7 @@ export async function sandbox() {
       KULFI_AUTH_PEPPER:
         crypto.randomUUID().replaceAll("-", "") +
         crypto.randomUUID().replaceAll("-", ""),
+      ...extra,
     },
     d1Databases: ["DB"],
   });

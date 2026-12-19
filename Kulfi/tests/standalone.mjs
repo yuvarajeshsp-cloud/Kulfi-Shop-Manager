@@ -1,0 +1,64 @@
+// Standalone (own Cloudflare account) mode: no platform identity header,
+// first-run setup only with the private setup token.
+import { sandbox } from "../scripts/sandbox.mjs";
+import assert from "node:assert/strict";
+const token = crypto.randomUUID().replaceAll("-", "").repeat(2);
+const { mf } = await sandbox({
+  KULFI_AUTH_MODE: "standalone",
+  KULFI_SETUP_TOKEN: token,
+});
+const device = crypto.randomUUID();
+let cookie = "";
+async function call(route, body = {}, status = 200, extra = {}) {
+  const res = await mf.dispatchFetch("https://kulfi.test/api/" + route, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      origin: "https://kulfi.test",
+      "x-device": device,
+      "x-kulfi": "1",
+      cookie,
+      ...extra,
+    },
+    body: JSON.stringify(body),
+  });
+  const result = await res.json();
+  assert.equal(
+    res.status,
+    status,
+    route + " " + res.status + " " + result.error,
+  );
+  const set = res.headers.get("set-cookie");
+  if (set) cookie = set.split(";")[0];
+  return result;
+}
+const setup = {
+  business: "Test",
+  name: "Owner",
+  mobile: "9876543210",
+  email: "test@example.invalid",
+  password: crypto.randomUUID(),
+  locale: "en-IN",
+};
+try {
+  assert.equal((await call("session")).setup, true);
+  assert.equal((await call("setup", setup, 403)).error, "setupLink");
+  await call("setup", setup, 403, { "x-setup-token": "wrong" });
+  await call("setup", setup, 200, { "x-setup-token": token });
+  await call("setup", setup, 409, { "x-setup-token": token });
+  await call(
+    "login",
+    { role: "owner", login: setup.mobile, secret: "nope-nope-nope" },
+    401,
+  );
+  const user = await call("login", {
+    role: "owner",
+    login: setup.mobile,
+    secret: setup.password,
+  });
+  assert.equal(user.user?.role ?? user.role, "owner");
+  assert.equal((await call("session")).user.role, "owner");
+  console.log("PASS standalone setup link, single owner, login and session");
+} finally {
+  await mf.dispose();
+}

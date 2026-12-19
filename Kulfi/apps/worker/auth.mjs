@@ -177,7 +177,12 @@ export async function handle(request, env) {
     const url = new URL(request.url),
       path = url.pathname.slice(5);
     if (!Object.hasOwn(schemas, path)) return fail("invalid", 404);
-    const identity = request.headers.get("oai-authenticated-user-id");
+    // "chatgpt" (default): ChatGPT Sites injects the signed-in identity.
+    // "standalone": own Cloudflare account; app credentials are the only gate.
+    const standalone = env.KULFI_AUTH_MODE === "standalone";
+    const identity = standalone
+      ? "standalone"
+      : request.headers.get("oai-authenticated-user-id");
     if (
       !identity ||
       request.method !== "POST" ||
@@ -238,6 +243,18 @@ export async function handle(request, env) {
     if (path === "setup") {
       if (install || (await one("SELECT id FROM franchises LIMIT 1")))
         return fail("changed", 409);
+      // Without a platform identity, only the holder of the setup link may
+      // claim the owner account.
+      if (standalone) {
+        const token = env.KULFI_SETUP_TOKEN;
+        const given = request.headers.get("x-setup-token") || "";
+        if (
+          !token ||
+          token.length < 32 ||
+          (await hash(given)) !== (await hash(token))
+        )
+          return fail("setupLink", 403);
+      }
       const f = uuid(),
         u = uuid(),
         encoded = await derive(env.KULFI_AUTH_PEPPER, b.password);

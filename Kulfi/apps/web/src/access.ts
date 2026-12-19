@@ -154,15 +154,22 @@ async function requestApi<T = Record<string, never>>(
   const device = await deviceId().catch(() => {
     throw Error("failed");
   });
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-Kulfi": "1",
+    "X-Device": device,
+  };
+  // Standalone deployments open first-run setup only via ?setup=<token>.
+  const setupToken =
+    path === "setup" && typeof location !== "undefined"
+      ? new URLSearchParams(location.search).get("setup")
+      : null;
+  if (setupToken) headers["X-Setup-Token"] = setupToken;
   let r: Response;
   try {
     r = await fetch("/api/" + path, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Kulfi": "1",
-        "X-Device": device,
-      },
+      headers,
       body: JSON.stringify(body),
       cache: "no-store",
       redirect: "error",
