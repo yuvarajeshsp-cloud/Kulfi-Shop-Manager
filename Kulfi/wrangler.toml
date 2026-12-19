@@ -19,5 +19,5 @@ KULFI_AUTH_MODE = "standalone"
 [[d1_databases]]
 binding = "DB"
 database_name = "kulfi"
-database_id = "REPLACE_WITH_D1_ID"
+database_id = "599397e2-a0ba-49e3-a832-fbad2bf70244"
 migrations_dir = "packages/database/d1/migrations"

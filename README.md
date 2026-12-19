@@ -3,6 +3,18 @@ Development version 31 · 19 December 2026
 
 Open Kulfi_Review.html in a browser to explore the September–November 2026 demo. The optional Kulfi_Demo.sqlite database can be generated locally using the steps below. It contains no hosted accounts or sessions. The hosted development import uses separate disabled demo staff and prefixed product names.
 
+## Live deployment (own Cloudflare account)
+https://kulfi-franchise-manager.kulfi-shop.workers.dev runs on Cloudflare Workers with the D1 database `kulfi` (APAC). Config is in `Kulfi/wrangler.toml`; it runs in `KULFI_AUTH_MODE=standalone`, so no ChatGPT Sites identity is needed and first owner setup requires the private `?setup=<KULFI_SETUP_TOKEN>` link.
+
+```sh
+cd Kulfi
+npx wrangler login           # once per machine
+npm run db:migrate           # apply new D1 migrations (0001-0008 already applied; never 0009 demo data)
+npm run deploy               # build and deploy the Worker
+```
+
+Secrets `KULFI_AUTH_PEPPER` and `KULFI_SETUP_TOKEN` live in Cloudflare (`npx wrangler secret put <NAME>`), never in Git. Never change the pepper after the owner exists: every password depends on it.
+
 ## Run the application
 Use Node.js 24 and npm 11. From the extracted project folder run
 
