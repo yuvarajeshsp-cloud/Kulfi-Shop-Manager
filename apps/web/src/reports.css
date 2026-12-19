@@ -1,6 +1,15 @@
 .reportsPage {
   display: grid;
   gap: 1rem;
+  min-width: 0;
+  max-width: 100%;
+}
+/* Wide tables scroll inside their panel instead of widening the page. */
+.reportsPage > *,
+.reportsPage .panel,
+.reportTableWrap {
+  min-width: 0;
+  max-width: 100%;
 }
 .reportMetrics {
   display: grid;

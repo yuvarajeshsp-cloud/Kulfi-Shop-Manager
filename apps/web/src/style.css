@@ -90,10 +90,16 @@ nav a,
   border-radius: 10px;
 }
 nav a[aria-current],
-nav a:hover,
 .roles a[aria-current] {
   background: var(--mint);
   color: var(--teal);
+}
+/* Touch screens keep :hover on the last tapped tab; only hover with a mouse. */
+@media (hover: hover) {
+  nav a:hover {
+    background: var(--mint);
+    color: var(--teal);
+  }
 }
 aside nav a:nth-child(5),
 aside nav a:nth-child(9) {

@@ -167,6 +167,10 @@ export async function reportRequest({ path, b, f, q, db, answer, fail }) {
         today,
         f,
       ),
+      q(
+        `SELECT DISTINCT business_date day FROM daily_sessions WHERE franchise_id=? AND business_date BETWEEN ? AND ? AND status<>'closed'`,
+        ...range,
+      ),
     ]);
     const [
       daily,
@@ -181,6 +185,7 @@ export async function reportRequest({ path, b, f, q, db, answer, fail }) {
       pending,
       wasteDaily,
       low,
+      openDays,
     ] = results.map((r) => r.results);
     const productRows = (rows) =>
       rows.map((r) => ({
@@ -209,6 +214,7 @@ export async function reportRequest({ path, b, f, q, db, answer, fail }) {
       stock: stock[0],
       pending: pending[0].n,
       low: low[0].n,
+      openDays: openDays.map((r) => r.day),
     });
   }
   if (path === "dashboardData") {

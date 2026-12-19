@@ -190,6 +190,14 @@ main .wsRelated summary {
     grid-template-columns: 1fr;
   }
 }
+/* Phones: label above value so labels never split mid-word. */
+@media (max-width: 600px) {
+  .workspace main dl.facts > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    padding: 10px 0;
+  }
+}
 @media (max-width: 600px) {
   main .kulfiScroll table,
   main .kulfiScroll tbody {

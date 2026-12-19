@@ -451,8 +451,7 @@ export function Daily({ record }: { record: string }) {
               ],
             ]}
           />
-          <h2>{t("products")}</h2>
-          <Lines owner items={data.items} />
+          {/* Main actions first, so nobody scrolls past every product. */}
           {["allocated", "confirmed", "reopened"].includes(data.status) && (
             <OwnerReturns
               key={data.id}
@@ -465,6 +464,8 @@ export function Daily({ record }: { record: string }) {
             session={data}
             refresh={() => refresh((n) => n + 1)}
           />
+          <h2>{t("products")}</h2>
+          <Lines owner items={data.items} />
           <PageActions>
             <div className="bar">
               <a href="#owner/inventory">{t("inventory")}</a>
@@ -680,7 +681,9 @@ export function StaffStock({
           return (
             <article key={s.id} className="panel">
               <SessionHead session={s} />
-              <Lines items={s.items} />
+              {s.business_date < today && (
+                <p className="notice">{t("earlierDay")}</p>
+              )}
               {op ? (
                 <p role="status">
                   {t(
@@ -700,6 +703,7 @@ export function StaffStock({
                   {t("confirmStock")}
                 </Button>
               ) : null}
+              <Lines items={s.items} />
             </article>
           );
         })

@@ -43,6 +43,7 @@ type Analytics = {
   stock: { shop: number; staff: number; expired: number };
   pending: number;
   low: number;
+  openDays?: string[];
 };
 const colors = [
   "#08766b",
@@ -157,9 +158,11 @@ function Trend({
   title,
   empty,
   warning = false,
+  open = [],
 }: {
   days: string[];
   values: number[];
+  open?: string[];
   format: (n: number) => string;
   date: (s: string) => string;
   title: string;
@@ -181,7 +184,16 @@ function Trend({
       (width - 2 * pad) * (values.length === 1 ? 0.5 : i / (values.length - 1)),
     height - pad - ((height - 2 * pad) * v) / max,
   ]);
-  const line = xy.map(([x, y], i) => (i ? "L" : "M") + x + "," + y).join(" ");
+  // Days with sessions still open are gaps, not ₹0: the line skips them.
+  const isOpen = days.map((d) => open.includes(d));
+  const segments: number[][] = [];
+  isOpen.forEach((o, i) => {
+    if (o) return;
+    if (i && !isOpen[i - 1] && segments.length) segments.at(-1)!.push(i);
+    else segments.push([i]);
+  });
+  const pathOf = (s: number[]) =>
+    s.map((i, k) => (k ? "L" : "M") + xy[i][0] + "," + xy[i][1]).join(" ");
   return (
     <section className="panel dashPanel trendPanel">
       <h2>{title}</h2>
@@ -191,7 +203,6 @@ function Trend({
         <>
           <div className="trendScale">
             <span>{format(max)}</span>
-            <span>{format(0)}</span>
           </div>
           <svg
             viewBox={`0 0 ${width} ${height}`}
@@ -235,33 +246,55 @@ function Trend({
                 fill={warning ? "#a76612" : "#08766b"}
               />
             ) : (
-              <>
-                <path
-                  d={line + ` L${xy.at(-1)![0]},104 L${xy[0][0]},104 Z`}
-                  fill={warning ? "#fff0d2" : "#d5eee6"}
-                />
-                <path
-                  d={line}
-                  stroke={warning ? "#a76612" : "#08766b"}
-                  strokeWidth="2.5"
-                  fill="none"
-                  strokeLinejoin="round"
-                />
-              </>
+              segments.map((s) => (
+                <g key={s[0]}>
+                  <path
+                    d={
+                      pathOf(s) +
+                      ` L${xy[s.at(-1)!][0]},104 L${xy[s[0]][0]},104 Z`
+                    }
+                    fill={warning ? "#fff0d2" : "#d5eee6"}
+                  />
+                  <path
+                    d={pathOf(s)}
+                    stroke={warning ? "#a76612" : "#08766b"}
+                    strokeWidth="2.5"
+                    fill="none"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              ))
             )}
-            {xy.map(([x, y], i) => (
-              <circle
-                key={days[i]}
-                cx={x}
-                cy={y}
-                r={i === selected ? 4 : values.length > 40 ? 1.5 : 3}
-                fill={warning ? "#a76612" : "#08766b"}
-              >
-                <title>
-                  {date(days[i])} · {format(values[i])}
-                </title>
-              </circle>
-            ))}
+            {xy.map(([x, y], i) =>
+              isOpen[i] ? (
+                <line
+                  key={days[i]}
+                  x1={x}
+                  y1={8}
+                  x2={x}
+                  y2={104}
+                  stroke="#9aa9a5"
+                  strokeWidth={i === selected ? 2 : 1}
+                  strokeDasharray="2 3"
+                >
+                  <title>
+                    {date(days[i])} · {t("dash_notClosed")}
+                  </title>
+                </line>
+              ) : (
+                <circle
+                  key={days[i]}
+                  cx={x}
+                  cy={y}
+                  r={i === selected ? 4 : values.length > 40 ? 1.5 : 3}
+                  fill={warning ? "#a76612" : "#08766b"}
+                >
+                  <title>
+                    {date(days[i])} · {format(values[i])}
+                  </title>
+                </circle>
+              ),
+            )}
           </svg>
           <div className="trendEnds">
             <span>{date(days[0])}</span>
@@ -270,7 +303,11 @@ function Trend({
           <label className="trendInspect">
             <span>
               {date(days[selected])} ·{" "}
-              <strong>{format(values[selected])}</strong>
+              <strong>
+                {isOpen[selected]
+                  ? t("dash_notClosed")
+                  : format(values[selected])}
+              </strong>
             </span>
             {values.length > 1 && (
               <input
@@ -533,6 +570,7 @@ export function Dashboard({ online }: { online: boolean }) {
             <Trend
               title={t("rep_salesTrend")}
               days={days}
+              open={data.openDays}
               values={days.map(
                 (d) => data.daily.find((r) => r.day === d)?.revenue || 0,
               )}
