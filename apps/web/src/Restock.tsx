@@ -1,3 +1,4 @@
+import { BarList } from "./Charts";
 import { Grid } from "./Workspace";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
@@ -317,37 +318,63 @@ export function Restock({
           <p className="notice">{label("historyHint")}</p>
           <section className="panel">
             <h2>{label("products")}</h2>
-            <div className="list">
-              {!!data.rows.length && (
-                <Grid
-                  name="restock"
-                  numeric={[2, 3, 4]}
-                  headers={[
-                    t("productName"),
-                    t("sku"),
-                    label("shop"),
-                    label("safety"),
-                    label("recommended"),
-                    label("movement"),
-                  ]}
-                  rows={data.rows.map((r) => ({
-                    id: r.id,
-                    to:
-                      (configure ? "settings/safety/" : "inventory/restock/") +
-                      r.id,
-                    cells: [
-                      name(r),
-                      r.sku,
-                      r.shop,
-                      r.safety_stock,
-                      r.recommended,
-                      label(r.movement),
-                    ],
-                  }))}
-                />
-              )}
-              {!data.rows.length && <p>{label("empty")}</p>}
-            </div>
+            {!configure && !!data.rows.length && (
+              <BarList
+                legend={[
+                  { tone: "shop", label: label("shop") },
+                  { tone: "warn", label: label("recommended") },
+                ]}
+                rows={data.rows.map((r) => ({
+                  key: r.id,
+                  href: "#owner/inventory/restock/" + r.id,
+                  label: name(r),
+                  value: r.recommended
+                    ? label("recommended") + " " + r.recommended
+                    : "✓",
+                  marker: r.safety_stock || undefined,
+                  segments: [
+                    { value: r.shop, tone: "shop" as const },
+                    { value: r.recommended, tone: "warn" as const },
+                  ],
+                  note: label(r.movement),
+                }))}
+              />
+            )}
+            <details className="tableToggle" open={configure}>
+              <summary>{t("chart_table")}</summary>
+              <div className="list">
+                {!!data.rows.length && (
+                  <Grid
+                    name="restock"
+                    numeric={[2, 3, 4]}
+                    headers={[
+                      t("productName"),
+                      t("sku"),
+                      label("shop"),
+                      label("safety"),
+                      label("recommended"),
+                      label("movement"),
+                    ]}
+                    rows={data.rows.map((r) => ({
+                      id: r.id,
+                      to:
+                        (configure
+                          ? "settings/safety/"
+                          : "inventory/restock/") + r.id,
+                      cells: [
+                        name(r),
+                        r.sku,
+                        r.shop,
+                        r.safety_stock,
+                        r.recommended,
+                        label(r.movement),
+                      ],
+                    }))}
+                  />
+                )}
+                {!data.rows.length && <p>{label("empty")}</p>}
+              </div>
+            </details>
           </section>
         </>
       )}

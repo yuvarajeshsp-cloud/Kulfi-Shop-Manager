@@ -531,5 +531,20 @@
   "inc_progress": "{{pieces}} / {{target}} · இலக்கில் {{amount}}",
   "inc_reached": "{{amount}} பெற்றீர்கள்",
   "incentiveSlabs": "குறைந்தது ஒரு நிலையைச் சேர்க்கவும்.",
-  "fin_incentive": "ஊக்கத்தொகை"
+  "fin_incentive": "ஊக்கத்தொகை",
+  "chart_shop": "கடையில்",
+  "chart_withStaff": "ஊழியரிடம்",
+  "chart_stockNote": "கடையில் {{shop}} · ஊழியரிடம் {{staff}} · குறைந்தபட்சம் {{min}}",
+  "chart_table": "அனைத்து விவரங்களும்",
+  "chart_sold": "விற்றது",
+  "chart_returned": "திரும்பியது",
+  "chart_lost": "இழப்பு / உருகியது",
+  "chart_left": "இன்னும் விற்கவில்லை",
+  "chart_soldOf": "விற்ற எண்ணிக்கை",
+  "chart_collection": "வசூல்",
+  "chart_expected": "எதிர்பார்ப்பு",
+  "chart_received": "பெற்றது",
+  "chart_reported": "தெரிவித்தது",
+  "chart_staffMonth": "இந்த மாத விற்பனை",
+  "chart_staffNote": "{{qty}} எண்ணிக்கை · {{days}} நாட்கள்"
 }

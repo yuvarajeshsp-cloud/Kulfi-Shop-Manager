@@ -1,3 +1,4 @@
+import { BarList, CompareBar } from "./Charts";
 import { billTotals, mergeBills } from "./kioskOps";
 import { Loader } from "./Loader";
 import { useReasons } from "./Advanced";
@@ -530,28 +531,66 @@ function ReviewTotals({
     n.startsWith("-") ? "−" + revenue(lang, n.slice(1)) : revenue(lang, n);
   return (
     <div className="reviewTotals">
-      {session.items.map((i) => {
-        const r = review.items.find((x) => x.product_id === i.product_id);
-        const n =
-          i.qty -
-          (r?.usable || 0) -
-          (r?.losses.reduce((sum, l) => sum + l.qty, 0) || 0);
-        return (
-          <p key={i.product_id}>
-            <span>{i.regional_names[lang] || i.name}</span>
-            <strong>
-              {t("soldCount")} {n.toLocaleString(lang)} ·{" "}
-              {revenue(lang, (BigInt(n) * BigInt(i.selling_paise)).toString())}
-            </strong>
-          </p>
-        );
-      })}
+      <BarList
+        legend={[
+          { tone: "sold", label: t("chart_sold") },
+          { tone: "returned", label: t("chart_returned") },
+          { tone: "lost", label: t("chart_lost") },
+        ]}
+        rows={session.items.map((i) => {
+          const r = review.items.find((x) => x.product_id === i.product_id);
+          const lost = r?.losses.reduce((sum, l) => sum + l.qty, 0) || 0;
+          const usable = r?.usable || 0;
+          const n = i.qty - usable - lost;
+          return {
+            key: i.product_id,
+            label: i.regional_names[lang] || i.name,
+            value:
+              n.toLocaleString(lang) +
+              " · " +
+              revenue(lang, (BigInt(n) * BigInt(i.selling_paise)).toString()),
+            segments: [
+              { value: n, tone: "sold" as const },
+              { value: usable, tone: "returned" as const },
+              { value: lost, tone: "lost" as const },
+            ],
+          };
+        })}
+      />
       <p>
         {t("totalSold")} <strong>{sold.toLocaleString(lang)}</strong>
       </p>
       <p>
         {t("salesRevenue")} <strong>{fmt(amount.toString())}</strong>
       </p>
+      {valid && (
+        <>
+          <CompareBar
+            label={t("chart_collection")}
+            expected={Number(amount)}
+            actual={review.handover + review.expense + review.verifiedUpi}
+            format={(n) => revenue(lang, String(n))}
+            expectedLabel={t("chart_expected")}
+            actualLabel={t("chart_received")}
+          />
+          <CompareBar
+            label={t("kiosk_cash")}
+            expected={review.cash}
+            actual={review.handover + review.expense}
+            format={(n) => revenue(lang, String(n))}
+            expectedLabel={t("chart_reported")}
+            actualLabel={t("chart_received")}
+          />
+          <CompareBar
+            label={t("kiosk_upi")}
+            expected={review.upi}
+            actual={review.verifiedUpi}
+            format={(n) => revenue(lang, String(n))}
+            expectedLabel={t("chart_reported")}
+            actualLabel={t("chart_received")}
+          />
+        </>
+      )}
       {v &&
         (
           [

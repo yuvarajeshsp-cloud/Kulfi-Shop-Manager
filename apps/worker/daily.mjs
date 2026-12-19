@@ -117,6 +117,11 @@ async function details(q, f, sessions, owner) {
     f,
     sessions.map((s) => s.id),
   );
+  const { results: finals } = await q(
+    `SELECT session_id,product_id,final_qty,non_sale_qty FROM v_daily_sales WHERE franchise_id=? AND session_id IN (SELECT value FROM json_each(?))`,
+    f,
+    JSON.stringify(sessions.map((s) => s.id)),
+  ).all();
   return sessions
     .map((s) => {
       const own = bills.filter((x) => x.session_id === s.id);
@@ -134,6 +139,14 @@ async function details(q, f, sessions, owner) {
             ...r,
             regional_names: JSON.parse(r.regional_names || "{}"),
             billed_qty: billed.get(r.product_id) || 0,
+            ...(({ final_qty = null, non_sale_qty = 0 } = {}) => ({
+              final_qty,
+              non_sale_qty,
+            }))(
+              finals.find(
+                (x) => x.session_id === s.id && x.product_id === r.product_id,
+              ),
+            ),
           })),
       };
     })

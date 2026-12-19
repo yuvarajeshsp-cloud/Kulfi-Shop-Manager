@@ -1,0 +1,190 @@
+.tone-sold,
+.tone-shop,
+.tone-paid {
+  background: #08766b;
+  stroke: #08766b;
+}
+.tone-staff {
+  background: #6bb8a8;
+  stroke: #6bb8a8;
+}
+.tone-returned {
+  background: #a9dccf;
+  stroke: #a9dccf;
+}
+.tone-lost,
+.tone-warn {
+  background: #d18a25;
+  stroke: #d18a25;
+}
+.tone-bad {
+  background: #b54136;
+  stroke: #b54136;
+}
+.tone-left,
+.tone-due {
+  background: #c9d6d3;
+  stroke: #c9d6d3;
+}
+.stackBar {
+  position: relative;
+  display: flex;
+  height: 12px;
+  border-radius: 6px;
+  background: #edf3f1;
+  overflow: visible;
+}
+.stackBar > i {
+  display: block;
+  height: 100%;
+}
+.stackBar > i:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.stackBar > i:last-of-type {
+  border-radius: 0 6px 6px 0;
+}
+.stackBar > i:only-of-type {
+  border-radius: 6px;
+}
+.stackBar .marker {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  border-radius: 1px;
+}
+.barList {
+  display: grid;
+  gap: 4px;
+}
+.barRow {
+  display: grid;
+  gap: 5px;
+  padding: 9px 4px;
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+a.barRow:active {
+  background: var(--mint);
+}
+.barLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+}
+.barLabel b {
+  font-variant-numeric: tabular-nums;
+}
+.barRow small,
+.compareLine small {
+  color: var(--grey);
+  font-size: 12.5px;
+}
+.chartKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--grey);
+}
+.chartKey li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chartKey i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.kRing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kRing svg {
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+.kRing circle {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.kRing .kRingTrack {
+  stroke: #e4eeeb;
+}
+.kRing .kRingValue {
+  background: none;
+}
+.kRing strong {
+  display: block;
+  font-size: 20px;
+}
+.compareBar {
+  display: grid;
+  gap: 5px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.compareLine {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.compareBar b.short {
+  color: #b54136;
+}
+.compareBar b.over {
+  color: #a76612;
+}
+.compareBar b.even {
+  color: #08766b;
+}
+.chartPanel {
+  display: grid;
+  gap: 10px;
+}
+.chartSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tableToggle > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--teal);
+  padding: 8px 0;
+}
+.rowMeter {
+  display: block;
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: #e4eeeb;
+  overflow: hidden;
+}
+.rowMeter i {
+  display: block;
+  height: 100%;
+  background: #08766b;
+}
+main .barList a.barRow,
+main .barList a.barRow * {
+  text-decoration: none;
+}
+.kRing small {
+  color: var(--grey);
+}

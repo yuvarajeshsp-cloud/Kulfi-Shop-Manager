@@ -531,5 +531,20 @@
   "inc_progress": "{{pieces}} / {{target}} · లక్ష్యం వద్ద {{amount}}",
   "inc_reached": "{{amount}} సంపాదించారు",
   "incentiveSlabs": "కనీసం ఒక స్లాబ్ జోడించండి.",
-  "fin_incentive": "ప్రోత్సాహకం"
+  "fin_incentive": "ప్రోత్సాహకం",
+  "chart_shop": "దుకాణంలో",
+  "chart_withStaff": "సిబ్బంది వద్ద",
+  "chart_stockNote": "దుకాణంలో {{shop}} · సిబ్బంది వద్ద {{staff}} · కనీసం {{min}}",
+  "chart_table": "అన్ని వివరాలు",
+  "chart_sold": "అమ్మినవి",
+  "chart_returned": "తిరిగి వచ్చినవి",
+  "chart_lost": "నష్టం / కరిగినవి",
+  "chart_left": "ఇంకా అమ్మలేదు",
+  "chart_soldOf": "అమ్మిన ముక్కలు",
+  "chart_collection": "వసూలు",
+  "chart_expected": "ఆశించినది",
+  "chart_received": "అందినది",
+  "chart_reported": "తెలిపినది",
+  "chart_staffMonth": "ఈ నెల అమ్మకాలు",
+  "chart_staffNote": "{{qty}} ముక్కలు · {{days}} రోజులు"
 }

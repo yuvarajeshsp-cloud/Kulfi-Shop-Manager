@@ -1,3 +1,4 @@
+import { StaffMonth } from "./StaffCharts";
 import { IncentiveSettings } from "./Incentive";
 import { Grid, pages } from "./Workspace";
 
@@ -868,6 +869,7 @@ export function Manage({
             </PageActions>
           )}
           {team && !team.people.length && <p>{t("noStaff")}</p>}
+          {!!team?.people.length && <StaffMonth />}
           {team?.people.length ? (
             <Grid
               className="person"

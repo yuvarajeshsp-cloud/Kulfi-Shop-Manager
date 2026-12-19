@@ -1,3 +1,4 @@
+import { BarList, Ring } from "./Charts";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
@@ -41,6 +42,8 @@ export type Session = Day & {
     qty: number;
     reported_qty?: number | null;
     billed_qty?: number;
+    final_qty?: number | null;
+    non_sale_qty?: number;
   })[];
 };
 type Options = {
@@ -115,6 +118,70 @@ function Lines({
         <strong>{qty(items.reduce((n, p) => n + p.qty, 0))}</strong>
       </div>
     </>
+  );
+}
+// Per flavour: sold / returned / lost (closed), provisional after returns,
+// kiosk-billed while selling, otherwise not sold yet.
+function splitItem(i: Session["items"][number]) {
+  if (i.final_qty != null) {
+    const lost = i.non_sale_qty ?? 0;
+    return {
+      sold: i.final_qty,
+      returned: i.qty - i.final_qty - lost,
+      lost,
+      left: 0,
+    };
+  }
+  if (i.reported_qty != null)
+    return {
+      sold: i.qty - i.reported_qty,
+      returned: i.reported_qty,
+      lost: 0,
+      left: 0,
+    };
+  const billed = i.billed_qty ?? 0;
+  return { sold: billed, returned: 0, lost: 0, left: i.qty - billed };
+}
+export function SalesBars({ items }: { items: Session["items"] }) {
+  const { t, name, qty } = useLabels();
+  const parts = items.map((i) => ({ i, ...splitItem(i) }));
+  const sold = parts.reduce((n, p) => n + p.sold, 0),
+    issued = items.reduce((n, i) => n + i.qty, 0);
+  const tones = [
+    { tone: "sold" as const, label: t("chart_sold") },
+    { tone: "returned" as const, label: t("chart_returned") },
+    { tone: "lost" as const, label: t("chart_lost") },
+    { tone: "left" as const, label: t("chart_left") },
+  ].filter((x) =>
+    parts.some((p) =>
+      x.tone === "sold" ? true : p[x.tone as "returned" | "lost" | "left"] > 0,
+    ),
+  );
+  return (
+    <section className="chartPanel">
+      <div className="chartSummary">
+        <Ring value={sold} max={issued}>
+          <strong>
+            {qty(sold)} / {qty(issued)}
+          </strong>
+          <small>{t("chart_soldOf")}</small>
+        </Ring>
+      </div>
+      <BarList
+        legend={tones}
+        rows={parts.map((p) => ({
+          key: p.i.product_id,
+          label: name(p.i),
+          value: qty(p.sold) + " / " + qty(p.i.qty),
+          segments: [
+            { value: p.sold, tone: "sold" },
+            { value: p.returned, tone: "returned" },
+            { value: p.lost, tone: "lost" },
+            { value: p.left, tone: "left" },
+          ],
+        }))}
+      />
+    </section>
   );
 }
 function SessionHead({ session }: { session: Day }) {
@@ -421,6 +488,8 @@ export function Daily({ record }: { record: string }) {
                 id: d.id,
                 to: "daily/" + d.id,
                 tone: d.status === "closed" ? "good" : "warn",
+                meter:
+                  d.sold != null && d.issued ? d.sold / d.issued : undefined,
                 cells: [
                   d.business_date,
                   d.name,
@@ -468,8 +537,11 @@ export function Daily({ record }: { record: string }) {
             session={data}
             refresh={() => refresh((n) => n + 1)}
           />
-          <h2>{t("products")}</h2>
-          <Lines owner items={data.items} />
+          <SalesBars items={data.items} />
+          <details className="tableToggle">
+            <summary>{t("products")}</summary>
+            <Lines owner items={data.items} />
+          </details>
           <PageActions>
             <div className="bar">
               <a href="#owner/inventory">{t("inventory")}</a>
@@ -775,6 +847,9 @@ export function StaffStock({
                   {t("confirmStock")}
                 </Button>
               ) : null}
+              {s.items.some(
+                (i) => (i.billed_qty ?? 0) > 0 || i.reported_qty != null,
+              ) && <SalesBars items={s.items} />}
               <Lines items={s.items} />
             </article>
           );

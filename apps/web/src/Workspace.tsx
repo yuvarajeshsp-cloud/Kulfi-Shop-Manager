@@ -9,6 +9,7 @@ type Row = {
   cells: (string | number)[];
   tone?: string;
   extra?: string;
+  meter?: number; // 0..1, drawn under the first cell
 };
 function compare(a: string | number, b: string | number) {
   const num = (s: string | number) => Number(String(s).replace(/[₹,\s]/g, ""));
@@ -151,9 +152,20 @@ export function Grid({
                     className={numeric.includes(i) ? "amountCell" : ""}
                   >
                     {i === 0 && r.to ? (
-                      <a href={"#owner/" + r.to} className="recordLink">
-                        {cell || "—"}
-                      </a>
+                      <>
+                        <a href={"#owner/" + r.to} className="recordLink">
+                          {cell || "—"}
+                        </a>
+                        {r.meter !== undefined && (
+                          <span className="rowMeter" aria-hidden>
+                            <i
+                              style={{
+                                width: Math.min(100, r.meter * 100) + "%",
+                              }}
+                            />
+                          </span>
+                        )}
+                      </>
                     ) : i === status ? (
                       <span className={"recordState " + r.tone}>{cell}</span>
                     ) : (

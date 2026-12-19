@@ -531,5 +531,20 @@
   "inc_progress": "{{pieces}} / {{target}} pcs · {{amount}} at target",
   "inc_reached": "{{amount}} earned",
   "incentiveSlabs": "Add at least one slab.",
-  "fin_incentive": "Incentive"
+  "fin_incentive": "Incentive",
+  "chart_shop": "In shop",
+  "chart_withStaff": "With staff",
+  "chart_stockNote": "{{shop}} in shop · {{staff}} with staff · minimum {{min}}",
+  "chart_table": "All figures",
+  "chart_sold": "Sold",
+  "chart_returned": "Returned",
+  "chart_lost": "Lost / melted",
+  "chart_left": "Not sold yet",
+  "chart_soldOf": "pieces sold",
+  "chart_collection": "Collection",
+  "chart_expected": "Expected",
+  "chart_received": "Received",
+  "chart_reported": "Reported",
+  "chart_staffMonth": "Sales this month",
+  "chart_staffNote": "{{qty}} pcs · {{days}} days"
 }

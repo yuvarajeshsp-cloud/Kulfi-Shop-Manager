@@ -531,5 +531,20 @@
   "inc_progress": "{{pieces}} / {{target}} · ലക്ഷ്യത്തിൽ {{amount}}",
   "inc_reached": "{{amount}} നേടി",
   "incentiveSlabs": "കുറഞ്ഞത് ഒരു സ്ലാബ് ചേർക്കുക.",
-  "fin_incentive": "ഇൻസെന്റീവ്"
+  "fin_incentive": "ഇൻസെന്റീവ്",
+  "chart_shop": "കടയിൽ",
+  "chart_withStaff": "ജീവനക്കാരുടെ പക്കൽ",
+  "chart_stockNote": "കടയിൽ {{shop}} · ജീവനക്കാരുടെ പക്കൽ {{staff}} · കുറഞ്ഞത് {{min}}",
+  "chart_table": "എല്ലാ കണക്കുകളും",
+  "chart_sold": "വിറ്റത്",
+  "chart_returned": "തിരികെ വന്നത്",
+  "chart_lost": "നഷ്ടം / ഉരുകിയത്",
+  "chart_left": "ഇതുവരെ വിറ്റില്ല",
+  "chart_soldOf": "വിറ്റ എണ്ണം",
+  "chart_collection": "കളക്ഷൻ",
+  "chart_expected": "പ്രതീക്ഷിച്ചത്",
+  "chart_received": "ലഭിച്ചത്",
+  "chart_reported": "റിപ്പോർട്ട് ചെയ്തത്",
+  "chart_staffMonth": "ഈ മാസത്തെ വിൽപ്പന",
+  "chart_staffNote": "{{qty}} എണ്ണം · {{days}} ദിവസം"
 }

@@ -531,5 +531,20 @@
   "inc_progress": "{{pieces}} / {{target}} · ಗುರಿಯಲ್ಲಿ {{amount}}",
   "inc_reached": "{{amount}} ಗಳಿಸಿದ್ದೀರಿ",
   "incentiveSlabs": "ಕನಿಷ್ಠ ಒಂದು ಹಂತ ಸೇರಿಸಿ.",
-  "fin_incentive": "ಪ್ರೋತ್ಸಾಹಧನ"
+  "fin_incentive": "ಪ್ರೋತ್ಸಾಹಧನ",
+  "chart_shop": "ಅಂಗಡಿಯಲ್ಲಿ",
+  "chart_withStaff": "ಸಿಬ್ಬಂದಿ ಬಳಿ",
+  "chart_stockNote": "ಅಂಗಡಿಯಲ್ಲಿ {{shop}} · ಸಿಬ್ಬಂದಿ ಬಳಿ {{staff}} · ಕನಿಷ್ಠ {{min}}",
+  "chart_table": "ಎಲ್ಲಾ ಅಂಕಿಗಳು",
+  "chart_sold": "ಮಾರಾಟ",
+  "chart_returned": "ಹಿಂದಿರುಗಿದವು",
+  "chart_lost": "ನಷ್ಟ / ಕರಗಿದವು",
+  "chart_left": "ಇನ್ನೂ ಮಾರಾಟವಾಗಿಲ್ಲ",
+  "chart_soldOf": "ಮಾರಾಟವಾದ ತುಂಡುಗಳು",
+  "chart_collection": "ಸಂಗ್ರಹ",
+  "chart_expected": "ನಿರೀಕ್ಷಿತ",
+  "chart_received": "ಸ್ವೀಕರಿಸಿದ್ದು",
+  "chart_reported": "ವರದಿ ಮಾಡಿದ್ದು",
+  "chart_staffMonth": "ಈ ತಿಂಗಳ ಮಾರಾಟ",
+  "chart_staffNote": "{{qty}} ತುಂಡು · {{days}} ದಿನ"
 }

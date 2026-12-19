@@ -1,3 +1,4 @@
+import { BarList } from "./Charts";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
@@ -634,6 +635,8 @@ function Purchase({
     </>
   );
 }
+const phone = () =>
+  typeof matchMedia !== "undefined" && matchMedia("(max-width: 600px)").matches;
 function Inventory({ data, record }: { data: Snapshot; record: string }) {
   const { t, amount, cost, qty, date, title } = useLabels();
   const [filter, set] = useState("allStock"),
@@ -725,54 +728,93 @@ function Inventory({ data, record }: { data: Snapshot; record: string }) {
         )}
         {!rows.length && <p>{t(stock.length ? "noMatch" : "firstProduct")}</p>}
         {!record && rows.length > 0 && (
-          <Grid
-            name="inventory"
-            headers={[
-              t("productName"),
-              t("sku"),
-              t("fin_status"),
-              t("shopQty"),
-              t("heldQty"),
-              t("minimum"),
-              t("weighted"),
-              t("stockValue"),
-              t("expiryAlert"),
-            ]}
-            status={2}
-            numeric={[3, 4, 5, 6, 7, 8]}
-            rows={rows.map((p) => ({
-              id: p.id,
-              to: "inventory/" + p.id,
-              extra: [p.name, ...Object.values(p.regional_names)].join(" "),
-              tone:
-                p.status === "archived"
-                  ? ""
-                  : !p.shop
-                    ? "bad"
-                    : p.shop <= p.min_stock
-                      ? "warn"
-                      : "good",
-              cells: [
-                title(p),
-                p.sku,
-                t(p.status === "archived" ? "archived" : status(p)),
-                p.shop,
-                p.staff,
-                p.min_stock,
-                p.average_micro === null ? "—" : cost(p.average_micro),
-                amount(p.value_paise),
-                p.alerts.length
-                  ? t(
-                      p.alerts.some((a) => a.expiry_date < data.today)
-                        ? "expiredLot"
-                        : "soonLot",
-                    ) +
-                    " · " +
-                    p.alerts.length
-                  : "—",
-              ],
-            }))}
-          />
+          <section className="panel chartPanel">
+            <BarList
+              legend={[
+                { tone: "shop", label: t("chart_shop") },
+                { tone: "staff", label: t("chart_withStaff") },
+              ]}
+              rows={rows
+                .filter((p) => p.status !== "archived")
+                .map((p) => ({
+                  key: p.id,
+                  href: "#owner/inventory/" + p.id,
+                  label: title(p),
+                  value: t(status(p)),
+                  marker: p.min_stock,
+                  segments: [
+                    {
+                      value: p.shop,
+                      tone:
+                        status(p) === "available"
+                          ? ("shop" as const)
+                          : status(p) === "lowStock"
+                            ? ("warn" as const)
+                            : ("bad" as const),
+                    },
+                    { value: p.staff, tone: "staff" as const },
+                  ],
+                  note: t("chart_stockNote", {
+                    shop: qty(p.shop),
+                    staff: qty(p.staff),
+                    min: qty(p.min_stock),
+                  }),
+                }))}
+            />
+          </section>
+        )}
+        {!record && rows.length > 0 && (
+          <details className="tableToggle" open={!phone()}>
+            <summary>{t("chart_table")}</summary>
+            <Grid
+              name="inventory"
+              headers={[
+                t("productName"),
+                t("sku"),
+                t("fin_status"),
+                t("shopQty"),
+                t("heldQty"),
+                t("minimum"),
+                t("weighted"),
+                t("stockValue"),
+                t("expiryAlert"),
+              ]}
+              status={2}
+              numeric={[3, 4, 5, 6, 7, 8]}
+              rows={rows.map((p) => ({
+                id: p.id,
+                to: "inventory/" + p.id,
+                extra: [p.name, ...Object.values(p.regional_names)].join(" "),
+                tone:
+                  p.status === "archived"
+                    ? ""
+                    : !p.shop
+                      ? "bad"
+                      : p.shop <= p.min_stock
+                        ? "warn"
+                        : "good",
+                cells: [
+                  title(p),
+                  p.sku,
+                  t(p.status === "archived" ? "archived" : status(p)),
+                  p.shop,
+                  p.staff,
+                  p.min_stock,
+                  p.average_micro === null ? "—" : cost(p.average_micro),
+                  amount(p.value_paise),
+                  p.alerts.length
+                    ? t(
+                        p.alerts.some((a) => a.expiry_date < data.today)
+                          ? "expiredLot"
+                          : "soonLot",
+                      ) +
+                      " · " +
+                      p.alerts.length
+                    : "—",
+                ],
+              }))}
+            />
+          </details>
         )}
         {record &&
           rows.map((p) => {

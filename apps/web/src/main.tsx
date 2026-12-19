@@ -630,7 +630,12 @@ function App({
                 ) : !staff && page === "settings" ? (
                   <SettingsHub record={record} picker={picker} user={user} />
                 ) : !staff && page === "staff" ? (
-                  <Manage record={record} key={page + record} user={user} />
+                  <Manage
+                    record={record}
+                    key={page + record}
+                    user={user}
+                    configure
+                  />
                 ) : page === "more" ? (
                   <div className="panel list">
                     {nav.filter((n) => !mobile.includes(n)).map((n) => row(n))}

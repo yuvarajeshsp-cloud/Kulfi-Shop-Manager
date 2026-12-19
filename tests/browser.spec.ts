@@ -446,7 +446,8 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await page.locator('aside nav a[href="#owner/dashboard"]').click();
   await page.locator('aside nav a[href="#owner/staff"]').click();
   await expect(page.locator(".manage")).toBeVisible();
-  await expect(page.locator(".title .action")).toHaveCount(0);
+  // The Staff tab offers Add staff directly (also under Settings).
+  await expect(page.locator(".title .action")).toHaveCount(1);
   await page.goto("/#owner/settings/staff");
   await expect(page.locator("h1")).toBeFocused();
   await keyTo("Tab", "main a.back");
@@ -864,7 +865,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(panel.locator(".restockPage")).toContainText(
     "Insufficient history",
   );
-  await panel.locator(".restockPage .recordLink").first().click();
+  await panel.locator(".restockPage a.barRow").first().click();
   await expect(panel.locator(".restockPage .facts")).toBeVisible();
   await expect(panel.locator(".restockPage form")).toHaveCount(0);
   await panel.goto("/#owner/settings/safety");

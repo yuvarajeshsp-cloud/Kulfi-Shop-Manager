@@ -101,3 +101,6 @@ Fixed report overflow on phones, mid-word label splits, sticky tab highlight and
 
 ## 19 December 2026 • Thulir bottom bar, incentives and automatic salary
 Ported the Thulir/rajesh-hub BottomNav look to the phone bottom bar in Kulfi teal. Added per-staff sales incentives with slabs (highest slab reached pays), daily or monthly. Closing a day now posts the daily wage for daily-paid staff and the daily incentive; reopening voids both. A nightly Cloudflare cron (00:30 IST) posts last month's monthly wages and monthly incentives. Incentives show in salary balances, the salary report and profit, count towards the payment limit, and appear as live progress in the staff kiosk. Owner days never earn pay. Migration 0011 adds staff_incentives and incentive_awards.
+
+## 20 December 2026 • Charts on daily-use screens
+Added lightweight Kulfi-styled charts: stock bars per flavour with minimum-stock markers, sold/returned/lost bars and a sold ring on day pages and the staff stock screen, flavour bars plus expected-vs-received collection, cash and UPI bars in the day review, sold meters on the daily list, paid/advance/owed bars on salary balances, stock-plus-order bars on smart restock, and a monthly sales ranking on the Staff tab, which now also has Add staff. Full tables remain under "All figures".

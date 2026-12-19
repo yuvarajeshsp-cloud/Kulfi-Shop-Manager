@@ -1,3 +1,4 @@
+import { Legend, StackBar } from "./Charts";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
@@ -229,9 +230,34 @@ export function Finance({ type, record }: { type: Type; record: string }) {
           {type === "salary" && list && (
             <section className="panel">
               <h2>{label("balances")}</h2>
+              <Legend
+                items={[
+                  { tone: "paid", label: label("payment") },
+                  { tone: "warn", label: label("advance") },
+                  { tone: "due", label: label("outstanding") },
+                ]}
+              />
               {list.balances.map((b) => (
                 <div key={b.id} className="balanceRow">
                   <strong>{b.name}</strong>
+                  <StackBar
+                    label={label("earned")}
+                    max={b.accrued + (b.incentive ?? 0)}
+                    segments={[
+                      { value: b.payments, tone: "paid" },
+                      { value: b.advances, tone: "warn" },
+                      {
+                        value: Math.max(
+                          0,
+                          b.accrued +
+                            (b.incentive ?? 0) -
+                            b.payments -
+                            b.advances,
+                        ),
+                        tone: "due",
+                      },
+                    ]}
+                  />
                   <Facts
                     items={[
                       [label("earned"), money(b.accrued)],
