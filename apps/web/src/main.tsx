@@ -647,15 +647,36 @@ function App({
           </ActionSlots.Provider>
         </main>
         <nav className="mobile">
-          {mobile.map((n, i) =>
-            row(
-              n,
-              staff
-                ? ["shortToday", "kiosk", "shortReturn", "collection"][i]
-                : ["home", "stock", "day", "shortStaff"][i],
-            ),
-          )}
-          {row("more", "more", !mobile.includes(page))}
+          {[...mobile, "more"].map((n, i) => {
+            const Icon = icons[n];
+            const active = n === "more" ? !mobile.includes(page) : page === n;
+            return (
+              <a
+                key={n}
+                href={link(n)}
+                aria-current={active ? "page" : undefined}
+              >
+                {/* Thulir-style cut-out: the page colour flows into the bar. */}
+                {active && (
+                  <>
+                    <i className="notch" aria-hidden />
+                    <i className="fillet left" aria-hidden />
+                    <i className="fillet right" aria-hidden />
+                  </>
+                )}
+                <Icon size={20} />
+                <span>
+                  {t(
+                    n === "more"
+                      ? "more"
+                      : (staff
+                          ? ["shortToday", "kiosk", "shortReturn", "collection"]
+                          : ["home", "stock", "day", "shortStaff"])[i],
+                  )}
+                </span>
+              </a>
+            );
+          })}
         </nav>
       </div>
     </>

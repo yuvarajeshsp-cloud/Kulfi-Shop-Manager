@@ -1480,3 +1480,89 @@ main .detailsHead button.action {
     min-width: 44px;
   }
 }
+/* Bottom bar in the Thulir style, Kulfi colours: rounded teal bar with the
+   selected tab cut out in the page colour (from @rajesh-hub/ui BottomNav). */
+:root {
+  --page: #f6f9f8;
+  --bar: #08695e;
+}
+.night {
+  --page: #0c1919;
+  --bar: #17433e;
+}
+.workspace nav.mobile {
+  height: calc(64px + env(safe-area-inset-bottom));
+  padding: 0 0 env(safe-area-inset-bottom);
+  align-items: stretch;
+  border-top: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--bar);
+  box-shadow: 0 -4px 18px rgb(0 0 0 / 0.1);
+}
+.workspace nav.mobile a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 2px 8px;
+  border-radius: 0;
+  background: none;
+  color: rgb(255 255 255 / 0.8);
+}
+.workspace nav.mobile a:hover {
+  background: none;
+}
+.workspace nav.mobile a[aria-current] {
+  background: none;
+  color: var(--teal);
+  font-weight: 700;
+}
+.workspace nav.mobile a > svg,
+.workspace nav.mobile a > span {
+  position: relative;
+}
+.workspace nav.mobile .notch {
+  position: absolute;
+  top: -1px;
+  bottom: 8px;
+  left: 6px;
+  right: 6px;
+  border-radius: 0 0 22px 22px;
+  background: var(--page);
+}
+.workspace nav.mobile .fillet {
+  position: absolute;
+  top: -1px;
+  width: 14px;
+  height: 15px;
+}
+.workspace nav.mobile .fillet.left {
+  left: -8px;
+  background: radial-gradient(
+    circle at 0 100%,
+    transparent 14px,
+    var(--page) 14.5px
+  );
+}
+.workspace nav.mobile .fillet.right {
+  right: -8px;
+  background: radial-gradient(
+    circle at 100% 100%,
+    transparent 14px,
+    var(--page) 14.5px
+  );
+}
+.workspace nav.mobile a:first-child .notch {
+  left: 0;
+}
+.workspace nav.mobile a:last-child .notch {
+  right: 0;
+}
+.workspace nav.mobile a:first-child .fillet.left,
+.workspace nav.mobile a:last-child .fillet.right {
+  display: none;
+}
