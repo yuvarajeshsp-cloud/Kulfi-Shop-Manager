@@ -657,7 +657,9 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(cat.locator(".confirmed")).toBeVisible();
   await expect(page.locator("dd").nth(1)).toHaveText("0");
   await panel.locator('aside nav a[href="#owner/daily"]').click();
-  await expect(panel.locator(".dailyPage .confirmed")).toBeVisible();
+  await expect(panel.locator(".dailyPage .recordState").first()).toHaveText(
+    "Stock received",
+  );
   await panel.locator(".dailyPage .recordLink").first().click();
   await expect(panel.locator(".returnSummary")).toContainText("₹687.50");
   await panel.screenshot({
@@ -833,7 +835,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await panel.getByLabel("Notes").fill("Delivery");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
-    panel.getByRole("heading", { name: "Transaction details" }),
+    panel.getByRole("heading", { name: "Petrol · ₹125.50" }),
   ).toBeVisible();
   await expect(panel.locator(".financePage")).toContainText("₹125.50");
   await panel.screenshot({
@@ -849,7 +851,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await panel.getByLabel("Amount").fill("100");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
-    panel.getByRole("heading", { name: "Transaction details" }),
+    panel.getByRole("heading", { name: "Test staff · ₹100.00" }),
   ).toBeVisible();
   await panel.locator('aside nav a[href="#owner/salary"]').click();
   await expect(panel.locator(".financePage")).toContainText("₹100.00");
