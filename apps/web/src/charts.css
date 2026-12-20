@@ -188,3 +188,13 @@ main .barList a.barRow * {
 .kRing small {
   color: var(--grey);
 }
+.kulfiGlyph {
+  flex: none;
+  vertical-align: middle;
+}
+.glyphLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}

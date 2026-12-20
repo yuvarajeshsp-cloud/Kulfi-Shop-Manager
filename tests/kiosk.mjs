@@ -86,6 +86,32 @@ try {
     });
   const malai = (await product("Malai", "M01", 2000)).id,
     pista = (await product("Pista", "P01", 2500)).id;
+  // Flavour colour and kulfi shape: optional, validated, returned.
+  const pot = {
+    name: "Badam pot",
+    sku: "B01",
+    category_id,
+    reference_paise: 3000,
+    selling_paise: 6000,
+    min_stock: 1,
+    target_stock: 10,
+    photo_ref: null,
+    track_batch: false,
+    track_expiry: false,
+    regional_names: {},
+    status: "active",
+    colour: "#e6c28e",
+    shape: "pot",
+  };
+  await call(owner, "product", { ...pot, sku: "B02", colour: "red" }, 400);
+  await call(owner, "product", { ...pot, sku: "B03", shape: "cone" }, 400);
+  const potId = (await call(owner, "product", pot)).id;
+  const listed = (await call(owner, "catalog", { id: potId })).items[0];
+  assert.equal(listed.colour, "#e6c28e");
+  assert.equal(listed.shape, "pot");
+  const plain = (await call(owner, "catalog", { id: malai })).items[0];
+  assert.equal(plain.colour, null);
+  assert.equal(plain.shape, "stick");
   await call(owner, "purchase", {
     operation_id: id(),
     supplier: "QA",

@@ -36,6 +36,12 @@ export const catalogSchemas = {
       .regex(/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/)
       .nullable(),
     status: z.enum(["active", "archived"]),
+    colour: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/)
+      .nullable()
+      .default(null),
+    shape: z.enum(["stick", "pot"]).default("stick"),
   }),
 };
 export async function catalogRequest({
@@ -56,7 +62,7 @@ export async function catalogRequest({
         f,
       ),
       q(
-        "SELECT id,name,sku,version,category_id,regional_names,reference_paise,selling_paise,min_stock,target_stock,track_batch,track_expiry,photo_ref,status FROM products WHERE franchise_id=? AND ((? IS NOT NULL AND id=?) OR (? IS NULL AND status=? AND (instr(lower(name||' '||sku),lower(?))>0 OR EXISTS (SELECT 1 FROM json_each(regional_names) WHERE instr(lower(value),lower(?))>0)))) ORDER BY name COLLATE NOCASE,id LIMIT 21 OFFSET ?",
+        "SELECT id,name,sku,version,category_id,regional_names,reference_paise,selling_paise,min_stock,target_stock,track_batch,track_expiry,photo_ref,status,colour,shape FROM products WHERE franchise_id=? AND ((? IS NOT NULL AND id=?) OR (? IS NULL AND status=? AND (instr(lower(name||' '||sku),lower(?))>0 OR EXISTS (SELECT 1 FROM json_each(regional_names) WHERE instr(lower(value),lower(?))>0)))) ORDER BY name COLLATE NOCASE,id LIMIT 21 OFFSET ?",
         f,
         b.id ?? null,
         b.id ?? null,
@@ -105,6 +111,8 @@ export async function catalogRequest({
         track_expiry: Number(b.track_expiry),
         photo_ref: b.photo_ref,
         status: b.status,
+        colour: b.colour,
+        shape: b.shape,
         ...(!b.id ? { safety_stock: 0 } : {}),
       }
     : { name: b.name, status: "active" };

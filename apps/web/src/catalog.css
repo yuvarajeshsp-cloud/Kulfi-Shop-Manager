@@ -200,3 +200,73 @@
 .catalog .record button {
   flex-wrap: nowrap;
 }
+.productLook {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.productLook legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+.lookShapes,
+.lookColours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.lookShapes button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 14px 6px 8px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  font-weight: 700;
+}
+.lookShapes button[aria-checked="true"],
+.lookColours button[aria-checked="true"] {
+  border-color: var(--teal);
+  background: var(--mint);
+}
+.lookColours button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  min-width: 40px;
+  justify-content: center;
+  padding: 4px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: white;
+}
+.lookColours .lookAuto {
+  padding-inline: 6px 12px;
+  font-weight: 700;
+}
+.lookColours i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.15);
+}
+.lookCustom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.lookCustom input {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+}

@@ -560,5 +560,12 @@
   "kiosk_needOnline": "Connect to the internet to unlock with the owner's password.",
   "kiosk_offlineOwner": "Offline: bills are saved on this phone and sent when the internet is back.",
   "kiosk_notSaved": "This bill could not be saved because the day changed. Check the day and bill again.",
-  "kiosk_backToBilling": "Billing"
+  "kiosk_backToBilling": "Billing",
+  "look": "Kulfi look",
+  "lookShape": "Shape",
+  "lookColour": "Colour",
+  "lookStick": "Stick",
+  "lookPot": "Pot",
+  "lookAuto": "From name",
+  "lookCustom": "Other colour"
 }

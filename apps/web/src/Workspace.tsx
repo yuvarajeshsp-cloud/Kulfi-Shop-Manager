@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { api } from "./access";
@@ -11,6 +11,7 @@ type Row = {
   extra?: string;
   meter?: number; // 0..1, drawn under the first cell
   keys?: (string | number)[]; // sort values when a cell shows friendly text
+  icon?: ReactNode; // drawn before the first cell
 };
 function compare(a: string | number, b: string | number) {
   const num = (s: string | number) => Number(String(s).replace(/[₹,\s]/g, ""));
@@ -160,7 +161,14 @@ export function Grid({
                     {i === 0 && r.to ? (
                       <>
                         <a href={"#owner/" + r.to} className="recordLink">
-                          {cell || "—"}
+                          {r.icon ? (
+                            <span className="glyphLabel">
+                              {r.icon}
+                              {cell || "—"}
+                            </span>
+                          ) : (
+                            cell || "—"
+                          )}
                         </a>
                         {r.meter !== undefined && (
                           <span className="rowMeter" aria-hidden>

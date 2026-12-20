@@ -42,7 +42,7 @@ export async function restockRequest({
     );
     const coverage = config.coverage_days ?? 7;
     const products = await get(
-      `SELECT p.id,p.name,p.sku,p.regional_names,p.status,p.version,p.min_stock,p.target_stock,p.safety_stock,
+      `SELECT p.id,p.name,p.sku,p.regional_names,p.colour,p.shape,p.status,p.version,p.min_stock,p.target_stock,p.safety_stock,
       coalesce(sum(CASE WHEN i.expiry_date IS NULL OR i.expiry_date>=? THEN l.shop_delta ELSE 0 END),0) shop,
       coalesce(sum(CASE WHEN i.expiry_date IS NULL OR i.expiry_date>=? THEN l.staff_delta ELSE 0 END),0) staff
       FROM products p LEFT JOIN stock_ledger l ON l.franchise_id=p.franchise_id AND l.product_id=p.id

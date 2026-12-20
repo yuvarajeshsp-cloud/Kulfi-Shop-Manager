@@ -48,7 +48,7 @@ const staffQuery = `SELECT s.id,u.name,u.role,s.joining_date FROM staff_profiles
 async function options(q, f, day) {
   // Quantities are bounded both by stock on the business date and what is still in the shop.
   const { results } = await q(
-    `SELECT p.id,p.name,p.sku,p.regional_names,p.selling_paise,p.version,l.lot_id,i.expiry_date,
+    `SELECT p.id,p.name,p.sku,p.regional_names,p.colour,p.shape,p.selling_paise,p.version,l.lot_id,i.expiry_date,
  sum(l.shop_delta) available,sum(CASE WHEN l.business_date<=? THEN l.shop_delta ELSE 0 END) on_day,
  sum(CASE WHEN l.business_date<=? THEN l.shop_delta+l.staff_delta ELSE 0 END) held,
  CAST(sum(CASE WHEN l.business_date<=? THEN (l.shop_delta+l.staff_delta)*l.unit_micro ELSE 0 END) AS TEXT) book,
@@ -105,7 +105,7 @@ const sessionSelect = `SELECT d.id,d.business_date,d.version,d.status,u.name FRO
 async function details(q, f, sessions, owner) {
   if (!sessions.length) return [];
   const { results } = await q(
-    `SELECT a.session_id,a.product_id,p.name,p.sku,p.regional_names,a.selling_paise,sum(a.issued_qty) qty,CASE WHEN count(r.id)=count(*) THEN sum(r.reported_qty) END reported_qty ${owner ? ",a.unit_micro" : ""}
+    `SELECT a.session_id,a.product_id,p.name,p.sku,p.regional_names,p.colour,p.shape,a.selling_paise,sum(a.issued_qty) qty,CASE WHEN count(r.id)=count(*) THEN sum(r.reported_qty) END reported_qty ${owner ? ",a.unit_micro" : ""}
  FROM stock_allocations a JOIN products p ON p.franchise_id=a.franchise_id AND p.id=a.product_id
  LEFT JOIN stock_returns r ON r.franchise_id=a.franchise_id AND r.allocation_id=a.id WHERE a.franchise_id=? AND a.session_id IN (SELECT value FROM json_each(?))
  GROUP BY a.session_id,a.product_id ORDER BY p.name COLLATE NOCASE`,

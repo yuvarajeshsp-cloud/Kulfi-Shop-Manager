@@ -1,3 +1,4 @@
+import { KulfiGlyph } from "./KulfiGlyph";
 import { BarList } from "./Charts";
 import { Grid } from "./Workspace";
 import { PageActions } from "./PageActions";
@@ -15,6 +16,8 @@ type Row = {
   name: string;
   sku: string;
   regional_names: Record<string, string>;
+  colour?: string | null;
+  shape?: string;
   version: number;
   min_stock: number;
   target_stock: number;
@@ -327,7 +330,12 @@ export function Restock({
                 rows={data.rows.map((r) => ({
                   key: r.id,
                   href: "#owner/inventory/restock/" + r.id,
-                  label: name(r),
+                  label: (
+                    <span className="glyphLabel">
+                      <KulfiGlyph item={r} size={20} />
+                      {name(r)}
+                    </span>
+                  ),
                   value: r.recommended
                     ? label("recommended") + " " + r.recommended
                     : "✓",

@@ -616,3 +616,30 @@
     gap: 6px;
   }
 }
+.kiosk .kioskItem strong.glyphLabel {
+  display: flex;
+  gap: 6px;
+}
+.kiosk .kioskItem .glyphName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+@media (max-width: 600px) {
+  .kiosk[data-cols="3"] .kulfiGlyph,
+  .kiosk[data-cols="4"] .kulfiGlyph {
+    width: 16px;
+    height: 16px;
+  }
+  .kiosk[data-cols="3"] .kioskItem strong.glyphLabel,
+  .kiosk[data-cols="4"] .kioskItem strong.glyphLabel {
+    gap: 3px;
+  }
+}
+.kiosk[data-cols="2"] .kioskItem .kulfiGlyph {
+  width: 34px;
+  height: 34px;
+}

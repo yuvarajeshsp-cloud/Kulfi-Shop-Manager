@@ -1,3 +1,4 @@
+import { KulfiGlyph } from "./KulfiGlyph";
 import { BarList } from "./Charts";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
@@ -21,6 +22,8 @@ type Product = {
   id: string;
   name: string;
   regional_names: Record<string, string>;
+  colour?: string | null;
+  shape?: string;
   sku: string;
   status: string;
   version: number;
@@ -739,7 +742,12 @@ function Inventory({ data, record }: { data: Snapshot; record: string }) {
                 .map((p) => ({
                   key: p.id,
                   href: "#owner/inventory/" + p.id,
-                  label: title(p),
+                  label: (
+                    <span className="glyphLabel">
+                      <KulfiGlyph item={p} size={20} />
+                      {title(p)}
+                    </span>
+                  ),
                   value: t(status(p)),
                   marker: p.min_stock,
                   segments: [

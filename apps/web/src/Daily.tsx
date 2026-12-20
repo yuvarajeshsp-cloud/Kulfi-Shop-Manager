@@ -1,3 +1,4 @@
+import { KulfiGlyph } from "./KulfiGlyph";
 import { BarList, Ring } from "./Charts";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
@@ -22,6 +23,8 @@ type Item = {
   name: string;
   sku: string;
   regional_names: Record<string, string>;
+  colour?: string | null;
+  shape?: string;
   selling_paise: number;
   unit_micro?: number;
 };
@@ -191,7 +194,12 @@ export function SalesBars({ items }: { items: Session["items"] }) {
         legend={tones}
         rows={parts.map((p) => ({
           key: p.i.product_id,
-          label: name(p.i),
+          label: (
+            <span className="glyphLabel">
+              <KulfiGlyph item={p.i} size={20} />
+              {name(p.i)}
+            </span>
+          ),
           value: qty(p.sold) + " / " + qty(p.i.qty),
           segments: [
             { value: p.sold, tone: "sold" },

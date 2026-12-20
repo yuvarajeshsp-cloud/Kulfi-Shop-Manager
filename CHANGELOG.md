@@ -113,3 +113,6 @@ On phones the kiosk now fits between the header and the bottom bar without scrol
 
 ## 20 December 2026 • Staff kiosk fits the screen
 The staff kiosk also fits a phone screen when offline and with the incentive bar. Status lines above the kiosk are compact, the incentive bar is one line, "Bill saved" replaces the hint in the cart, and flavour buttons never shrink below 48px (only the flavour area scrolls if a day has very many). No database change.
+
+## 20 December 2026 • Kulfi glyphs
+Each product can have a flavour colour and a shape (stick or pot), drawn as a small kulfi beside its name in the kiosk, catalogue, stock, daily and restock screens. With no colour chosen, it is suggested from the flavour name; nut flavours show pista, badam or date bits. The product form has a Kulfi look section with swatches and a custom colour. Migration 0012 adds the two product columns.

@@ -1,3 +1,4 @@
+import { KulfiGlyph } from "./KulfiGlyph";
 // Kiosk tap-to-bill for staff and the owner; bills queue offline on both.
 import {
   useCallback,
@@ -484,7 +485,10 @@ export function Kiosk({
                     disabled={remaining <= 0}
                     onClick={() => add(p.product_id, 1)}
                   >
-                    <strong>{name(p)}</strong>
+                    <strong className="glyphLabel">
+                      <KulfiGlyph item={p} size={22} />
+                      <span className="glyphName">{name(p)}</span>
+                    </strong>
                     <em>
                       <span>{money(p.selling_paise)}</span>
                       <small>

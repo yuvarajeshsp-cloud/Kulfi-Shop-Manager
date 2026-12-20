@@ -34,7 +34,7 @@ const uuid = () => crypto.randomUUID();
 const day = (ms) => new Date(ms + 19800000).toISOString().slice(0, 10);
 const round = (n, d) => Number((n + d / 2n) / d);
 const productFields =
-  "p.id,p.name,p.sku,p.regional_names,p.version,p.status,p.min_stock,p.track_batch,p.track_expiry";
+  "p.id,p.name,p.sku,p.regional_names,p.colour,p.shape,p.version,p.status,p.min_stock,p.track_batch,p.track_expiry";
 async function inventory(q, f, answer) {
   const now = Date.now(),
     today = day(now),

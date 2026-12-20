@@ -1,3 +1,5 @@
+import { KulfiGlyph } from "./KulfiGlyph";
+import { ProductLook } from "./ProductLook";
 import { Search } from "lucide-react";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
@@ -17,6 +19,8 @@ type Product = Category &
     sku: string;
     category_id: string;
     regional_names: Record<string, string>;
+    colour?: string | null;
+    shape?: string;
     min_stock: number;
     target_stock: number;
     track_batch: number;
@@ -117,6 +121,7 @@ export function Catalog({
   const id = key && key !== "new" ? key : undefined;
   const [editingId, edit] = useState(""),
     [photo, image] = useState<string | null>(null);
+  const [nameText, setNameText] = useState("");
   const view = !key
     ? isCategory
       ? "categories"
@@ -160,6 +165,7 @@ export function Catalog({
     editing = isProduct ? product : category;
   function open(next: "categories" | "list") {
     edit("");
+    setNameText("");
     location.hash =
       "#owner/settings/products" + (next === "categories" ? "/categories" : "");
   }
@@ -203,6 +209,8 @@ export function Catalog({
           track_batch: values.has("batch"),
           track_expiry: values.has("expiry"),
           status: get("status"),
+          colour: get("colour") || null,
+          shape: get("shape") || "stick",
           photo_ref: photo,
           regional_names: Object.fromEntries(
             regions.filter(([k]) => get(k)).map(([k]) => [k, get(k)]),
@@ -255,12 +263,16 @@ export function Catalog({
       <section className="catalog">
         <article className="panel">
           <div className="detailsHead">
-            <h2>{editing.name}</h2>
+            <h2 className="glyphLabel">
+              {product && <KulfiGlyph item={product} size={30} />}
+              {editing.name}
+            </h2>
             {configure && (
               <PageActions>
                 <Button
                   onClick={() => {
                     edit(editing.id);
+                    setNameText("");
                     image(product?.photo_ref ?? null);
                     success(false);
                   }}
@@ -437,6 +449,7 @@ export function Catalog({
                   to: (configure ? "settings/products/" : "products/") + p.id,
                   extra: [p.name, ...Object.values(p.regional_names)].join(" "),
                   tone: p.status === "active" ? "good" : "",
+                  icon: <KulfiGlyph item={p} size={22} />,
                   cells: [
                     p.regional_names[i18n.language] || p.name,
                     p.sku,
@@ -483,9 +496,11 @@ export function Catalog({
           className="entry panel"
           noValidate
           onSubmit={submit}
-          onInput={() => {
+          onInput={(e) => {
             highlight("");
             fail("");
+            const el = e.target as HTMLInputElement;
+            if (el.name === "name") setNameText(el.value);
           }}
         >
           <h2>
@@ -564,6 +579,12 @@ export function Catalog({
                   ),
                 )}
               </div>
+              <ProductLook
+                key={product?.id ?? "new"}
+                name={nameText || product?.name || ""}
+                colour={product?.colour}
+                shape={product?.shape}
+              />
               <label>
                 {t("productStatus")}
                 <Select
