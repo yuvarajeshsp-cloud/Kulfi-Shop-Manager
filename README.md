@@ -29,14 +29,15 @@ npm run db:seed        # in another terminal: made-up demo data (optional)
 
 One port does it all: the web app (with instant reload) and the API run together on 5173, against a local D1 database. The first run creates local-only secrets in `.dev.vars` (git-ignored) and the database in `.wrangler/state`, migrated to the latest schema. Data stays between runs. Sign-in works like production. Demo sign-ins are listed at the top of `scripts/seed.mjs`; or open `http://127.0.0.1:5173/?setup=` plus the `KULFI_SETUP_TOKEN` from `.dev.vars` on an empty database to create your own owner.
 
-| Command                     | What it does                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------- |
-| `npm run dev`               | Web app and API on http://127.0.0.1:5173; screen and API changes reload by themselves |
-| `npm run db:seed`           | Adds demo data to an empty local database                                             |
-| `npm run db:reset`          | Wipes the local database and re-applies all migrations (stop `npm run dev` first)     |
-| `npm run db:query -- "SQL"` | Runs SQL against the local database                                                   |
-| `npm run dev:payroll`       | Runs the nightly monthly-pay job now                                                  |
-| `npm run dev:setup`         | Only creates `.dev.vars` and applies new migrations locally                           |
+| Command                     | What it does                                                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`               | Web app and API on http://127.0.0.1:5173; screen and API changes reload by themselves                                           |
+| `npm run db:seed`           | Adds demo data to an empty local database                                                                                       |
+| `npm run db:sample`         | About 3 months of sample trading in your own local shop, using the live product list (`-- --from-live` refreshes it, read-only) |
+| `npm run db:reset`          | Wipes the local database and re-applies all migrations (stop `npm run dev` first)                                               |
+| `npm run db:query -- "SQL"` | Runs SQL against the local database                                                                                             |
+| `npm run dev:payroll`       | Runs the nightly monthly-pay job now                                                                                            |
+| `npm run dev:setup`         | Only creates `.dev.vars` and applies new migrations locally                                                                     |
 
 If the browser shows an old screen after switching versions, close and reopen the tab: it may be the app's saved offline copy. To try the platform developer login, add `KULFI_DEV_EMAIL` and `KULFI_DEV_PASSWORD` to `.dev.vars`.
 
