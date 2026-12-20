@@ -14,6 +14,7 @@ crons = ["0 19 * * *"]
 [vars]
 # No ChatGPT Sites identity header here; app credentials are the gate and
 # first-run setup needs the KULFI_SETUP_TOKEN secret (?setup=<token>).
+# Required: the API refuses every request if this is missing or unknown.
 KULFI_AUTH_MODE = "standalone"
 
 # Secrets (set with `npx wrangler secret put <NAME>`, never committed):

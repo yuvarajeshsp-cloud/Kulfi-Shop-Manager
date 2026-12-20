@@ -288,7 +288,7 @@ function App({
     staff,
     offline,
   );
-  const kioskLocked = useKioskLock(user.id);
+  const kioskLocked = useKioskLock(user);
   const [existingCount, setCount] = useState(0),
     [now, setNow] = useState(new Date());
   const count = staff ? assignment.ops.length : existingCount;

@@ -10,6 +10,8 @@ export async function sandbox(extra = {}) {
       KULFI_AUTH_PEPPER:
         crypto.randomUUID().replaceAll("-", "") +
         crypto.randomUUID().replaceAll("-", ""),
+      // Tests and the local preview use the ChatGPT-header mode unless told otherwise.
+      KULFI_AUTH_MODE: "chatgpt",
       ...extra,
     },
     d1Databases: ["DB"],

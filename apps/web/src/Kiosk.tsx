@@ -58,10 +58,16 @@ export function kioskLocked(userId: string) {
 function announce() {
   window.dispatchEvent(new Event(LOCK));
 }
-export function useKioskLock(userId: string) {
-  const [locked, set] = useState(() => kioskLocked(userId));
+// Sign-ins the server holds in kiosk mode (it refuses everything but billing).
+const serverLocked = new Set<string>();
+export function useKioskLock(user: Account) {
+  const userId = user.id;
+  const [locked, set] = useState(() => {
+    if (user.kiosk) serverLocked.add(userId);
+    return kioskLocked(userId) || serverLocked.has(userId);
+  });
   useEffect(() => {
-    const update = () => set(kioskLocked(userId));
+    const update = () => set(kioskLocked(userId) || serverLocked.has(userId));
     window.addEventListener(LOCK, update);
     window.addEventListener("storage", update);
     return () => {
@@ -585,6 +591,7 @@ function KioskLock({ user, locked }: { user: Account; locked: boolean }) {
     try {
       await api("kioskUnlock", { secret });
       localStorage.removeItem(LOCK);
+      serverLocked.delete(user.id);
       close();
       announce();
     } catch (e) {
@@ -603,15 +610,45 @@ function KioskLock({ user, locked }: { user: Account; locked: boolean }) {
   async function submit() {
     if (!valid) return;
     const hash = await digest(user.id + ":" + code);
+    const saved = JSON.parse(localStorage.getItem(LOCK) || "null");
+    const wrong = () => {
+      setError(t("kiosk_wrongCode"));
+      setCode("");
+    };
     if (locked) {
-      const saved = JSON.parse(localStorage.getItem(LOCK) || "null");
-      if (saved?.hash !== hash) {
-        setError(t("kiosk_wrongCode"));
-        setCode("");
-        return;
+      // The server checks the code; staff may also exit offline on this phone.
+      try {
+        const r = await api<{ wasLocked: boolean }>("kioskExit", { code });
+        if (!r.wasLocked && saved && saved.hash !== hash) return wrong();
+      } catch (e) {
+        const m = e instanceof Error ? e.message : "";
+        if (m === "kiosk_wrongCode") return wrong();
+        if (m === "locked") {
+          setError(t("locked"));
+          setCode("");
+          return;
+        }
+        if (user.role !== "staff") {
+          setError(t("kiosk_exitOnline"));
+          return;
+        }
+        if (saved?.hash !== hash) return wrong();
       }
       localStorage.removeItem(LOCK);
-    } else localStorage.setItem(LOCK, JSON.stringify({ user: user.id, hash }));
+      serverLocked.delete(user.id);
+    } else {
+      try {
+        await api("kioskLock", { code });
+        serverLocked.add(user.id);
+      } catch {
+        // The owner's full sign-in must be locked on the server too.
+        if (user.role !== "staff") {
+          setError(t("kiosk_lockOnline"));
+          return;
+        }
+      }
+      localStorage.setItem(LOCK, JSON.stringify({ user: user.id, hash }));
+    }
     setOpen(false);
     setCode("");
     setError("");

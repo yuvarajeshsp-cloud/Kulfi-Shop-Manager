@@ -62,3 +62,38 @@ try {
 } finally {
   await mf.dispose();
 }
+// Fail closed: with no sign-in mode the API refuses everything, including
+// first-run setup and requests carrying a platform identity header.
+{
+  const open = await sandbox({ KULFI_AUTH_MODE: "" });
+  try {
+    for (const [route, headers] of [
+      ["session", {}],
+      ["setup", { "oai-authenticated-user-id": "attacker" }],
+    ]) {
+      const res = await open.mf.dispatchFetch(
+        "https://kulfi.test/api/" + route,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            origin: "https://kulfi.test",
+            "x-device": crypto.randomUUID(),
+            "x-kulfi": "1",
+            ...headers,
+          },
+          body: "{}",
+        },
+      );
+      assert.equal(res.status, 503, route);
+      assert.equal((await res.json()).error, "authConfig");
+    }
+    const health = await open.mf.dispatchFetch(
+      "https://kulfi.test/health/auth",
+    );
+    assert.equal(health.status, 503);
+    console.log("PASS missing sign-in mode refuses every request");
+  } finally {
+    await open.mf.dispose();
+  }
+}

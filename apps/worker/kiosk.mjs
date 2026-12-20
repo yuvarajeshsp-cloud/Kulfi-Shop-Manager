@@ -98,7 +98,16 @@ export async function kioskRequest({ path, b, f, u, q, db, answer, fail }) {
       const message = String(e?.message || e);
       if (message.includes("sales_bill_lines_issued"))
         return fail("billOver", 409);
-      if (message.includes("UNIQUE")) return answer({ id: b.id, total }); // a concurrent resend won
+      if (message.includes("UNIQUE")) {
+        // Only a concurrent resend of this same bill counts as saved.
+        const saved = await q(
+          "SELECT session_id,total_paise FROM sales_bills WHERE franchise_id=? AND id=?",
+          f,
+          b.id,
+        ).first();
+        if (saved?.session_id === b.session_id)
+          return answer({ id: b.id, total: saved.total_paise });
+      }
       return fail("changed", 409);
     }
     return answer({ id: b.id, total });

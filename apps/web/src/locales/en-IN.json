@@ -607,5 +607,8 @@
   "dev_payrollDone": "{{month}}: {{wages}} wages and {{incentives}} incentives posted.",
   "dev_openDays": "Days not closed",
   "dev_noneOpen": "Every day is closed.",
-  "dev_revoked": "blocked"
+  "dev_revoked": "blocked",
+  "kiosk_exitOnline": "Connect to the internet to exit the kiosk.",
+  "kiosk_lockOnline": "Connect to the internet to lock the kiosk.",
+  "kioskLocked": "This phone is locked in kiosk mode. Exit the kiosk first."
 }

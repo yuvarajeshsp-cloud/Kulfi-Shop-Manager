@@ -7,7 +7,16 @@ import {
   createHash,
 } from "node:crypto";
 import { model } from "../packages/database/d1/model.mjs";
-const tables = [...Object.keys(model), "auth_installation"];
+// The model describes the original tables; later migrations added these.
+const later = [
+  "sales_bills",
+  "sales_bill_lines",
+  "staff_incentives",
+  "incentive_awards",
+  "developers",
+  "developer_invites",
+];
+const tables = [...Object.keys(model), ...later, "auth_installation"];
 const ident = (s) => {
   if (!/^[a-z_][a-z_0-9]*$/i.test(s)) throw Error("identifier");
   return '"' + s + '"';
@@ -85,7 +94,12 @@ export async function restoreBusinessCopy(db, file, pass, franchise) {
   const snapshot = await unpack(file, pass, franchise);
   const schema = await rows(query(db, schemaSql));
   return restoreRows(db, schema, {
-    tables: { ...snapshot.tables, auth_installation: [] },
+    tables: {
+      ...snapshot.tables,
+      developers: [],
+      developer_invites: [],
+      auth_installation: [],
+    },
   });
 }
 async function restoreRows(db, schema, snap) {

@@ -25,4 +25,4 @@ Run `npm run lint`, `npm test`, `npm run test:d1`, `npm run test:auth` and `npm 
 ## Deploying
 - `npm run deploy` builds and deploys the Worker. Requires `npx wrangler login`.
 - Secrets live only in Cloudflare: `KULFI_AUTH_PEPPER` (never change once an owner exists; every password depends on it) and `KULFI_SETUP_TOKEN`. Never commit secrets or real business data.
-- `KULFI_AUTH_MODE=standalone` is set in `wrangler.toml`; the ChatGPT Sites mode (default when unset) is kept only for compatibility.
+- `KULFI_AUTH_MODE=standalone` is set in `wrangler.toml` and is required: the API refuses requests when it is missing. `chatgpt` (ChatGPT Sites header mode) is kept only for compatibility and must be set explicitly.

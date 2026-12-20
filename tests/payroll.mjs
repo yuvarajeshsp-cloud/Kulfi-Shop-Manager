@@ -2,6 +2,8 @@
 // monthly wage and incentive from the monthly run, never for owner days.
 import { sandbox } from "../scripts/sandbox.mjs";
 import assert from "node:assert/strict";
+import { pack } from "../packages/shared/archive.ts";
+import { restoreBusinessCopy } from "../scripts/recovery.mjs";
 const token = crypto.randomUUID().replaceAll("-", "").repeat(2);
 const { db, mf } = await sandbox({
   KULFI_AUTH_MODE: "standalone",
@@ -321,6 +323,41 @@ try {
     1,
   );
   await assert.rejects(() => db.prepare("DELETE FROM incentive_awards").run());
+  // Backups keep incentive awards: back up, restore into an empty database, compare.
+  {
+    const snapshot = await call("businessBackup", {
+      current: setup.password,
+    });
+    assert.equal(snapshot.format, "business-9");
+    const file = await pack(snapshot, "backup round trip pass");
+    const copy = await sandbox();
+    try {
+      await restoreBusinessCopy(
+        copy.db,
+        file,
+        "backup round trip pass",
+        snapshot.franchise,
+      );
+      for (const sql of [
+        "SELECT count(*) n FROM incentive_awards",
+        "SELECT coalesce(sum(salary_paise),0)+coalesce(sum(revenue_paise),0) n FROM v_profit_loss",
+      ]) {
+        const [a, b] = await Promise.all(
+          [db, copy.db].map((d) => d.prepare(sql).first()),
+        );
+        assert.equal(b.n, a.n, sql);
+      }
+      assert.ok(
+        (
+          await copy.db
+            .prepare("SELECT count(*) n FROM incentive_awards")
+            .first()
+        ).n > 0,
+      );
+    } finally {
+      await copy.mf.dispose();
+    }
+  }
   console.log(
     "PASS automatic wage and slab incentive on close, reopen voids, payments, monthly run, paid-month recompute, owner excluded",
   );

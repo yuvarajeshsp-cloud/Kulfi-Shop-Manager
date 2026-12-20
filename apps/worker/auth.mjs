@@ -1,4 +1,4 @@
-import { tables } from "../../packages/shared/archive.ts";
+import { tables, backupFormat } from "../../packages/shared/archive.ts";
 import { reasons } from "../../packages/shared/settlement.ts";
 import { reportSchemas, reportRequest } from "./reports.mjs";
 import { restockSchemas, restockRequest } from "./restock.mjs";
@@ -59,6 +59,8 @@ async function derive(pepper, secret, salt = uuid()) {
 }
 // Private readiness check, independent of user credentials and all writes.
 export async function checkAuth(env) {
+  if (!["standalone", "chatgpt"].includes(env.KULFI_AUTH_MODE))
+    throw Error("authConfig");
   const probe = uuid();
   const encoded = await derive(env.KULFI_AUTH_PEPPER, probe);
   if (
@@ -163,6 +165,8 @@ const schemas = {
   }),
   businessBackup: z.object({ current: z.string().min(1).max(128) }),
   kioskUnlock: z.object({ secret: z.string().min(1).max(128) }),
+  kioskLock: z.object({ code: z.string().regex(/^\d{4}$/) }),
+  kioskExit: z.object({ code: z.string().regex(/^\d{4}$/) }),
   saveProfile: z.object({
     version,
     name,
@@ -209,6 +213,10 @@ export async function handle(request, env) {
     if (!Object.hasOwn(schemas, path)) return fail("invalid", 404);
     // "chatgpt" (default): ChatGPT Sites injects the signed-in identity.
     // "standalone": own Cloudflare account; app credentials are the only gate.
+    // Fail closed: a missing or unknown mode must never fall back to trusting
+    // a client-supplied identity header or an open first-run setup.
+    if (!["standalone", "chatgpt"].includes(env.KULFI_AUTH_MODE))
+      return fail("authConfig", 503);
     const standalone = env.KULFI_AUTH_MODE === "standalone";
     const identity = standalone
       ? "standalone"
@@ -399,6 +407,7 @@ export async function handle(request, env) {
       until: u.offline_until,
       ...(u.role === "owner" ? { defaultLocale: u.default_locale } : {}),
       ...(u.developer ? { developer: true } : {}),
+      ...(u.kiosk_ref ? { kiosk: true } : {}),
     });
     if (path === "login") {
       const bucket = await hash(f + "|" + b.login);
@@ -539,7 +548,7 @@ export async function handle(request, env) {
               iso,
             ),
         q(
-          "INSERT INTO auth_sessions SELECT ?,?,u.franchise_id,u.id,d.id,? FROM users u JOIN devices d ON d.franchise_id=u.franchise_id AND d.user_id=u.id WHERE u.franchise_id=? AND u.id=? AND d.id=? AND d.revoked_at IS NULL AND u.status='active' AND u.auth_ref=?",
+          "INSERT INTO auth_sessions(token_hash,principal_hash,franchise_id,user_id,device_id,expires) SELECT ?,?,u.franchise_id,u.id,d.id,? FROM users u JOIN devices d ON d.franchise_id=u.franchise_id AND d.user_id=u.id WHERE u.franchise_id=? AND u.id=? AND d.id=? AND d.revoked_at IS NULL AND u.status='active' AND u.auth_ref=?",
           await hash(token),
           principal,
           timestamp + ttl,
@@ -559,7 +568,7 @@ export async function handle(request, env) {
       );
     }
     const u = await one(
-      `SELECT u.id,u.name,u.role,u.preferred_locale,f.default_locale,d.id device,d.device_key,d.offline_until,
+      `SELECT u.id,u.name,u.role,u.preferred_locale,f.default_locale,d.id device,d.device_key,d.offline_until,s.kiosk_ref,
  EXISTS(SELECT 1 FROM developers x WHERE x.franchise_id=u.franchise_id AND x.user_id=u.id) developer
  FROM auth_sessions s JOIN users u ON u.id=s.user_id AND u.franchise_id=s.franchise_id
  JOIN devices d ON d.id=s.device_id AND d.franchise_id=s.franchise_id AND d.user_id=u.id
@@ -576,6 +585,53 @@ export async function handle(request, env) {
       return fail("expired", 401);
     }
     if (path === "session") return answer({ user: publicUser(u) });
+    // A kiosk-locked sign-in may only bill until the exit code or the owner's
+    // password clears the lock, whatever the browser shows.
+    const kioskPaths = [
+      "kioskLock",
+      "kioskExit",
+      "kioskUnlock",
+      "language",
+      "bill",
+      "voidBill",
+      "daily",
+      "syncOperation",
+      "assigned",
+      "acknowledge",
+    ];
+    if (u.kiosk_ref && !kioskPaths.includes(path))
+      return fail("kioskLocked", 423);
+    if (path === "kioskLock") {
+      await q(
+        "UPDATE auth_sessions SET kiosk_ref=? WHERE token_hash=? AND franchise_id=?",
+        await hash(sessionHash + ":" + b.code),
+        sessionHash,
+        f,
+      ).run();
+      return answer({ ok: true });
+    }
+    if (path === "kioskExit") {
+      const bucket = await hash("kioskexit|" + sessionHash);
+      const limit = await one(
+        "INSERT INTO auth_limits(bucket,attempts,until_ms) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN until_ms<=? THEN 1 ELSE attempts+1 END,until_ms=CASE WHEN until_ms<=? THEN excluded.until_ms ELSE until_ms END RETURNING attempts",
+        bucket,
+        timestamp + 900000,
+        timestamp,
+        timestamp,
+      );
+      if (limit.attempts > 5) return fail("locked", 429);
+      if (
+        u.kiosk_ref &&
+        !sameSecret(await hash(sessionHash + ":" + b.code), u.kiosk_ref)
+      )
+        return fail("kiosk_wrongCode", 400);
+      await q(
+        "UPDATE auth_sessions SET kiosk_ref=NULL WHERE token_hash=? AND franchise_id=?",
+        sessionHash,
+        f,
+      ).run();
+      return answer({ ok: true, wasLocked: !!u.kiosk_ref });
+    }
     if (path === "syncOperation") {
       if (u.role !== "staff") return fail();
       const args = { path: b.type, b: b.body, f, u, q, db, answer, fail, hash };
@@ -632,6 +688,11 @@ export async function handle(request, env) {
       for (let i = 0; i < check.length; i++)
         diff |= check.charCodeAt(i) ^ expected.charCodeAt(i);
       if (!owner || diff) return fail("badLogin", 401);
+      await q(
+        "UPDATE auth_sessions SET kiosk_ref=NULL WHERE token_hash=? AND franchise_id=?",
+        sessionHash,
+        f,
+      ).run();
       return answer({ ok: true });
     }
     if (path === "language") {
@@ -921,7 +982,7 @@ export async function handle(request, env) {
           ),
         );
         return answer({
-          format: "business-8",
+          format: backupFormat,
           at: iso,
           franchise: f,
           tables: Object.fromEntries(

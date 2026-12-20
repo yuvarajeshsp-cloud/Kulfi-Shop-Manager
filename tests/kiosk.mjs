@@ -2,6 +2,8 @@
 // and billed quantities in the day data used to pre-fill returns.
 import { sandbox } from "../scripts/sandbox.mjs";
 import assert from "node:assert/strict";
+import { pack } from "../packages/shared/archive.ts";
+import { restoreBusinessCopy } from "../scripts/recovery.mjs";
 const token = crypto.randomUUID().replaceAll("-", "").repeat(2);
 const { db, mf } = await sandbox({
   KULFI_AUTH_MODE: "standalone",
@@ -192,6 +194,19 @@ try {
     id: id(),
     items: [{ product_id: malai, qty: 3 }],
   }); // allowed again after cancel
+  // The same flavour listed twice is refused, never half-saved.
+  await sync(
+    "bill",
+    {
+      ...upi,
+      id: id(),
+      items: [
+        { product_id: malai, qty: 1 },
+        { product_id: malai, qty: 1 },
+      ],
+    },
+    400,
+  );
 
   const d = await day();
   assert.equal(d.bills.length, 3);
@@ -232,6 +247,58 @@ try {
   await call(owner, "kioskUnlock", { secret: setup.password });
   await call(staff, "kioskUnlock", { secret: "246810" }, 401);
   await call(owner, "kioskUnlock", { secret: "wrong-password" }, 401);
+  // The kiosk lock is held by the server: a locked sign-in may only bill.
+  await call(owner, "kioskLock", { code: "1234" });
+  assert.equal((await call(owner, "session")).user.kiosk, true);
+  await call(owner, "catalog", {}, 423);
+  await call(owner, "businessBackup", { current: setup.password }, 423);
+  await call(owner, "daily", { limit: 5 });
+  await call(owner, "kioskExit", { code: "9999" }, 400);
+  assert.equal(
+    (await call(owner, "kioskExit", { code: "1234" })).wasLocked,
+    true,
+  );
+  assert.equal((await call(owner, "session")).user.kiosk, undefined);
+  await call(owner, "catalog");
+  // The owner's password also clears it.
+  await call(owner, "kioskLock", { code: "4321" });
+  await call(owner, "kioskUnlock", { secret: setup.password });
+  await call(owner, "catalog");
+  // Backups keep kiosk bills: back up, restore into an empty database, compare.
+  {
+    const snapshot = await call(owner, "businessBackup", {
+      current: setup.password,
+    });
+    assert.equal(snapshot.format, "business-9");
+    const file = await pack(snapshot, "backup round trip pass");
+    const copy = await sandbox();
+    try {
+      await restoreBusinessCopy(
+        copy.db,
+        file,
+        "backup round trip pass",
+        snapshot.franchise,
+      );
+      for (const sql of [
+        "SELECT count(*) n FROM sales_bill_lines",
+        "SELECT coalesce(sum(salary_paise),0)+coalesce(sum(revenue_paise),0) n FROM v_profit_loss",
+      ]) {
+        const [a, b] = await Promise.all(
+          [db, copy.db].map((d) => d.prepare(sql).first()),
+        );
+        assert.equal(b.n, a.n, sql);
+      }
+      assert.ok(
+        (
+          await copy.db
+            .prepare("SELECT count(*) n FROM sales_bill_lines")
+            .first()
+        ).n > 0,
+      );
+    } finally {
+      await copy.mf.dispose();
+    }
+  }
   console.log(
     "PASS kiosk bills: receipt first, replay, issued limit, cancel, owner day, billed quantities, owner unlock",
   );

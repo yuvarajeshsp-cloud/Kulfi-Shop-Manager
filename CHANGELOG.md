@@ -131,3 +131,9 @@ The dashboard's horizontal bars are now vertical column charts: profit and loss 
 
 ## 20 December 2026 • Platform developer login on by default
 With KULFI_DEV_EMAIL and KULFI_DEV_PASSWORD set in Cloudflare, signing in as Owner with those creates the developer account on first use, on every franchise — so platform access exists by default without an invite link. It stays visible to the owner under Settings › Developer access and the owner can remove it; once removed it is not recreated. The one-time invite link still works too.
+
+## 21 December 2026 • Security review fixes
+- Backups (format business-9) now include kiosk bills, bill lines, incentive settings and incentive awards; business-8 files still open. The operator recovery tool covers every table, including developer access.
+- The kiosk lock is held by the server per sign-in (migration 0015): while locked, that sign-in can only bill, whatever the browser shows. The exit code or the owner's password clears it; the owner needs internet to lock or exit.
+- The API refuses every request when KULFI_AUTH_MODE is missing or unknown, instead of falling back to trusting a browser-supplied identity.
+- A kiosk bill is only reported as already saved when that same bill is really stored. (Bills listing a flavour twice were already rejected.)

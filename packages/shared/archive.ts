@@ -1,7 +1,16 @@
+// Business tables in a backup. Kiosk bills and incentives were added in
+// format business-9; older business-8 files are read with them empty.
 export const tables =
-  "franchises users staff_profiles devices categories products product_price_history purchases purchase_items inventory_lots daily_sessions stock_allocations stock_returns wastage cash_settlements salary_transactions expenses stock_ledger audit_logs sync_logs".split(
+  "franchises users staff_profiles devices categories products product_price_history purchases purchase_items inventory_lots daily_sessions stock_allocations stock_returns wastage cash_settlements salary_transactions expenses stock_ledger audit_logs sync_logs sales_bills sales_bill_lines staff_incentives incentive_awards".split(
     " ",
   );
+const added = [
+  "sales_bills",
+  "sales_bill_lines",
+  "staff_incentives",
+  "incentive_awards",
+];
+export const backupFormat = "business-9";
 export type Snapshot = {
   format: string;
   at: string;
@@ -43,8 +52,10 @@ export async function unpack(file: Blob, pass: string, scope: string) {
     bytes.slice(28),
   );
   const data: Snapshot = JSON.parse(new TextDecoder().decode(plain));
+  if (data?.format === "business-8" && data.tables)
+    for (const k of added) data.tables[k] ??= [];
   if (
-    data.format !== "business-8" ||
+    !["business-8", backupFormat].includes(data.format) ||
     data.franchise !== scope ||
     data.tables.franchises.length !== 1 ||
     !tables.every(
