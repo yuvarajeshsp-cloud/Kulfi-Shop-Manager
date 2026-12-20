@@ -511,7 +511,7 @@ function App({
             exit={exit}
           />
         </header>
-        <main>
+        <main className={page === "kiosk" ? "kioskMain" : undefined}>
           {error && <p role="alert">{t("failed")}</p>}
           {count > 0 && <p role="alert">{t("unsent")}</p>}
           {server === "offline" && (

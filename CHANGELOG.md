@@ -110,3 +110,6 @@ Amounts drop ".00" for whole rupees. The Daily list and kiosk say Today, Yesterd
 
 ## 20 December 2026 • One-screen kiosk
 On phones the kiosk now fits between the header and the bottom bar without scrolling. Flavour tiles share the free height (2 columns up to 6 flavours, 3 up to 12, then 4). The day, sales so far, bills and lock share one row. The cart shows small chips, and the total sits beside Cash and UPI. Bills open in place of the tiles. No database change.
+
+## 20 December 2026 • Staff kiosk fits the screen
+The staff kiosk also fits a phone screen when offline and with the incentive bar. Status lines above the kiosk are compact, the incentive bar is one line, "Bill saved" replaces the hint in the cart, and flavour buttons never shrink below 48px (only the flavour area scrolls if a day has very many). No database change.

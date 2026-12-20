@@ -292,12 +292,14 @@ export function Kiosk({
         }))
     : [];
   const total = lines.reduce((n, l) => n + l.qty * l.price, 0);
-  const add = (id: string, by: number) =>
+  const add = (id: string, by: number) => {
+    say("");
     setCart((c) => {
       const next = { ...c, [id]: Math.max(0, (c[id] || 0) + by) };
       if (!next[id]) delete next[id];
       return next;
     });
+  };
 
   async function pay(method: "cash" | "upi") {
     if (!day || !lines.length || busy) return;
@@ -499,7 +501,13 @@ export function Kiosk({
           )}
           <section className="kioskCart" aria-label={t("kiosk_total")}>
             {!lines.length ? (
-              <p className="muted kioskHint">{t("kiosk_cartEmpty")}</p>
+              message ? (
+                <p role="status" className="kioskMessage">
+                  {message}
+                </p>
+              ) : (
+                <p className="muted kioskHint">{t("kiosk_cartEmpty")}</p>
+              )
             ) : (
               <ul className="kioskChips">
                 {lines.map((l) => (
@@ -545,11 +553,6 @@ export function Kiosk({
                 <Trash2 size={18} />
               </button>
             </div>
-            {message && (
-              <p role="status" className="kioskMessage">
-                {message}
-              </p>
-            )}
           </section>
         </>
       )}

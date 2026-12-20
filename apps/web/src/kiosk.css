@@ -568,3 +568,51 @@
   display: grid;
   place-items: center;
 }
+/* Staff and owner status lines stay short above the kiosk. */
+@media (max-width: 600px) {
+  .kioskMain > p[role="alert"],
+  .kioskMain > p.notice {
+    margin: 0 0 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .kioskMain > p.notice svg {
+    width: 14px;
+    height: 14px;
+  }
+  .kiosk .incentiveProgress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .kiosk .incentiveProgress > span {
+    flex: none;
+    max-width: 70%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kiosk .incentiveProgress i {
+    flex: 1;
+    display: block;
+  }
+}
+/* Never squash a flavour below a tappable size: the flavour area scrolls
+   on its own as a last resort, the bill and Cash/UPI stay put. */
+.kiosk .kioskGrid {
+  grid-auto-rows: minmax(48px, 1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 600px) {
+  main.kioskMain {
+    padding-top: 6px;
+  }
+  .kioskMain > p.notice {
+    min-height: 0;
+    gap: 6px;
+  }
+}
