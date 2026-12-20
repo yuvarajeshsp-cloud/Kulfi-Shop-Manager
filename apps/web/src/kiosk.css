@@ -629,10 +629,13 @@
   font-weight: inherit;
 }
 @media (max-width: 600px) {
-  .kiosk[data-cols="3"] .kulfiGlyph,
+  .kiosk[data-cols="3"] .kulfiGlyph {
+    width: 26px;
+    height: 26px;
+  }
   .kiosk[data-cols="4"] .kulfiGlyph {
-    width: 16px;
-    height: 16px;
+    width: 22px;
+    height: 22px;
   }
   .kiosk[data-cols="3"] .kioskItem strong.glyphLabel,
   .kiosk[data-cols="4"] .kioskItem strong.glyphLabel {
@@ -640,6 +643,68 @@
   }
 }
 .kiosk[data-cols="2"] .kioskItem .kulfiGlyph {
-  width: 34px;
-  height: 34px;
+  width: 48px;
+  height: 48px;
+}
+/* Roomy tiles: picture above the name so long names stay whole. */
+.kiosk[data-cols="2"] .kioskItem strong.glyphLabel {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-right: 0;
+}
+/* Small tiles: picture on the left, name may wrap to two lines. */
+@media (max-width: 600px) {
+  .kiosk[data-cols="3"] .kioskItem,
+  .kiosk[data-cols="4"] .kioskItem {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 5px;
+    row-gap: 1px;
+  }
+  .kiosk[data-cols="3"] .kioskItem strong.glyphLabel,
+  .kiosk[data-cols="4"] .kioskItem strong.glyphLabel {
+    display: contents;
+  }
+  .kiosk[data-cols="3"] .kioskItem .kulfiGlyph,
+  .kiosk[data-cols="4"] .kioskItem .kulfiGlyph {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .kiosk[data-cols="3"] .kioskItem .glyphName,
+  .kiosk[data-cols="4"] .kioskItem .glyphName {
+    grid-column: 2;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    padding-right: 14px;
+  }
+  .kiosk[data-cols="3"] .kioskItem em,
+  .kiosk[data-cols="4"] .kioskItem em {
+    grid-column: 2;
+    gap: 0 4px;
+  }
+}
+@media (max-width: 600px) {
+  .kiosk[data-cols="3"] .kioskItem .kulfiGlyph,
+  .kiosk[data-cols="4"] .kioskItem .kulfiGlyph {
+    width: 22px;
+    height: 22px;
+  }
+  .kiosk[data-cols="3"] .kioskItem .glyphName,
+  .kiosk[data-cols="4"] .kioskItem .glyphName {
+    padding-right: 0;
+    font-size: 12.5px;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .kiosk[data-cols="3"] .kioskBadge,
+  .kiosk[data-cols="4"] .kioskBadge {
+    right: auto;
+    left: 2px;
+    top: 2px;
+  }
 }

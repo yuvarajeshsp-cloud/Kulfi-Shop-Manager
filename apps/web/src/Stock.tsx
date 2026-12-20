@@ -744,7 +744,7 @@ function Inventory({ data, record }: { data: Snapshot; record: string }) {
                   href: "#owner/inventory/" + p.id,
                   label: (
                     <span className="glyphLabel">
-                      <KulfiGlyph item={p} size={20} />
+                      <KulfiGlyph item={p} size={30} />
                       {title(p)}
                     </span>
                   ),

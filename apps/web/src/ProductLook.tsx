@@ -49,7 +49,7 @@ export function ProductLook({
             aria-checked={shape === s}
             onClick={() => setShape(s)}
           >
-            <KulfiGlyph item={{ name, colour: shown, shape: s }} size={34} />
+            <KulfiGlyph item={{ name, colour: shown, shape: s }} size={44} />
             {t(
               s === "stick"
                 ? "lookStick"

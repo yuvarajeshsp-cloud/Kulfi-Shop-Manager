@@ -264,7 +264,7 @@ export function Catalog({
         <article className="panel">
           <div className="detailsHead">
             <h2 className="glyphLabel">
-              {product && <KulfiGlyph item={product} size={30} />}
+              {product && <KulfiGlyph item={product} size={44} />}
               {editing.name}
             </h2>
             {configure && (
@@ -449,7 +449,7 @@ export function Catalog({
                   to: (configure ? "settings/products/" : "products/") + p.id,
                   extra: [p.name, ...Object.values(p.regional_names)].join(" "),
                   tone: p.status === "active" ? "good" : "",
-                  icon: <KulfiGlyph item={p} size={22} />,
+                  icon: <KulfiGlyph item={p} size={34} />,
                   cells: [
                     p.regional_names[i18n.language] || p.name,
                     p.sku,

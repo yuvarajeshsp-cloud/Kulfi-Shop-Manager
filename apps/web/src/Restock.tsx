@@ -332,7 +332,7 @@ export function Restock({
                   href: "#owner/inventory/restock/" + r.id,
                   label: (
                     <span className="glyphLabel">
-                      <KulfiGlyph item={r} size={20} />
+                      <KulfiGlyph item={r} size={30} />
                       {name(r)}
                     </span>
                   ),

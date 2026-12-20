@@ -196,7 +196,7 @@ export function SalesBars({ items }: { items: Session["items"] }) {
           key: p.i.product_id,
           label: (
             <span className="glyphLabel">
-              <KulfiGlyph item={p.i} size={20} />
+              <KulfiGlyph item={p.i} size={30} />
               {name(p.i)}
             </span>
           ),

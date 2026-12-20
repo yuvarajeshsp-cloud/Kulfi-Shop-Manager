@@ -486,7 +486,7 @@ export function Kiosk({
                     onClick={() => add(p.product_id, 1)}
                   >
                     <strong className="glyphLabel">
-                      <KulfiGlyph item={p} size={22} />
+                      <KulfiGlyph item={p} size={32} />
                       <span className="glyphName">{name(p)}</span>
                     </strong>
                     <em>

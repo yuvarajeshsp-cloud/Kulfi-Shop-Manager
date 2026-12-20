@@ -119,3 +119,6 @@ Each product can have a flavour colour and a shape (stick or pot), drawn as a sm
 
 ## 20 December 2026 • Plate kulfi shape
 Adds a third kulfi shape, Plate: a round sliced disk on a plate. Migration 0013 rebuilds products.shape to allow it (existing shapes kept).
+
+## 20 December 2026 • Bigger kulfi glyphs
+Kulfi pictures are larger on every screen. Big kiosk tiles show the picture above the name; small tiles show it on the left with the name on up to two lines, and the count badge sits on the picture.
