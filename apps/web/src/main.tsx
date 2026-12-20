@@ -528,7 +528,13 @@ function App({
             </p>
           )}
           <ActionSlots.Provider value={{ start, end }}>
-            <div className={"title" + (page === root ? " rootTitle" : "")}>
+            <div
+              className={
+                "title" +
+                (page === root ? " rootTitle" : "") +
+                (page === "kiosk" ? " kioskTitle" : "")
+              }
+            >
               <h1 ref={heading} tabIndex={-1}>
                 {t(page)}
               </h1>

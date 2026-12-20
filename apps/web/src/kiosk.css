@@ -293,3 +293,278 @@
   letter-spacing: normal;
   max-width: 100%;
 }
+/* One-screen kiosk: flavours share the free height, the bill sits below. */
+.kiosk {
+  position: relative;
+  height: var(--kioskH, auto);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+.kiosk > * {
+  flex: none;
+}
+.kioskTop {
+  gap: 6px 10px;
+}
+.kioskDay select {
+  min-height: 38px;
+  padding-block: 4px;
+  font-size: 15px;
+}
+.kioskDay > span {
+  font-size: 12px;
+}
+.kioskStats {
+  align-items: center;
+  gap: 10px;
+}
+.kioskLockButton,
+.kiosk .kioskBillsButton {
+  min-height: 38px;
+  padding: 4px 10px;
+}
+.kiosk .kioskBillsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--teal);
+  font-weight: 800;
+}
+.kiosk .kioskBillsButton[aria-pressed="true"] {
+  background: var(--mint);
+}
+.kiosk .incentiveProgress {
+  padding: 6px 10px;
+  gap: 4px;
+  font-size: 13px;
+}
+.kiosk .incentiveProgress i {
+  height: 6px;
+}
+.kiosk .kioskGrid {
+  flex: 1 1 0;
+  min-height: 0;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+}
+.kiosk .kioskItem {
+  min-height: 0;
+  padding: 6px 10px;
+  gap: 2px;
+  align-content: center;
+  overflow: hidden;
+}
+.kiosk .kioskItem strong {
+  font-size: clamp(14px, 4.2vw, 18px);
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 26px;
+}
+.kiosk .kioskItem span {
+  font-size: clamp(13px, 3.8vw, 16px);
+}
+.kiosk .kioskItem small {
+  font-size: 12px;
+}
+.kiosk .kioskBadge {
+  top: 6px;
+  right: 6px;
+  min-width: 24px;
+  height: 24px;
+}
+.kiosk .kioskCart {
+  position: static;
+  gap: 6px;
+  padding: 10px;
+}
+.kioskCart ul {
+  max-height: 84px;
+  overflow-y: auto;
+}
+.kioskCart li {
+  gap: 6px;
+}
+.kioskQty button {
+  width: 32px;
+  height: 32px;
+}
+.kioskHint {
+  margin: 0;
+  font-size: 14px;
+}
+.kiosk .kioskTotal strong {
+  font-size: 24px;
+}
+.kiosk .kioskPay {
+  min-height: 48px;
+}
+.kiosk .kioskClear {
+  width: 48px;
+}
+.kiosk .kioskMessage {
+  font-size: 13px;
+}
+.kiosk .kioskBills {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+}
+.kiosk .kioskBills h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.kioskOnly {
+  padding-block: 8px;
+}
+@media (min-width: 900px) {
+  .kiosk .kioskGrid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+}
+/* Phones: day, sales so far and the lock share one row. */
+@media (max-width: 600px) {
+  .kioskTop {
+    flex-wrap: nowrap;
+  }
+  .kioskDay {
+    flex: 1 1 auto;
+  }
+  .kioskDay > span {
+    display: none;
+  }
+  .kioskLockButton span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .kioskTop:has(.kioskCode) {
+    flex-wrap: wrap;
+  }
+}
+.kioskCart ul.kioskChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 76px;
+}
+.kioskChips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 2px 2px 10px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 700;
+}
+.kioskChips button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: white;
+  color: var(--teal);
+}
+.kioskStats,
+.kioskStats span,
+.kiosk .kioskBillsButton {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .kioskDay {
+    min-width: 0;
+  }
+  .kioskDay select {
+    width: 100%;
+    text-overflow: ellipsis;
+  }
+  .kioskStats {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .kioskStats b {
+    font-size: 16px;
+  }
+  .kioskBillsBack {
+    display: none;
+  }
+}
+.kiosk .kioskItem {
+  align-content: safe center;
+}
+.kioskItem em {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-style: normal;
+}
+.kiosk .kioskActions {
+  grid-template-columns: auto 1fr 1fr auto;
+  align-items: center;
+}
+.kiosk .kioskTotal {
+  display: grid;
+  gap: 0;
+  min-width: 72px;
+  font-size: 12px;
+  line-height: 1.1;
+}
+.kiosk .kioskTotal strong {
+  font-size: 22px;
+}
+.kiosk .kioskPay {
+  font-size: 16px;
+  padding-inline: 6px;
+}
+@media (max-width: 600px) {
+  /* The bottom bar already says Kiosk; keep the heading for screen readers. */
+  .title.kioskTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .kiosk[data-cols="3"] .kioskItem,
+  .kiosk[data-cols="4"] .kioskItem {
+    padding: 4px 6px;
+  }
+  .kiosk[data-cols="3"] .kioskItem strong,
+  .kiosk[data-cols="4"] .kioskItem strong {
+    font-size: 14px;
+    padding-right: 20px;
+  }
+  .kiosk[data-cols="3"] .kioskItem small,
+  .kiosk[data-cols="4"] .kioskItem small {
+    font-size: 11px;
+  }
+  .kiosk[data-cols="3"] .kioskBadge,
+  .kiosk[data-cols="4"] .kioskBadge {
+    min-width: 20px;
+    height: 20px;
+    top: 3px;
+    right: 3px;
+    font-size: 12px;
+  }
+}
+.kiosk .kioskActions .kioskClear {
+  height: 48px;
+  display: grid;
+  place-items: center;
+}

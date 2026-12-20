@@ -1,7 +1,22 @@
 // Kiosk tap-to-bill for staff and the owner; bills queue offline on both.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Lock, LogOut, Minus, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Lock,
+  LogOut,
+  Minus,
+  ReceiptText,
+  Trash2,
+} from "lucide-react";
 import { inr } from "../../../packages/shared";
 import { api, type Account } from "./access";
 import { Loader } from "./Loader";
@@ -54,6 +69,34 @@ export function useKioskLock(userId: string) {
     };
   }, [userId]);
   return locked;
+}
+
+// Sizes the kiosk to the space between its top and the bottom bar, so every
+// flavour and the bill total are on screen without scrolling.
+function useFitScreen() {
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!el) return;
+    const fit = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const bar = document.querySelector<HTMLElement>("nav.mobile");
+      const below =
+        bar && getComputedStyle(bar).position === "fixed"
+          ? bar.offsetHeight
+          : 0;
+      const height = Math.max(420, window.innerHeight - top - below - 8);
+      el.style.setProperty("--kioskH", height + "px");
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(document.body);
+    window.addEventListener("resize", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [el]);
+  return setEl;
 }
 
 // The owner's open days are cached on this device and bills wait in the
@@ -209,6 +252,8 @@ export function Kiosk({
   const [cart, setCart] = useState<Record<string, number>>({});
   const [message, say] = useState("");
   const [busy, wait] = useState(false);
+  const [showBills, setShowBills] = useState(false);
+  const fitRef = useFitScreen();
 
   const days: Day[] = useMemo(
     () =>
@@ -284,7 +329,27 @@ export function Kiosk({
 
   if (staff ? !state.data : !ownerDays && !ownerError) return <Loader />;
   return (
-    <div className={"kiosk" + (locked ? " kioskLocked" : "")}>
+    <div
+      data-cols={
+        (day?.items.length ?? 0) <= 6
+          ? 2
+          : (day?.items.length ?? 0) <= 12
+            ? 3
+            : 4
+      }
+      ref={fitRef}
+      className={"kiosk" + (locked ? " kioskLocked" : "")}
+      style={
+        {
+          "--cols":
+            (day?.items.length ?? 0) <= 6
+              ? 2
+              : (day?.items.length ?? 0) <= 12
+                ? 3
+                : 4,
+        } as React.CSSProperties
+      }
+    >
       <div className="kioskTop">
         {days.length > 1 ? (
           <label className="kioskDay">
@@ -319,6 +384,27 @@ export function Kiosk({
             <span>
               <b>{money(totals.cash + totals.upi)}</b>
             </span>
+            {!!bills.length && (
+              <button
+                className="kioskBillsButton"
+                aria-pressed={showBills}
+                aria-label={
+                  showBills
+                    ? t("kiosk_backToBilling")
+                    : t("kiosk_recent") + " · " + totals.count
+                }
+                onClick={() => setShowBills((v) => !v)}
+              >
+                {showBills ? (
+                  <ArrowLeft size={16} />
+                ) : (
+                  <ReceiptText size={16} />
+                )}
+                <span className={showBills ? "kioskBillsBack" : ""}>
+                  {showBills ? t("kiosk_backToBilling") : totals.count}
+                </span>
+              </button>
+            )}
           </div>
         )}
         <KioskLock user={user} locked={locked} />
@@ -354,68 +440,88 @@ export function Kiosk({
         </div>
       ) : (
         <>
-          <div className="kioskGrid">
-            {day.items.map((p) => {
-              const remaining = left(p);
-              return (
-                <button
-                  key={p.product_id}
-                  className="kioskItem"
-                  disabled={remaining <= 0}
-                  onClick={() => add(p.product_id, 1)}
-                >
-                  <strong>{name(p)}</strong>
-                  <span>{money(p.selling_paise)}</span>
-                  <small>
-                    {t("kiosk_left", { n: Math.max(0, remaining) })}
-                  </small>
-                  {!!cart[p.product_id] && (
-                    <i className="kioskBadge">{cart[p.product_id]}</i>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          {showBills && bills.length ? (
+            <section className="panel kioskBills">
+              <h2>
+                {t("kiosk_recent")} · {totals.count} · {t("kiosk_cash")}{" "}
+                {money(totals.cash)} · {t("kiosk_upi")} {money(totals.upi)}
+              </h2>
+              <ul>
+                {[...bills].reverse().map((b) => (
+                  <li key={b.id} className={b.voided ? "voided" : ""}>
+                    <span>
+                      {new Date(b.billed_at).toLocaleTimeString(lng, {
+                        timeZone: "Asia/Kolkata",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}{" "}
+                      · {b.lines.reduce((n, l) => n + l.qty, 0)}{" "}
+                      {t("kiosk_pcs")} · {t("kiosk_" + b.method)}
+                    </span>
+                    <strong>{money(b.total)}</strong>
+                    {b.voided ? (
+                      <small>{t("kiosk_cancelled")}</small>
+                    ) : (
+                      <button onClick={() => void cancel(b)}>
+                        {t("kiosk_cancel")}
+                      </button>
+                    )}
+                    {b.pending && <small>{t("kiosk_waiting")}</small>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : (
+            <div className="kioskGrid">
+              {day.items.map((p) => {
+                const remaining = left(p);
+                return (
+                  <button
+                    key={p.product_id}
+                    className="kioskItem"
+                    disabled={remaining <= 0}
+                    onClick={() => add(p.product_id, 1)}
+                  >
+                    <strong>{name(p)}</strong>
+                    <em>
+                      <span>{money(p.selling_paise)}</span>
+                      <small>
+                        {t("kiosk_left", { n: Math.max(0, remaining) })}
+                      </small>
+                    </em>
+                    {!!cart[p.product_id] && (
+                      <i className="kioskBadge">{cart[p.product_id]}</i>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <section className="kioskCart" aria-label={t("kiosk_total")}>
             {!lines.length ? (
-              <p className="muted">{t("kiosk_cartEmpty")}</p>
+              <p className="muted kioskHint">{t("kiosk_cartEmpty")}</p>
             ) : (
-              <ul>
+              <ul className="kioskChips">
                 {lines.map((l) => (
                   <li key={l.product_id}>
-                    <span>{l.label}</span>
-                    <span className="kioskQty">
-                      <button
-                        aria-label={t("kiosk_less")}
-                        onClick={() => add(l.product_id, -1)}
-                      >
-                        <Minus size={16} />
-                      </button>
-                      <b>{l.qty}</b>
-                      <button
-                        aria-label={t("kiosk_more")}
-                        disabled={
-                          left(
-                            day.items.find(
-                              (p) => p.product_id === l.product_id,
-                            )!,
-                          ) <= 0
-                        }
-                        onClick={() => add(l.product_id, 1)}
-                      >
-                        <Plus size={16} />
-                      </button>
+                    <span>
+                      {l.label} <b>×{l.qty}</b>
                     </span>
-                    <span>{money(l.qty * l.price)}</span>
+                    <button
+                      aria-label={t("kiosk_less") + " · " + l.label}
+                      onClick={() => add(l.product_id, -1)}
+                    >
+                      <Minus size={14} />
+                    </button>
                   </li>
                 ))}
               </ul>
             )}
-            <div className="kioskTotal">
-              <span>{t("kiosk_total")}</span>
-              <strong>{money(total)}</strong>
-            </div>
             <div className="kioskActions">
+              <div className="kioskTotal">
+                <span>{t("kiosk_total")}</span>
+                <strong>{money(total)}</strong>
+              </div>
               <button
                 className="kioskPay"
                 disabled={!lines.length || busy}
@@ -445,38 +551,6 @@ export function Kiosk({
               </p>
             )}
           </section>
-          {!!bills.length && (
-            <details className="panel kioskBills">
-              <summary>
-                {t("kiosk_recent")} · {totals.count} · {t("kiosk_cash")}{" "}
-                {money(totals.cash)} · {t("kiosk_upi")} {money(totals.upi)}
-              </summary>
-              <ul>
-                {[...bills].reverse().map((b) => (
-                  <li key={b.id} className={b.voided ? "voided" : ""}>
-                    <span>
-                      {new Date(b.billed_at).toLocaleTimeString(lng, {
-                        timeZone: "Asia/Kolkata",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}{" "}
-                      · {b.lines.reduce((n, l) => n + l.qty, 0)}{" "}
-                      {t("kiosk_pcs")} · {t("kiosk_" + b.method)}
-                    </span>
-                    <strong>{money(b.total)}</strong>
-                    {b.voided ? (
-                      <small>{t("kiosk_cancelled")}</small>
-                    ) : (
-                      <button onClick={() => void cancel(b)}>
-                        {t("kiosk_cancel")}
-                      </button>
-                    )}
-                    {b.pending && <small>{t("kiosk_waiting")}</small>}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
         </>
       )}
     </div>
@@ -538,9 +612,14 @@ function KioskLock({ user, locked }: { user: Account; locked: boolean }) {
   }
   if (!open)
     return (
-      <button className="kioskLockButton" onClick={() => setOpen(true)}>
+      <button
+        className="kioskLockButton"
+        aria-label={t(locked ? "kiosk_exit" : "kiosk_lock")}
+        title={t(locked ? "kiosk_exit" : "kiosk_lock")}
+        onClick={() => setOpen(true)}
+      >
         {locked ? <LogOut size={18} /> : <Lock size={18} />}
-        {t(locked ? "kiosk_exit" : "kiosk_lock")}
+        <span>{t(locked ? "kiosk_exit" : "kiosk_lock")}</span>
       </button>
     );
   if (forgot)

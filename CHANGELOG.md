@@ -107,3 +107,6 @@ Added lightweight Kulfi-styled charts: stock bars per flavour with minimum-stock
 
 ## 20 December 2026 • Review follow-ups and kiosk limits
 Amounts drop ".00" for whole rupees. The Daily list and kiosk say Today, Yesterday or "Fri, 18 Dec". Dashboard money tiles show the change against the same number of days just before. Reports remember the last period on the device, and the pager says "Previous page" and hides when there is one page. A forgotten kiosk exit code can be cleared with the owner's password (rate limited). The owner kiosk keeps its open days on the device and queues bills offline. Closing or reopening a day of a finished month works that month's monthly incentive out again. No database migration.
+
+## 20 December 2026 • One-screen kiosk
+On phones the kiosk now fits between the header and the bottom bar without scrolling. Flavour tiles share the free height (2 columns up to 6 flavours, 3 up to 12, then 4). The day, sales so far, bills and lock share one row. The cart shows small chips, and the total sits beside Cash and UPI. Bills open in place of the tiles. No database change.
