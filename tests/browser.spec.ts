@@ -16,7 +16,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   const switchLanguage = async (locale: string) => {
     const url = page.url();
     await page.locator("header .languageLink").click();
-    await page.locator("main .picker select").selectOption(locale);
+    await page.locator("main .picker select").first().selectOption(locale);
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await page.goto(url);
     await expect(page.locator("main .picker")).toHaveCount(0);
@@ -185,7 +185,10 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(page).toHaveURL(/#owner\/settings\/coverage$/);
   await expect(page.locator(".restockPage form")).toBeVisible();
   await page.goto("/#owner/settings");
-  await expect(page.locator(".hub .recordLink")).toHaveCount(13);
+  // Settings is a grouped index: 16 links in 5 groups, plus the business card.
+  await expect(page.locator(".hub .recordLink")).toHaveCount(16);
+  await expect(page.locator(".hub .settingsGroup")).toHaveCount(5);
+  await expect(page.locator(".hub .businessCard")).toContainText("Fixture");
   await shot("settingsHub");
   await page.goto("/#owner/settings/profile");
   await expect(page.locator("main input").first()).toHaveValue("Fixture");
@@ -212,7 +215,10 @@ test("fresh disposable setup through staff offline sign-in", async ({
   );
   await page.goto("/#owner/settings");
   await page.getByRole("searchbox").fill("appear");
-  await expect(page.locator(".hub .prefs")).toBeVisible();
+  await expect(page.locator(".hub .recordLink")).toHaveCount(1);
+  await page.locator(".hub .recordLink").click();
+  await expect(page).toHaveURL(/#owner\/settings\/appearance$/);
+  await expect(page.locator(".prefs")).toBeVisible();
   await page.getByLabel("Dark mode").check();
   await page.locator(".prefs .action").click();
   await expect(page.locator(".night")).toBeVisible();

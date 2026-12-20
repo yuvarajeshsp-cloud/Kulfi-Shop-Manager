@@ -5,7 +5,15 @@ import { Catalog } from "./Catalog";
 import { Restock } from "./Restock";
 import { Finance } from "./Finance";
 import { About, Backup, Presets } from "./Advanced";
-import { Info, Archive, Trash2, Wrench } from "lucide-react";
+import {
+  Info,
+  Archive,
+  Trash2,
+  Wrench,
+  Languages,
+  Palette,
+  Pencil,
+} from "lucide-react";
 import { Preferences } from "./Preferences";
 import type { Locale } from "../../../packages/shared/index";
 import { api } from "./access";
@@ -58,93 +66,89 @@ export function SettingsHub({
     return <Finance type="expenses" record="categories" />;
   if (record === "profile" || record === "password")
     return <Business key={record} password={record === "password"} />;
-  if (record === "appearance" || record === "dashboard")
-    return <Preferences key={record} appearance={record === "appearance"} />;
+  if (record === "appearance")
+    return <Preferences key={record} combined appearance />;
+  if (record === "dashboard")
+    return <Preferences key={record} appearance={false} />;
   if (record === "backup") return <Backup scope={user.franchise} />;
   if (record === "about") return <About />;
   if (record === "developers") return <DeveloperAccess user={user} />;
   if (record === "reasons") return <Presets />;
   if (record === "language")
     return (
-      <section className="panel">
-        <h2>{t("language")}</h2>
-        {picker}
-        <p>INR · Asia/Kolkata</p>
-      </section>
+      <div className="settingsPage">
+        <LanguageSettings user={user} picker={picker} />
+        <p className="muted">INR · Asia/Kolkata</p>
+      </div>
     );
   if (record)
     return <Manage key={record} settings user={user} record={record} />;
-  const groups: [string, [string, string, typeof Tags, string?][]][] = [
+  // Each setting opens its own page; the hub is only a grouped, searchable index.
+  const groups: [string, [string, string, typeof Tags, string][]][] = [
     [
-      "inventory",
+      "set_business",
       [
-        ["lossPresets", "settings/reasons", Trash2],
-        ["categories", "settings/products/categories", Tags, "products"],
-        ["products", "settings/products", Package, "selling"],
+        ["profile", "settings/profile", Store, "set_profileHint"],
+        ["language", "settings/language", Languages, "set_languageHint"],
+        ["appearance", "settings/appearance", Palette, "set_appearanceHint"],
+      ],
+    ],
+    [
+      "set_products",
+      [
+        [
+          "categories",
+          "settings/products/categories",
+          Tags,
+          "set_categoriesHint",
+        ],
+        ["products", "settings/products", Package, "set_productsHint"],
+        ["lossPresets", "settings/reasons", Trash2, "set_reasonsHint"],
         [
           "rest_settings",
           "settings/coverage",
           SlidersHorizontal,
-          "rest_coverage",
+          "set_restockHint",
         ],
-        ["rest_safety", "settings/safety", Boxes],
+        ["rest_safety", "settings/safety", Boxes, "set_safetyHint"],
       ],
     ],
     [
-      "administration",
+      "set_people",
       [
-        ["staff", "settings/staff", Users, "salary"],
-        ["fin_categories", "settings/expense-categories", Receipt],
+        ["staff", "settings/staff", Users, "set_staffHint"],
+        [
+          "fin_categories",
+          "settings/expense-categories",
+          Receipt,
+          "set_expenseHint",
+        ],
       ],
     ],
     [
-      "systemGroup",
+      "set_security",
       [
-        ["changePass", "settings/password", KeyRound],
-        ["devices", "settings/devices", Smartphone],
-        ["sync", "sync", CloudCheck],
-        ["backup", "settings/backup", Archive],
-        ["dev_access", "settings/developers", Wrench],
-        ["about", "settings/about", Info],
+        ["changePass", "settings/password", KeyRound, "set_passwordHint"],
+        ["devices", "settings/devices", Smartphone, "set_devicesHint"],
+        ["dev_access", "settings/developers", Wrench, "set_devAccessHint"],
+      ],
+    ],
+    [
+      "set_data",
+      [
+        ["sync", "sync", CloudCheck, "set_syncHint"],
+        ["backup", "settings/backup", Archive, "set_backupHint"],
+        ["about", "settings/about", Info, "set_aboutHint"],
       ],
     ],
   ];
-  const matches = (...keys: (string | undefined)[]) =>
-    keys.some(
-      (k) =>
-        k &&
-        t(k).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-    );
-  const business = matches(
-    "general",
-    "profile",
-    "business",
-    "contact",
-    "address",
-    "logo",
-  );
-  const languages = matches(
-    "general",
-    "language",
-    "defaultLanguage",
-    user.defaultLocale,
-  );
-  const display = matches(
-    "general",
-    "appearance",
-    "dark",
-    "compact",
-    "larger",
-    "dashboard",
-    "rep_period",
-    "rep_chart",
-  );
+  const q = query.trim().toLocaleLowerCase();
+  const matches = (...keys: string[]) =>
+    !q || keys.some((k) => t(k).toLocaleLowerCase().includes(q));
   const visible = groups
     .map(([key, rows]) => ({
       key,
-      rows: rows.filter(([title, , , detail]) =>
-        matches(key, title, detail, title === "staff" ? "reset" : undefined),
-      ),
+      rows: rows.filter(([title, , , hint]) => matches(key, title, hint)),
     }))
     .filter((g) => g.rows.length);
   return (
@@ -161,40 +165,55 @@ export function SettingsHub({
           />
         </label>
       </PageActions>
-      <div
-        className="commonSettings"
-        hidden={!business && !languages && !display}
-      >
-        <div hidden={!business}>
-          <Business password={false} />
-        </div>
-        <div className="quickPrefs" hidden={!languages && !display}>
-          <div hidden={!languages}>
-            <LanguageSettings user={user} picker={picker} />
-          </div>
-          <div hidden={!display}>
-            <Preferences combined appearance />
-          </div>
-        </div>
+      {!q && <BusinessCard />}
+      {!visible.length && <p role="status">{t("noEntries")}</p>}
+      <div className="settingsGroups">
+        {visible.map(({ key, rows }) => (
+          <section className="panel settingsGroup" key={key}>
+            <h2>{t(key)}</h2>
+            {rows.map(([label, to, Icon, hint]) => (
+              <RecordLink key={label} to={to}>
+                <Icon size={19} />
+                <span>
+                  {t(label)}
+                  <small>{t(hint)}</small>
+                </span>
+              </RecordLink>
+            ))}
+          </section>
+        ))}
       </div>
-      {!business && !languages && !display && !visible.length && (
-        <p role="status">{t("noEntries")}</p>
-      )}
-      {visible.map(({ key, rows }) => (
-        <section className="panel" key={key}>
-          <h2>{t(key)}</h2>
-          {rows.map(([label, to, Icon, detail]) => (
-            <RecordLink key={label} to={to}>
-              <Icon size={19} />
-              <span>
-                {t(label)}
-                {detail && <small>{t(detail)}</small>}
-              </span>
-            </RecordLink>
-          ))}
-        </section>
-      ))}
     </div>
+  );
+}
+
+// Who this is: the business name and logo, with a way to edit them.
+function BusinessCard() {
+  const { t } = useTranslation();
+  const [p, set] = useState<{ name: string; logo: string; contact: string }>();
+  useEffect(() => {
+    api<{ name: string; logo: string; contact: string }>("profile")
+      .then(set)
+      .catch(() => {});
+  }, []);
+  return (
+    <section className="panel businessCard">
+      {p?.logo ? (
+        <img src={p.logo} alt="" />
+      ) : (
+        <span className="businessMark" aria-hidden="true">
+          <Store size={26} />
+        </span>
+      )}
+      <div>
+        <strong>{p?.name || t("profile")}</strong>
+        <small>{p?.contact || t("set_profileHint")}</small>
+      </div>
+      <a className="action" href="#owner/settings/profile">
+        <Pencil size={16} />
+        {t("edit")}
+      </a>
+    </section>
   );
 }
 

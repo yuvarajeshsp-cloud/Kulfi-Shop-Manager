@@ -361,3 +361,76 @@ header .tools .languageLink {
     grid-column: 1;
   }
 }
+/* Settings hub: a business card on top, then grouped one-line links. */
+.hub .businessCard {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+}
+.businessCard img,
+.businessCard .businessMark {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.businessCard .businessMark {
+  display: grid;
+  place-items: center;
+  background: var(--mint);
+  color: var(--teal);
+}
+.businessCard > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.businessCard strong {
+  font-size: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.businessCard small {
+  color: var(--grey);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.businessCard .action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.hub .settingsGroup {
+  margin: 0;
+}
+.hub .settingsGroup .recordLink span {
+  display: grid;
+  gap: 2px;
+}
+.hub .settingsGroup small {
+  color: var(--grey);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.settingsPage {
+  display: grid;
+  gap: 10px;
+  max-width: 720px;
+}
+.hub .settingsGroups {
+  grid-column: 1/-1;
+  columns: 2 320px;
+  column-gap: 12px;
+}
+.hub .settingsGroups .settingsGroup {
+  break-inside: avoid;
+  margin: 0 0 12px;
+  width: 100%;
+}
