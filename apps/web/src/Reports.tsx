@@ -1,6 +1,7 @@
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { useEffect, useRef, useState } from "react";
+import type { Account } from "./access";
 import { inr } from "../../../packages/shared";
 import { useTranslation } from "react-i18next";
 import { Button, Input, Select } from "../../../packages/ui";
@@ -199,18 +200,25 @@ export function Dashboard({ online }: { online: boolean }) {
   );
 }
 const presets = ["today", "yesterday", "week", "month", "year", "custom"];
-// The owner's last period choice is kept on this device for every report.
+// The last period choice is saved with the account (so it follows the person
+// across devices and sign-ins) and on this device as a fallback.
 const periodKey = "kulfi-report-period";
-function savedPeriod(today: string): {
+type Period = { preset: string; range?: [string, string] };
+function savedPeriod(
+  today: string,
+  user?: Account,
+): {
   preset: string;
   range: [string, string];
 } {
   try {
-    const v = JSON.parse(localStorage.getItem(periodKey) || "null");
+    const v: Period | null =
+      user?.prefs?.reportPeriod ??
+      JSON.parse(localStorage.getItem(periodKey) || "null");
     if (v && presets.includes(v.preset)) {
       if (v.preset !== "custom")
         return { preset: v.preset, range: reportRange(v.preset, today) };
-      const [a, b] = v.range ?? [];
+      const [a = "", b = ""] = v.range ?? [];
       if (
         /^\d{4}-\d{2}-\d{2}$/.test(a) &&
         /^\d{4}-\d{2}-\d{2}$/.test(b) &&
@@ -224,13 +232,13 @@ function savedPeriod(today: string): {
   }
   return { preset: "today", range: [today, today] };
 }
-export function Reports({ record }: { record: string }) {
+export function Reports({ record, user }: { record: string; user?: Account }) {
   const f = useFormat();
   const type = reportTypes.find((t) => t === record);
   const today = businessToday();
-  const [preset, setPreset] = useState(() => savedPeriod(today).preset),
+  const [preset, setPreset] = useState(() => savedPeriod(today, user).preset),
     [range, setRange] = useState<[string, string]>(
-      () => savedPeriod(today).range,
+      () => savedPeriod(today, user).range,
     );
   const [offset, setOffset] = useState(0),
     [data, setData] = useState<Report>(),
@@ -239,19 +247,27 @@ export function Reports({ record }: { record: string }) {
   const [busy, wait] = useState(false);
   const printRequested = useRef(false);
   useEffect(() => {
-    const saved = savedPeriod(today);
+    const saved = savedPeriod(today, user);
     setOffset(0);
     setPreset(saved.preset);
     setRange(saved.range);
     printRows(undefined);
   }, [record, today]);
   useEffect(() => {
+    // Custom ranges keep their dates; named periods are worked out each day.
+    const choice: Period = preset === "custom" ? { preset, range } : { preset };
     try {
-      localStorage.setItem(periodKey, JSON.stringify({ preset, range }));
+      localStorage.setItem(periodKey, JSON.stringify(choice));
     } catch {
       /* storage full or blocked */
     }
-  }, [preset, range]);
+    const current = user?.prefs?.reportPeriod;
+    if (!user || JSON.stringify(current) === JSON.stringify(choice)) return;
+    user.prefs = { ...user.prefs, reportPeriod: choice };
+    api("savePrefs", { reportPeriod: choice }).catch(() => {
+      /* offline: the device copy still holds it */
+    });
+  }, [preset, range, user]);
   useEffect(() => {
     if (!type) return;
     let active = true;

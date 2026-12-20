@@ -615,6 +615,7 @@ function App({
                 ) : !staff && page === "reports" ? (
                   <Reports
                     key={record}
+                    user={user}
                     record={record || (!compact ? reportTypes[0] : "")}
                   />
                 ) : !staff && (page === "salary" || page === "expenses") ? (

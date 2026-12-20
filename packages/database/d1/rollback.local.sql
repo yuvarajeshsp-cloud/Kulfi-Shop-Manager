@@ -1,3 +1,5 @@
+DROP TABLE IF EXISTS user_prefs;
+--> statement-breakpoint
 DROP TABLE IF EXISTS developer_invites;
 --> statement-breakpoint
 DROP TABLE IF EXISTS developers;

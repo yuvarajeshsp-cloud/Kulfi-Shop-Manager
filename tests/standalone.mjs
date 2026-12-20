@@ -58,7 +58,40 @@ try {
   });
   assert.equal(user.user?.role ?? user.role, "owner");
   assert.equal((await call("session")).user.role, "owner");
-  console.log("PASS standalone setup link, single owner, login and session");
+  // The report period is saved with the account, so a new device gets it too.
+  await call("savePrefs", { reportPeriod: { preset: "fortnight" } }, 400);
+  await call("savePrefs", { reportPeriod: { preset: "month" } });
+  assert.equal((await call("session")).user.prefs.reportPeriod.preset, "month");
+  const fresh = await mf.dispatchFetch("https://kulfi.test/api/login", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      origin: "https://kulfi.test",
+      "x-device": crypto.randomUUID(),
+      "x-kulfi": "1",
+    },
+    body: JSON.stringify({
+      role: "owner",
+      login: setup.mobile,
+      secret: setup.password,
+    }),
+  });
+  assert.equal((await fresh.json()).user.prefs.reportPeriod.preset, "month");
+  await call("savePrefs", {
+    reportPeriod: { preset: "custom", range: ["2026-12-01", "2026-12-10"] },
+  });
+  assert.deepEqual((await call("session")).user.prefs.reportPeriod.range, [
+    "2026-12-01",
+    "2026-12-10",
+  ]);
+  // Switching back to a named period drops the old custom dates.
+  await call("savePrefs", { reportPeriod: { preset: "week" } });
+  assert.deepEqual((await call("session")).user.prefs.reportPeriod, {
+    preset: "week",
+  });
+  console.log(
+    "PASS standalone setup link, single owner, login and session, account preferences",
+  );
 } finally {
   await mf.dispose();
 }

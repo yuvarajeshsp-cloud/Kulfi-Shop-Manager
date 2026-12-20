@@ -140,3 +140,8 @@ With KULFI_DEV_EMAIL and KULFI_DEV_PASSWORD set in Cloudflare, signing in as Own
 
 ## 21 December 2026 • Settings restructured
 Settings is now a searchable index: a business card (logo, name, Edit) on top, then five groups of one-line links with short descriptions — Business, Products and stock, People and money, Security and access, Data. The business profile, language and appearance forms moved to their own pages instead of filling the top of the page. Groups flow into two balanced columns on a computer and one on a phone.
+
+## 21 December 2026 • Report period, dropdowns, sample data
+- The report period is saved with the account (migration 0016, user_prefs), so it stays the same across sign-ins, devices and browsers; this device keeps a copy for offline use.
+- Every dropdown draws its arrow 12px inside the edge, in the text colour (dark mode too), with room so text never runs under it.
+- Local development: `npm run db:sample` loads about 3 months of sample trading using the live product list (kept in git-ignored .wrangler/live-catalogue.json); the dev server now applies new migrations and .dev.vars changes without a restart.

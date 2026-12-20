@@ -166,6 +166,12 @@ const schemas = {
   businessBackup: z.object({ current: z.string().min(1).max(128) }),
   kioskUnlock: z.object({ secret: z.string().min(1).max(128) }),
   kioskLock: z.object({ code: z.string().regex(/^\d{4}$/) }),
+  savePrefs: z.object({
+    reportPeriod: z.strictObject({
+      preset: z.enum(["today", "yesterday", "week", "month", "year", "custom"]),
+      range: z.tuple([z.iso.date(), z.iso.date()]).optional(),
+    }),
+  }),
   kioskExit: z.object({ code: z.string().regex(/^\d{4}$/) }),
   saveProfile: z.object({
     version,
@@ -408,6 +414,13 @@ export async function handle(request, env) {
       ...(u.role === "owner" ? { defaultLocale: u.default_locale } : {}),
       ...(u.developer ? { developer: true } : {}),
       ...(u.kiosk_ref ? { kiosk: true } : {}),
+      prefs: (() => {
+        try {
+          return JSON.parse(u.prefs || "{}");
+        } catch {
+          return {};
+        }
+      })(),
     });
     if (path === "login") {
       const bucket = await hash(f + "|" + b.login);
@@ -469,7 +482,7 @@ export async function handle(request, env) {
           .catch(() => {});
       }
       const u = await one(
-        "SELECT u.*,f.default_locale,p.offline_hours FROM users u JOIN franchises f ON f.id=u.franchise_id LEFT JOIN staff_profiles p ON p.franchise_id=u.franchise_id AND p.user_id=u.id WHERE u.franchise_id=? AND u.role=? AND (u.mobile=? OR (u.role='owner' AND u.email=? COLLATE NOCASE)) AND u.status='active' AND f.status='active'",
+        "SELECT u.*,f.default_locale,p.offline_hours,(SELECT data FROM user_prefs x WHERE x.franchise_id=u.franchise_id AND x.user_id=u.id) prefs FROM users u JOIN franchises f ON f.id=u.franchise_id LEFT JOIN staff_profiles p ON p.franchise_id=u.franchise_id AND p.user_id=u.id WHERE u.franchise_id=? AND u.role=? AND (u.mobile=? OR (u.role='owner' AND u.email=? COLLATE NOCASE)) AND u.status='active' AND f.status='active'",
         f,
         b.role,
         b.login,
@@ -569,6 +582,7 @@ export async function handle(request, env) {
     }
     const u = await one(
       `SELECT u.id,u.name,u.role,u.preferred_locale,f.default_locale,d.id device,d.device_key,d.offline_until,s.kiosk_ref,
+ (SELECT data FROM user_prefs x WHERE x.franchise_id=u.franchise_id AND x.user_id=u.id) prefs,
  EXISTS(SELECT 1 FROM developers x WHERE x.franchise_id=u.franchise_id AND x.user_id=u.id) developer
  FROM auth_sessions s JOIN users u ON u.id=s.user_id AND u.franchise_id=s.franchise_id
  JOIN devices d ON d.id=s.device_id AND d.franchise_id=s.franchise_id AND d.user_id=u.id
@@ -692,6 +706,16 @@ export async function handle(request, env) {
         "UPDATE auth_sessions SET kiosk_ref=NULL WHERE token_hash=? AND franchise_id=?",
         sessionHash,
         f,
+      ).run();
+      return answer({ ok: true });
+    }
+    if (path === "savePrefs") {
+      await q(
+        `INSERT INTO user_prefs(franchise_id,user_id,data) VALUES(?2,?3,json_object('reportPeriod',json(?1)))
+ ON CONFLICT(franchise_id,user_id) DO UPDATE SET data=json_set(data,'$.reportPeriod',json(?1)),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')`,
+        JSON.stringify(b.reportPeriod),
+        f,
+        u.id,
       ).run();
       return answer({ ok: true });
     }

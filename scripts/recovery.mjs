@@ -15,6 +15,7 @@ const later = [
   "incentive_awards",
   "developers",
   "developer_invites",
+  "user_prefs",
 ];
 const tables = [...Object.keys(model), ...later, "auth_installation"];
 const ident = (s) => {
@@ -98,6 +99,7 @@ export async function restoreBusinessCopy(db, file, pass, franchise) {
       ...snapshot.tables,
       developers: [],
       developer_invites: [],
+      user_prefs: [],
       auth_installation: [],
     },
   });

@@ -11,6 +11,9 @@ export type Account = {
   defaultLocale?: Locale;
   developer?: boolean;
   kiosk?: boolean;
+  prefs?: {
+    reportPeriod?: { preset: string; range?: [string, string] };
+  };
 };
 type Vault = {
   key: CryptoKey;

@@ -26,6 +26,7 @@
     "dev": "vite apps/web",
     "dev:setup": "node scripts/dev-setup.mjs",
     "db:seed": "node scripts/seed.mjs",
+    "db:sample": "node scripts/sample.mjs",
     "db:reset": "node scripts/db-reset.mjs",
     "db:query": "wrangler d1 execute kulfi --local --command",
     "dev:payroll": "node scripts/dev-payroll.mjs",
