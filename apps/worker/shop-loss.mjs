@@ -36,7 +36,7 @@ export async function shopLossRequest({
   const get = async (sql, ...args) => (await q(sql, ...args).all()).results;
   if (path === "shopLosses" || path === "shopLossDetail") {
     const rows = await get(
-      `SELECT w.id,w.version,w.voided,w.business_date,w.qty,w.reason,w.notes,w.unit_micro,w.lot_id,p.name,p.sku,p.regional_names
+      `SELECT w.id,w.version,w.voided,w.business_date,w.qty,w.reason,w.notes,w.unit_micro,w.lot_id,p.id product_id,p.name,p.sku,p.regional_names
    FROM wastage w JOIN products p ON p.franchise_id=w.franchise_id AND p.id=w.product_id
    WHERE w.franchise_id=? AND w.session_id IS NULL ${path === "shopLossDetail" ? "" : "AND w.voided=0"} ${path === "shopLossDetail" ? "AND w.id=?" : "ORDER BY w.created_at DESC,w.rowid DESC LIMIT 21 OFFSET ?"}`,
       f,

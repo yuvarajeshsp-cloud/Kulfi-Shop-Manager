@@ -556,7 +556,12 @@ function App({
                     page === "reports" && !compact
                       ? link(root)
                       : record
-                        ? link([page, ...segments.slice(0, -1)].join("/"))
+                        ? link(
+                            // The day view (daily/on/<date>) goes back to the list.
+                            page === "daily" && segments[0] === "on"
+                              ? page
+                              : [page, ...segments.slice(0, -1)].join("/"),
+                          )
                         : link(root)
                   }
                 >

@@ -1605,3 +1605,14 @@ select:not([multiple]) {
   background-repeat: no-repeat !important;
   text-overflow: ellipsis;
 }
+/* A value that refers to another record and opens it. */
+a.refLink {
+  color: var(--teal);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--teal) 35%, transparent);
+  text-underline-offset: 3px;
+}
+a.refLink:hover {
+  text-decoration-color: currentColor;
+}

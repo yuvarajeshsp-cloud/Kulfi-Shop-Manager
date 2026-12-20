@@ -2,13 +2,14 @@ import { Legend, StackBar } from "./Charts";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { inr } from "../../../packages/shared";
 import { useTranslation } from "react-i18next";
 import { Button, Input, Select } from "../../../packages/ui";
 import { balance } from "../../../packages/shared/finance";
 import { api } from "./access";
 import { AddRecord, Facts } from "./Records";
+import { to as linkTo } from "./links";
 type Kind = "accrual" | "advance" | "payment";
 type Type = "salary" | "expenses";
 type Staff = {
@@ -27,6 +28,8 @@ type Options = {
 };
 type Row = {
   id: string;
+  user_id?: string;
+  session_id?: string | null;
   version: number;
   voided: number;
   business_date: string;
@@ -506,14 +509,52 @@ export function Finance({ type, record }: { type: Type; record: string }) {
             items={[
               ...(type === "salary"
                 ? ([
-                    [t("staff"), detail.name || "—"],
+                    [
+                      t("staff"),
+                      detail.user_id ? (
+                        <a
+                          className="refLink"
+                          href={linkTo.staff(detail.user_id)}
+                        >
+                          {detail.name}
+                        </a>
+                      ) : (
+                        detail.name || "—"
+                      ),
+                    ],
                     [
                       label("rate"),
                       detail.rate_paise ? money(detail.rate_paise) : "—",
                     ],
-                  ] as [string, string][])
+                  ] as [string, ReactNode][])
                 : []),
-              [label("date"), detail.business_date],
+              [
+                label("date"),
+                detail.business_date ? (
+                  <a
+                    className="refLink"
+                    href={linkTo.day(detail.business_date)}
+                  >
+                    {detail.business_date}
+                  </a>
+                ) : (
+                  "—"
+                ),
+              ],
+              ...(detail.session_id
+                ? ([
+                    [
+                      t("fromSalesDay"),
+                      <a
+                        key="day"
+                        className="refLink"
+                        href={linkTo.session(detail.session_id)}
+                      >
+                        {t("dash_openDay")} →
+                      </a>,
+                    ],
+                  ] as [string, ReactNode][])
+                : []),
               [label("amount"), money(detail.amount_paise)],
               ...(type === "salary"
                 ? ([

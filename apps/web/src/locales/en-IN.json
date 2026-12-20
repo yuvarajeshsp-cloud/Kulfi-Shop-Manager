@@ -631,5 +631,9 @@
   "set_devAccessHint": "Who maintains this app, and removing access",
   "set_syncHint": "Changes waiting to send from this phone",
   "set_backupHint": "Download an encrypted copy of your business",
-  "set_aboutHint": "App version and help"
+  "set_aboutHint": "App version and help",
+  "dayOn": "Sales days · {{day}}",
+  "allDays": "All days",
+  "dash_openDay": "Open this day",
+  "fromSalesDay": "From sales day"
 }

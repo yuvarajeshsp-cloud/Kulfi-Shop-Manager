@@ -247,6 +247,14 @@ try {
   await call(owner, "kioskUnlock", { secret: setup.password });
   await call(staff, "kioskUnlock", { secret: "246810" }, 401);
   await call(owner, "kioskUnlock", { secret: "wrong-password" }, 401);
+  // Day view: sales days on one date only.
+  const onDay = await call(owner, "daily", { date: today });
+  assert.ok(onDay.rows.length > 0);
+  assert.ok(onDay.rows.every((r) => r.business_date === today));
+  assert.equal(
+    (await call(owner, "daily", { date: "2001-01-01" })).rows.length,
+    0,
+  );
   // The kiosk lock is held by the server: a locked sign-in may only bill.
   await call(owner, "kioskLock", { code: "1234" });
   assert.equal((await call(owner, "session")).user.kiosk, true);

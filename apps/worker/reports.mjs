@@ -19,38 +19,40 @@ export const reportSchemas = {
 const specs = {
   dailySales: `SELECT business_date day,sum(final_qty) qty,sum(revenue_paise) revenue,(sum(cogs_micro)+5000)/10000 cost,sum(revenue_paise)-(sum(cogs_micro)+5000)/10000 gross
  FROM v_daily_sales WHERE franchise_id=? AND business_date BETWEEN ? AND ? AND status='closed' GROUP BY business_date`,
-  productSales: `SELECT p.name,p.sku,p.regional_names,sum(s.final_qty) qty,sum(s.revenue_paise) revenue,(sum(s.cogs_micro)+5000)/10000 cost,sum(s.revenue_paise)-(sum(s.cogs_micro)+5000)/10000 gross
+  productSales: `SELECT p.id product_id,p.name,p.sku,p.regional_names,sum(s.final_qty) qty,sum(s.revenue_paise) revenue,(sum(s.cogs_micro)+5000)/10000 cost,sum(s.revenue_paise)-(sum(s.cogs_micro)+5000)/10000 gross
  FROM v_daily_sales s JOIN products p ON p.franchise_id=s.franchise_id AND p.id=s.product_id
  WHERE s.franchise_id=? AND s.business_date BETWEEN ? AND ? AND s.status='closed' GROUP BY p.id`,
-  staffSales: `SELECT u.name,sum(s.sessions) sessions,sum(s.sold_qty) qty,sum(s.revenue_paise) revenue,(sum(s.cogs_micro)+5000)/10000 cost,sum(s.revenue_paise)-(sum(s.cogs_micro)+5000)/10000 gross
+  staffSales: `SELECT u.id user_id,u.role,u.name,sum(s.sessions) sessions,sum(s.sold_qty) qty,sum(s.revenue_paise) revenue,(sum(s.cogs_micro)+5000)/10000 cost,sum(s.revenue_paise)-(sum(s.cogs_micro)+5000)/10000 gross
  FROM v_staff_performance s JOIN staff_profiles p ON p.franchise_id=s.franchise_id AND p.id=s.staff_id JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id
  WHERE s.franchise_id=? AND s.business_date BETWEEN ? AND ? GROUP BY p.id`,
   purchases: `SELECT purchase_date day,supplier,coalesce(invoice,'') invoice,total_paise amount,id FROM purchases WHERE franchise_id=? AND purchase_date BETWEEN ? AND ? AND status='confirmed'`,
-  inventory: `SELECT p.name,p.sku,p.regional_names,
+  inventory: `SELECT p.id product_id,p.name,p.sku,p.regional_names,
  coalesce(sum(CASE WHEN i.expiry_date IS NULL OR i.expiry_date>=? THEN l.shop_delta ELSE 0 END),0) shop,
  coalesce(sum(CASE WHEN i.expiry_date IS NULL OR i.expiry_date>=? THEN l.staff_delta ELSE 0 END),0) staff,
  coalesce(sum(CASE WHEN i.expiry_date<? THEN l.shop_delta+l.staff_delta ELSE 0 END),0) expired,
  (coalesce(sum((l.shop_delta+l.staff_delta)*l.unit_micro),0)+5000)/10000 value
  FROM products p LEFT JOIN stock_ledger l ON l.franchise_id=p.franchise_id AND l.product_id=p.id LEFT JOIN inventory_lots i ON i.franchise_id=l.franchise_id AND i.id=l.lot_id
  WHERE p.franchise_id=? GROUP BY p.id`,
-  movements: `SELECT l.business_date day,p.name,p.sku,p.regional_names,
- CASE WHEN l.reversal_of IS NOT NULL THEN 'reversal' ELSE l.kind END kind,l.shop_delta shop,l.staff_delta staff,l.id
+  movements: `SELECT l.business_date day,p.id product_id,p.name,p.sku,p.regional_names,
+ CASE WHEN l.reversal_of IS NOT NULL THEN 'reversal' ELSE l.kind END kind,l.shop_delta shop,l.staff_delta staff,l.id,l.session_id,
+ CASE WHEN l.kind='receipt' THEN (SELECT a.purchase_id FROM purchase_items a WHERE a.franchise_id=l.franchise_id AND a.id=l.source_id) END purchase_id,
+ CASE WHEN l.kind='loss' AND l.session_id IS NULL THEN l.source_id END loss_id
  FROM stock_ledger l JOIN products p ON p.franchise_id=l.franchise_id AND p.id=l.product_id
  WHERE l.franchise_id=? AND l.business_date BETWEEN ? AND ?`,
-  wastage: `SELECT w.business_date day,p.name,p.sku,p.regional_names,w.reason,w.qty,(w.qty*w.unit_micro+5000)/10000 cost,w.id
+  wastage: `SELECT w.business_date day,p.id product_id,p.name,p.sku,p.regional_names,w.reason,w.qty,(w.qty*w.unit_micro+5000)/10000 cost,w.id,w.session_id
  FROM wastage w JOIN products p ON p.franchise_id=w.franchise_id AND p.id=w.product_id
  WHERE w.franchise_id=? AND w.business_date BETWEEN ? AND ? AND w.voided=0`,
-  reconciliation: `SELECT s.business_date day,u.name,r.revenue_paise revenue,r.handover cash,r.verified_upi upi,r.spent_paise spent,r.cash_variance,r.upi_variance,r.total_variance variance,s.id
+  reconciliation: `SELECT s.business_date day,u.id user_id,u.role,u.name,r.revenue_paise revenue,r.handover cash,r.verified_upi upi,r.spent_paise spent,r.cash_variance,r.upi_variance,r.total_variance variance,s.id
  FROM v_cash_reconciliation r JOIN daily_sessions s ON s.franchise_id=r.franchise_id AND s.id=r.session_id
  JOIN staff_profiles p ON p.franchise_id=s.franchise_id AND p.id=s.staff_id JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id
  WHERE r.franchise_id=? AND s.business_date BETWEEN ? AND ? AND s.status='closed'`,
-  salary: `WITH r AS (SELECT ? f,? a,? b) SELECT s.business_date day,u.name,s.kind,s.amount_paise amount,s.id FROM r,salary_transactions s
+  salary: `WITH r AS (SELECT ? f,? a,? b) SELECT s.business_date day,u.id user_id,u.role,u.name,s.kind,s.amount_paise amount,s.id,NULL session_id FROM r,salary_transactions s
  JOIN staff_profiles p ON p.franchise_id=s.franchise_id AND p.id=s.staff_id JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id
  WHERE s.franchise_id=r.f AND s.business_date BETWEEN r.a AND r.b AND s.voided=0
- UNION ALL SELECT i.period_end,u.name,'incentive',i.amount_paise,i.id FROM r,incentive_awards i
+ UNION ALL SELECT i.period_end,u.id,u.role,u.name,'incentive',i.amount_paise,i.id,i.session_id FROM r,incentive_awards i
  JOIN staff_profiles p ON p.franchise_id=i.franchise_id AND p.id=i.staff_id JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id
  WHERE i.franchise_id=r.f AND i.period_end BETWEEN r.a AND r.b AND i.voided=0`,
-  expenses: `SELECT business_date day,category,method,amount_paise amount,id FROM expenses WHERE franchise_id=? AND business_date BETWEEN ? AND ? AND voided=0`,
+  expenses: `SELECT business_date day,category,method,amount_paise amount,id,session_id FROM expenses WHERE franchise_id=? AND business_date BETWEEN ? AND ? AND voided=0`,
   profit: `SELECT business_date day,revenue_paise revenue,cogs_paise cost,gross_paise gross,non_sale_paise loss,salary_paise salary,expenses_paise expense,net_paise net
  FROM v_profit_loss WHERE franchise_id=? AND business_date BETWEEN ? AND ?`,
   dailySummary: `SELECT p.business_date day,coalesce(s.sessions,0) sessions,p.revenue_paise revenue,p.cogs_paise cost,p.gross_paise gross,p.non_sale_paise loss,p.salary_paise salary,p.expenses_paise expense,p.net_paise net
@@ -113,7 +115,7 @@ export async function reportRequest({ path, b, f, q, db, answer, fail }) {
         f,
       ),
       q(
-        `SELECT u.name,sum(s.revenue_paise) value FROM v_staff_performance s
+        `SELECT u.id,u.role,u.name,sum(s.revenue_paise) value FROM v_staff_performance s
         JOIN staff_profiles p ON p.franchise_id=s.franchise_id AND p.id=s.staff_id
         JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id
         WHERE s.franchise_id=? AND s.business_date BETWEEN ? AND ? GROUP BY p.id ORDER BY value DESC,p.id LIMIT 7`,

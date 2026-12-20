@@ -1,4 +1,5 @@
 import { KulfiGlyph } from "./KulfiGlyph";
+import { to as linkTo } from "./links";
 import { BarList, Ring } from "./Charts";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
@@ -117,7 +118,15 @@ function Lines({
       {items.map((p) => (
         <div className="issuedRow" key={p.product_id}>
           <div>
-            <strong>{name(p)}</strong>
+            <strong>
+              {owner ? (
+                <a className="refLink" href={linkTo.product(p.product_id)}>
+                  {name(p)}
+                </a>
+              ) : (
+                name(p)
+              )}
+            </strong>
             <small>{p.sku}</small>
           </div>
           <div>
@@ -165,7 +174,13 @@ function splitItem(i: Session["items"][number]) {
   const billed = i.billed_qty ?? 0;
   return { sold: billed, returned: 0, lost: 0, left: i.qty - billed };
 }
-export function SalesBars({ items }: { items: Session["items"] }) {
+export function SalesBars({
+  items,
+  link = false,
+}: {
+  items: Session["items"];
+  link?: boolean;
+}) {
   const { t, name, qty } = useLabels();
   const parts = items.map((i) => ({ i, ...splitItem(i) }));
   const sold = parts.reduce((n, p) => n + p.sold, 0),
@@ -194,6 +209,7 @@ export function SalesBars({ items }: { items: Session["items"] }) {
         legend={tones}
         rows={parts.map((p) => ({
           key: p.i.product_id,
+          href: link ? linkTo.product(p.i.product_id) : undefined,
           label: (
             <span className="glyphLabel">
               <KulfiGlyph item={p.i} size={30} />
@@ -453,6 +469,7 @@ export function Daily({ record }: { record: string }) {
   const {
     i18n: { language: locale },
   } = useTranslation();
+  const onDate = /^on\/(\d{4}-\d{2}-\d{2})$/.exec(record)?.[1];
   const [data, set] = useState<Session | List>(),
     [revision, refresh] = useState(0),
     [error, fail] = useState("");
@@ -461,9 +478,10 @@ export function Daily({ record }: { record: string }) {
     set(undefined);
     fail("");
     if (record === "new") return;
-    (record
+    // "on/<date>": every sales day on that date (linked from reports, charts).
+    (record && !onDate
       ? api<Session>("daily", { id: record })
-      : pages<List>("daily", {}, () => live)
+      : pages<List>("daily", onDate ? { date: onDate } : {}, () => live)
     )
       .then((r) => {
         if (live) set(r);
@@ -477,6 +495,12 @@ export function Daily({ record }: { record: string }) {
   }, [record, revision]);
   return (
     <div className="catalog dailyPage">
+      {onDate && (
+        <p className="dayFilter">
+          <strong>{t("dayOn", { day: day(onDate) })}</strong>{" "}
+          <a href="#owner/daily">{t("allDays")}</a>
+        </p>
+      )}
       {!record && (
         <PageActions>
           <div className="bar">
@@ -574,7 +598,7 @@ export function Daily({ record }: { record: string }) {
             session={data}
             refresh={() => refresh((n) => n + 1)}
           />
-          <SalesBars items={data.items} />
+          <SalesBars link items={data.items} />
           <details className="tableToggle">
             <summary>{t("products")}</summary>
             <Lines owner items={data.items} />

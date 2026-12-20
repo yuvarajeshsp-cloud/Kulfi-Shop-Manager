@@ -46,6 +46,8 @@ type Snapshot = { today: string; products: Product[]; total_paise: number };
 type Movement = {
   id: string;
   purchase_id: string | null;
+  session_id?: string | null;
+  loss_id?: string | null;
   business_date: string;
   kind: string;
   shop_delta: number;
@@ -210,7 +212,15 @@ function Records({ product }: { product?: string }) {
         "business_date" in r
           ? {
               id: r.id,
-              to: r.purchase_id ? "purchases/" + r.purchase_id : undefined,
+              // Each movement opens what caused it.
+              to:
+                r.kind === "receipt" && r.purchase_id
+                  ? "purchases/" + r.purchase_id
+                  : r.session_id
+                    ? "daily/" + r.session_id
+                    : r.loss_id
+                      ? "inventory/losses/" + r.loss_id
+                      : undefined,
               cells: [
                 r.business_date,
                 t(r.kind) + (r.reversal_of ? " · " + t("reversed") : ""),

@@ -11,6 +11,7 @@ export const dailySchemas = {
   daily: z.object({
     id: id.optional(),
     staff_user: id.optional(),
+    date: date.optional(),
     limit: z.int().min(1).max(200).default(20),
     offset: z.int().nonnegative().default(0),
   }),
@@ -201,10 +202,12 @@ export async function dailyRequest({
     }
     const { results } = await q(
       ownerSelect +
-        " AND (? IS NULL OR u.id=?) ORDER BY d.business_date DESC,d.created_at DESC,d.id LIMIT ? OFFSET ?",
+        " AND (? IS NULL OR u.id=?) AND (? IS NULL OR d.business_date=?) ORDER BY d.business_date DESC,d.created_at DESC,d.id LIMIT ? OFFSET ?",
       f,
       b.staff_user ?? null,
       b.staff_user ?? null,
+      b.date ?? null,
+      b.date ?? null,
       b.limit + 1,
       b.offset,
     ).all();

@@ -8,6 +8,7 @@ import { Button, Input, Select } from "../../../packages/ui";
 import { reasons, type Reason } from "../../../packages/shared/settlement";
 import { api } from "./access";
 import { AddRecord, Facts } from "./Records";
+import { to as linkTo } from "./links";
 type Lot = {
   product_id: string;
   lot_id: string | null;
@@ -19,6 +20,7 @@ type Lot = {
   ledger_version: number;
 };
 type Loss = {
+  product_id: string;
   version: number;
   voided: number;
   id: string;
@@ -262,7 +264,11 @@ export function ShopLoss({ record }: { record: string }) {
         </>
       ) : !Array.isArray(data) && "id" in data ? (
         <article className="panel">
-          <h2>{name(data)}</h2>
+          <h2>
+            <a className="refLink" href={linkTo.product(data.product_id)}>
+              {name(data)}
+            </a>
+          </h2>
           <Facts
             items={[
               [t("sku"), data.sku],

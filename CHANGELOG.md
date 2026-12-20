@@ -148,3 +148,10 @@ Settings is now a searchable index: a business card (logo, name, Edit) on top, t
 
 ## 21 December 2026 • Record tables fit their content
 Record lists (products, daily operations and the others) now size columns from their content: names stay whole on one line, short values such as categories don't wrap, and column headings wrap inside their own column instead of overlapping. Phones keep the card layout.
+
+## 21 December 2026 • Linked records
+Anything that mentions another record now opens it:
+- Reports: days open that day's sales (new day view, `#owner/daily/on/<date>`), products open their stock page, staff open their staff page, and purchase, expense, salary, shop-loss and cash-check rows open their own record; incentives open the day they were earned.
+- Dashboard: "Open this day" under the sales trend (open days too), and linked products and staff in the charts.
+- Expense and salary records link their date, staff member and (for expenses taken from takings) the sales day.
+- Day pages link each product; stock history opens what caused each movement (purchase, sales day or shop loss); shop-loss records link the product.

@@ -15,6 +15,7 @@ import {
   type ReportType,
 } from "../../../packages/shared/reports";
 import { api } from "./access";
+import { reportLink } from "./links";
 import { RecordLink } from "./Records";
 import "./reports.css";
 
@@ -359,9 +360,20 @@ export function Reports({ record, user }: { record: string; user?: Account }) {
         <tbody>
           {rows.map((r, i) => (
             <tr key={i}>
-              {cols.map((c) => (
-                <td key={c.key}>{f.value(r, c)}</td>
-              ))}
+              {cols.map((c) => {
+                const href = type ? reportLink(type, r, c.key) : undefined;
+                return (
+                  <td key={c.key}>
+                    {href ? (
+                      <a className="refLink" href={href}>
+                        {f.value(r, c)}
+                      </a>
+                    ) : (
+                      f.value(r, c)
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>

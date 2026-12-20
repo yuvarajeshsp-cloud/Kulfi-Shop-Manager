@@ -2,10 +2,11 @@ import { RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { ChartGroup, usePreferences } from "./Preferences";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { inr } from "../../../packages/shared";
 import { useTranslation } from "react-i18next";
 import { api } from "./access";
+import { to as linkTo } from "./links";
 import { businessToday } from "../../../packages/shared/finance";
 import { reportRange } from "../../../packages/shared/reports";
 import { dateBefore } from "../../../packages/shared/restock";
@@ -28,7 +29,7 @@ type Money = {
   expense: number;
   net: number;
 };
-type Point = { label: string; value: number };
+type Point = { label: string; value: number; href?: string };
 type Analytics = {
   today: string;
   daily: (Money & { day: string })[];
@@ -36,7 +37,7 @@ type Analytics = {
   products: Product[];
   fast: Product[];
   slow: Product[];
-  staff: { name: string; value: number }[];
+  staff: { id: string; role: string; name: string; value: number }[];
   collection: { cash: number; upi: number };
   waste: Point[];
   wasteDaily: { day: string; qty: number }[];
@@ -147,7 +148,13 @@ function Donut({
             {positive.map((p, i) => (
               <li key={i}>
                 <i style={{ background: colors[i % colors.length] }} />
-                <span>{p.label}</span>
+                {p.href ? (
+                  <a className="refLink" href={p.href}>
+                    {p.label}
+                  </a>
+                ) : (
+                  <span>{p.label}</span>
+                )}
                 <strong>{format(p.value)}</strong>
               </li>
             ))}
@@ -166,7 +173,9 @@ function Trend({
   empty,
   warning = false,
   open = [],
+  dayLink,
 }: {
+  dayLink?: (day: string) => string;
   days: string[];
   values: number[];
   open?: string[];
@@ -316,6 +325,11 @@ function Trend({
                   : format(values[selected])}
               </strong>
             </span>
+            {dayLink && (isOpen[selected] || values[selected] > 0) && (
+              <a className="refLink" href={dayLink(days[selected])}>
+                {t("dash_openDay")} →
+              </a>
+            )}
             {values.length > 1 && (
               <input
                 aria-label={t("dash_selectDay")}
@@ -336,7 +350,15 @@ function Trend({
             <tbody>
               {days.map((d, i) => (
                 <tr key={d}>
-                  <th scope="row">{date(d)}</th>
+                  <th scope="row">
+                    {dayLink && (isOpen[i] || values[i] > 0) ? (
+                      <a className="refLink" href={dayLink(d)}>
+                        {date(d)}
+                      </a>
+                    ) : (
+                      date(d)
+                    )}
+                  </th>
                   <td>{format(values[i])}</td>
                 </tr>
               ))}
@@ -345,6 +367,22 @@ function Trend({
         </div>
       </details>
     </section>
+  );
+}
+// A column links to its record when it has one.
+function ColumnBody({
+  href,
+  children,
+}: {
+  href?: string;
+  children: ReactNode;
+}) {
+  return href ? (
+    <a className="colLink" href={href}>
+      {children}
+    </a>
+  ) : (
+    <>{children}</>
   );
 }
 // Vertical column chart. When any value is negative (profit breakdown) bars
@@ -382,19 +420,23 @@ function Columns({
         >
           {rows.map((r, i) => (
             <li key={i} title={r.label + " · " + format(r.value)}>
-              <strong className={r.value < 0 ? "negative" : ""}>
-                {format(r.value)}
-              </strong>
-              <div className="colTrack">
-                <i
-                  className={r.value < 0 ? "negativeBar" : ""}
-                  style={{
-                    height: (Math.abs(r.value) / max) * span + "%",
-                    background: signed ? undefined : colors[i % colors.length],
-                  }}
-                />
-              </div>
-              <span className="colName">{r.label}</span>
+              <ColumnBody href={r.href}>
+                <strong className={r.value < 0 ? "negative" : ""}>
+                  {format(r.value)}
+                </strong>
+                <div className="colTrack">
+                  <i
+                    className={r.value < 0 ? "negativeBar" : ""}
+                    style={{
+                      height: (Math.abs(r.value) / max) * span + "%",
+                      background: signed
+                        ? undefined
+                        : colors[i % colors.length],
+                    }}
+                  />
+                </div>
+                <span className="colName">{r.label}</span>
+              </ColumnBody>
             </li>
           ))}
         </ul>
@@ -463,7 +505,11 @@ export function Dashboard({ online }: { online: boolean }) {
   }, [from, to, valid]);
   const productName = (p: Product) => p.regional_names[lang] || p.name;
   const productPoints = (p: Product[]) =>
-    p.map((x) => ({ label: productName(x), value: x.revenue }));
+    p.map((x) => ({
+      label: productName(x),
+      value: x.revenue,
+      href: linkTo.product(x.id),
+    }));
   const withOther = (points: Point[], total: number) =>
     total > points.reduce((n, p) => n + p.value, 0)
       ? [
@@ -615,6 +661,7 @@ export function Dashboard({ online }: { online: boolean }) {
           <ChartGroup>
             <Trend
               title={t("rep_salesTrend")}
+              dayLink={linkTo.day}
               days={days}
               open={data.openDays}
               values={days.map(
@@ -670,7 +717,11 @@ export function Dashboard({ online }: { online: boolean }) {
                 title={t("rep_fastProducts")}
                 rows={data.fast
                   .filter((p) => p.qty > 0)
-                  .map((p) => ({ label: productName(p), value: p.qty }))}
+                  .map((p) => ({
+                    label: productName(p),
+                    value: p.qty,
+                    href: linkTo.product(p.id),
+                  }))}
                 format={qty}
                 empty={empty}
                 link="#owner/reports/productSales"
@@ -683,6 +734,7 @@ export function Dashboard({ online }: { online: boolean }) {
                     ? data.slow.map((p) => ({
                         label: productName(p),
                         value: p.qty,
+                        href: linkTo.product(p.id),
                       }))
                     : []
                 }
@@ -696,6 +748,7 @@ export function Dashboard({ online }: { online: boolean }) {
                 rows={data.staff.map((s) => ({
                   label: s.name,
                   value: s.value,
+                  href: s.role === "staff" ? linkTo.staff(s.id) : undefined,
                 }))}
                 format={money}
                 empty={empty}

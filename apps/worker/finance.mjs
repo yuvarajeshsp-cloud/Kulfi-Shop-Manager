@@ -126,14 +126,15 @@ export async function financeRequest({
       f,
       b.id,
     );
-    if (b.type === "salary")
-      row.name = (
-        await one(
-          "SELECT u.name FROM staff_profiles p JOIN users u ON p.user_id=u.id AND p.franchise_id=u.franchise_id WHERE p.franchise_id=? AND p.id=?",
-          f,
-          row.staff_id,
-        )
-      )?.name;
+    if (b.type === "salary") {
+      const who = await one(
+        "SELECT u.id,u.name FROM staff_profiles p JOIN users u ON p.user_id=u.id AND p.franchise_id=u.franchise_id WHERE p.franchise_id=? AND p.id=?",
+        f,
+        row.staff_id,
+      );
+      row.name = who?.name;
+      row.user_id = who?.id;
+    }
     return answer({ row, history });
   }
   const preview = async (staffId, date) => {

@@ -129,7 +129,7 @@ export async function stockRequest({ path, b, f, u, q, db, answer, fail }) {
             b.offset,
           ).all()
         : await q(
-            `SELECT l.id,l.kind,l.business_date,l.qty,l.shop_delta,l.staff_delta,l.unit_micro,l.reversal_of,h.id purchase_id,i.batch_no,i.expiry_date,h.invoice,h.supplier
+            `SELECT l.id,l.kind,l.business_date,l.qty,l.shop_delta,l.staff_delta,l.unit_micro,l.reversal_of,h.id purchase_id,l.session_id,CASE WHEN l.kind='loss' AND l.session_id IS NULL THEN l.source_id END loss_id,i.batch_no,i.expiry_date,h.invoice,h.supplier
  FROM stock_ledger l LEFT JOIN inventory_lots i ON l.franchise_id=i.franchise_id AND i.id=l.lot_id
  LEFT JOIN purchase_items a ON a.franchise_id=l.franchise_id AND a.id=i.purchase_item_id LEFT JOIN purchases h ON h.franchise_id=a.franchise_id AND h.id=a.purchase_id
  WHERE l.franchise_id=? AND l.product_id=? ORDER BY l.business_date DESC,l.created_at DESC,l.id LIMIT ? OFFSET ?`,
