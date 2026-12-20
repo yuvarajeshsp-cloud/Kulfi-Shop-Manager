@@ -106,16 +106,18 @@ const stickSpots: [number, number, number][] = [
 ];
 // Matka body below the rim.
 const POT =
-  "M27 33C21 39 18 48 19 60c1 12 9 22 16 28q1 3 5 3.5h20q4-.5 5-3.5c7-6 15-16 16-28 1-12-2-21-8-27z";
+  "M27 34C21 40 18 49 19 61c1 12 9 22 16 28Q50 96 65 89c7-6 15-16 16-28 1-12-2-21-8-27z";
 const potSpots: [number, number, number][] = [
   [38, 26, -15],
-  [45, 24.8, 20],
-  [53, 25, -30],
-  [60, 26.5, 10],
-  [42, 28.6, 5],
-  [50, 28.4, -20],
-  [57, 28.8, 25],
-  [64, 27.6, 30],
+  [45, 23.6, 20],
+  [53, 23.8, -30],
+  [61, 26, 10],
+  [41, 30.6, 5],
+  [50, 31, -20],
+  [58, 30.4, 25],
+  [65, 28.4, 30],
+  [47, 27.2, 0],
+  [56, 27.4, 15],
 ];
 const plateSpots: [number, number, number][] = [
   [30, 48, -10],
@@ -147,28 +149,28 @@ export function KulfiGlyph({
   };
   if (item.shape === "pot")
     return (
-      <svg {...props} viewBox="12 14 76 80">
+      <svg {...props} viewBox="12 12 76 86">
         {/* Matka: wide rim, pinched neck, round belly with a raised flower,
             tapering to a narrow base; light from the top left. */}
         <path d={POT} fill="#c97a4b" />
         <path
-          d="M64 35c7 7 10 15 10 25 0 11-7 21-14 28q-1 3-4 3.5h4q4-.5 5-3.5c7-6 15-16 16-28 1-12-2-21-8-27z"
+          d="M64 36c7 7 10 15 10 25 0 11-7 21-14 28Q62.6 90.8 65 89c7-6 15-16 16-28 1-12-2-21-8-27z"
           fill="#a95e35"
         />
         <path
-          d="M23 50c-2 7-1 14 2 20"
+          d="M23 51c-2 7-1 14 2 20"
           fill="none"
           stroke="#e3a37b"
           strokeWidth="2.6"
           strokeLinecap="round"
         />
         <path
-          d="M21.6 44Q50 50 78.4 44M25.5 78Q50 84 74.5 78"
+          d="M21.4 46Q50 56 78.6 46M27.6 80Q50 90 72.4 80"
           fill="none"
           stroke="#a95e35"
           strokeWidth="1.1"
         />
-        <g transform="translate(50 61)">
+        <g transform="translate(50 63.5)">
           {[0, 60, 120, 180, 240, 300].map((r) => (
             <ellipse
               key={r}
@@ -183,32 +185,26 @@ export function KulfiGlyph({
           <circle r="2.5" fill="#dd9a6d" stroke="#9e5430" strokeWidth="0.8" />
         </g>
         <path
-          d="M31 61c3-4 8-4 10 0-3 3-7 3-10 0zM59 61c2-4 7-4 10 0-3 3-7 3-10 0z"
+          d="M31 62.5c3-4 8-4 10 0-3 3-7 3-10 0zM59 62.5c2-4 7-4 10 0-3 3-7 3-10 0z"
           fill="#d58b5d"
           stroke="#9e5430"
           strokeWidth="0.8"
         />
-        <path d="M26 32Q50 39 74 32v2.5Q50 41.5 26 34.5z" fill="#9c522c" />
-        <path d="M23 26v3.5a27 8 0 0 0 54 0V26z" fill="#b86a3f" />
-        <ellipse cx="50" cy="26" rx="27" ry="8" fill="#d68a5c" />
-        <ellipse cx="50" cy="26.3" rx="22.5" ry="5.9" fill="#8f4a28" />
-        <ellipse cx="50" cy="26.9" rx="20.8" ry="4.8" fill={fill} />
+        <path d="M26 34Q50 45 74 34v2.6Q50 47.6 26 36.6z" fill="#9c522c" />
+        <path d="M23 27v4a27 11.5 0 0 0 54 0v-4z" fill="#b86a3f" />
+        <ellipse cx="50" cy="27" rx="27" ry="11.5" fill="#d68a5c" />
+        <ellipse cx="50" cy="27.3" rx="22.5" ry="9.2" fill="#8f4a28" />
+        <ellipse cx="50" cy="28" rx="20.8" ry="7.9" fill={fill} />
         <ellipse
           cx="50"
-          cy="26.9"
+          cy="28"
           rx="20.8"
-          ry="4.8"
+          ry="7.9"
           fill="none"
           stroke="rgb(0 0 0 / 0.15)"
           strokeWidth="0.8"
         />
-        <ellipse
-          cx="45"
-          cy="26.2"
-          rx="10"
-          ry="1.8"
-          fill="rgb(255 255 255 / 0.3)"
-        />
+        <ellipse cx="45" cy="26" rx="10" ry="3" fill="rgb(255 255 255 / 0.3)" />
         <Toppings kinds={kinds} spots={potSpots} scale={0.75} />
       </svg>
     );

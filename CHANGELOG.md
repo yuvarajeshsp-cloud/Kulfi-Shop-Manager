@@ -164,3 +164,6 @@ The stick kulfi now matches the reference: narrow at the top and a little wider 
 
 ## 21 December 2026 • Pot kulfi as a matka
 The pot kulfi now follows the owner's matka reference: a wide rolled rim nearly as wide as the belly, a pinched neck, a round belly with a raised flower and leaf pattern between two bands, and a smooth taper to a narrow base, with the kulfi and its toppings inside the rim.
+
+## 21 December 2026 • Pot kulfi viewing angle
+The matka is drawn from the same higher angle as the reference: the rim opening is a rounder oval so the whole kulfi surface and its toppings show, with the bands and base curving to match.
