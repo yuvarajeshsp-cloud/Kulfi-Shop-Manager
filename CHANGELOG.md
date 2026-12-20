@@ -116,3 +116,6 @@ The staff kiosk also fits a phone screen when offline and with the incentive bar
 
 ## 20 December 2026 • Kulfi glyphs
 Each product can have a flavour colour and a shape (stick or pot), drawn as a small kulfi beside its name in the kiosk, catalogue, stock, daily and restock screens. With no colour chosen, it is suggested from the flavour name; nut flavours show pista, badam or date bits. The product form has a Kulfi look section with swatches and a custom colour. Migration 0012 adds the two product columns.
+
+## 20 December 2026 • Plate kulfi shape
+Adds a third kulfi shape, Plate: a round sliced disk on a plate. Migration 0013 rebuilds products.shape to allow it (existing shapes kept).

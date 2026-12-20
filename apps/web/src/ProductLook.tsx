@@ -41,7 +41,7 @@ export function ProductLook({
       <input type="hidden" name="colour" value={colour} />
       <input type="hidden" name="shape" value={shape} />
       <div className="lookShapes" role="radiogroup" aria-label={t("lookShape")}>
-        {(["stick", "pot"] as const).map((s) => (
+        {(["stick", "pot", "plate"] as const).map((s) => (
           <button
             key={s}
             type="button"
@@ -50,7 +50,13 @@ export function ProductLook({
             onClick={() => setShape(s)}
           >
             <KulfiGlyph item={{ name, colour: shown, shape: s }} size={34} />
-            {t(s === "stick" ? "lookStick" : "lookPot")}
+            {t(
+              s === "stick"
+                ? "lookStick"
+                : s === "pot"
+                  ? "lookPot"
+                  : "lookPlate",
+            )}
           </button>
         ))}
       </div>

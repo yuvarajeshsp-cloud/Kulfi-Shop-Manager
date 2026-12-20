@@ -41,7 +41,7 @@ export const catalogSchemas = {
       .regex(/^#[0-9a-f]{6}$/)
       .nullable()
       .default(null),
-    shape: z.enum(["stick", "pot"]).default("stick"),
+    shape: z.enum(["stick", "pot", "plate"]).default("stick"),
   }),
 };
 export async function catalogRequest({

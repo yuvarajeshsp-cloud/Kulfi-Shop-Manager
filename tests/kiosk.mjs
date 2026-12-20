@@ -105,6 +105,13 @@ try {
   };
   await call(owner, "product", { ...pot, sku: "B02", colour: "red" }, 400);
   await call(owner, "product", { ...pot, sku: "B03", shape: "cone" }, 400);
+  const plateId = (
+    await call(owner, "product", { ...pot, sku: "B04", shape: "plate" })
+  ).id;
+  assert.equal(
+    (await call(owner, "catalog", { id: plateId })).items[0].shape,
+    "plate",
+  );
   const potId = (await call(owner, "product", pot)).id;
   const listed = (await call(owner, "catalog", { id: potId })).items[0];
   assert.equal(listed.colour, "#e6c28e");

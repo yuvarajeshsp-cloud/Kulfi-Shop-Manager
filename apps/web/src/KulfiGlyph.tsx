@@ -18,6 +18,61 @@ export function KulfiGlyph({
     [11, 15],
     [15, 7],
   ];
+  if (item.shape === "plate")
+    return (
+      <svg
+        className="kulfiGlyph"
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <ellipse cx="12" cy="16.5" rx="11" ry="4.2" fill="#e9eef0" />
+        <ellipse
+          cx="12"
+          cy="16"
+          rx="11"
+          ry="4.2"
+          fill="none"
+          stroke="rgb(0 0 0 / 0.15)"
+          strokeWidth="0.7"
+        />
+        <path
+          d="M3.5 11.5v2.6c0 2.3 3.8 4.1 8.5 4.1s8.5-1.8 8.5-4.1v-2.6z"
+          fill={fill}
+        />
+        <path
+          d="M3.5 11.5v2.6c0 2.3 3.8 4.1 8.5 4.1s8.5-1.8 8.5-4.1v-2.6"
+          fill="rgb(0 0 0 / 0.12)"
+        />
+        <ellipse
+          cx="12"
+          cy="11.5"
+          rx="8.5"
+          ry="4"
+          fill={fill}
+          stroke="rgb(0 0 0 / 0.2)"
+          strokeWidth="0.7"
+        />
+        <path
+          d="M12 11.5 12 7.5M12 11.5l7 2.2M12 11.5l-7 2.2"
+          stroke="rgb(0 0 0 / 0.18)"
+          strokeWidth="0.7"
+        />
+        {bits.map((c, i) => (
+          <circle
+            key={i}
+            cx={8.5 + i * 3.5}
+            cy={10.5 + (i % 2)}
+            r="0.9"
+            fill={c}
+          />
+        ))}
+        {bits.length > 0 && (
+          <circle cx="15.5" cy="12.6" r="0.9" fill={bits[0]} />
+        )}
+      </svg>
+    );
   return item.shape === "pot" ? (
     <svg
       className="kulfiGlyph"
