@@ -13,13 +13,15 @@ function Piece({
   x,
   y,
   r,
+  scale = 1,
 }: {
   kind: Topping;
   x: number;
   y: number;
   r: number;
+  scale?: number;
 }) {
-  const at = `translate(${x} ${y}) rotate(${r})`;
+  const at = `translate(${x} ${y}) rotate(${r}) scale(${scale})`;
   if (kind === "saffron")
     return (
       <path
@@ -60,30 +62,47 @@ function Piece({
 function Toppings({
   kinds,
   spots,
+  scale = 1,
 }: {
   kinds: Topping[];
   spots: [number, number, number][];
+  scale?: number;
 }) {
   if (!kinds.length) return null;
   return (
     <>
       {spots.map(([x, y, r], i) => (
-        <Piece key={i} kind={kinds[i % kinds.length]} x={x} y={y} r={r} />
+        <Piece
+          key={i}
+          kind={kinds[i % kinds.length]}
+          x={x}
+          y={y}
+          r={r}
+          scale={scale}
+        />
       ))}
     </>
   );
 }
 
+// Stick kulfi body: narrow top, a little wider at the bottom (like a real mould).
+const STICK =
+  "M37 16q0-6 6-6h14q6 0 6 6l3.5 50c0 5-7 7.5-16.5 7.5s-16.5-2.5-16.5-7.5z";
 const stickSpots: [number, number, number][] = [
-  [41, 24, -20],
-  [57, 22, 25],
-  [49, 33, 10],
-  [39, 42, -30],
-  [60, 40, 15],
-  [47, 50, -15],
-  [59, 56, 30],
-  [41, 61, -10],
-  [52, 66, 5],
+  [45, 13, 10],
+  [54, 12.5, -20],
+  [41, 21, 30],
+  [50, 26, -10],
+  [59, 22, 15],
+  [43, 33, -25],
+  [56, 36, 20],
+  [40, 44, 10],
+  [51, 45, -15],
+  [61, 48, 30],
+  [44, 55, 15],
+  [57, 58, -20],
+  [40, 65, -5],
+  [51, 67, 25],
 ];
 const potSpots: [number, number, number][] = [
   [41, 28, -15],
@@ -207,44 +226,37 @@ export function KulfiGlyph({
       </svg>
     );
   return (
-    <svg {...props} viewBox="8 8 84 90">
-      <rect x="44" y="68" width="12" height="28" rx="5" fill="#e3b98a" />
+    <svg {...props} viewBox="5 7 90 95">
+      <rect x="45.5" y="70" width="9" height="31" rx="4" fill="#e6be90" />
       <path
-        d="M47.5 73q1.6 7 0 14M52.5 76q-1.6 6 0 13"
+        d="M48.3 76q1.5 8 0 16M52 79q-1.5 7 0 14"
         fill="none"
         stroke="#c9996a"
         strokeWidth="0.8"
       />
+      <path d={STICK} fill={fill} />
       <path
-        d="M31 20q0-8 8-8h22q8 0 8 8l-2 46q0 6-6 6H39q-6 0-6-6z"
-        fill={fill}
-      />
-      <path
-        d="M61 12q8 0 8 8l-2 46q0 6-6 6h-4q5 0 5-6l2-46q0-7-6-8z"
-        fill="rgb(0 0 0 / 0.1)"
+        d="M57 10q6 0 6 6l3.5 50c0 4-3 6-7 7 2-2 3-4 3-7l-3-50q0-5-4.5-6z"
+        fill="rgb(150 90 10 / 0.14)"
       />
       <ellipse
         cx="50"
-        cy="15.5"
-        rx="17"
-        ry="3.4"
-        fill="rgb(255 255 255 / 0.4)"
+        cy="13.5"
+        rx="14.5"
+        ry="3"
+        fill="rgb(255 255 255 / 0.45)"
       />
       <rect
-        x="35.5"
-        y="21"
-        width="5.5"
-        height="40"
-        rx="2.75"
+        x="38.5"
+        y="18"
+        width="4.5"
+        height="48"
+        rx="2.25"
+        transform="rotate(3.6 40.75 42)"
         fill="rgb(255 255 255 / 0.5)"
       />
-      <path
-        d="M31 20q0-8 8-8h22q8 0 8 8l-2 46q0 6-6 6H39q-6 0-6-6z"
-        fill="none"
-        stroke="rgb(0 0 0 / 0.14)"
-        strokeWidth="1"
-      />
-      <Toppings kinds={kinds} spots={stickSpots} />
+      <path d={STICK} fill="none" stroke="rgb(0 0 0 / 0.14)" strokeWidth="1" />
+      <Toppings kinds={kinds} spots={stickSpots} scale={0.75} />
     </svg>
   );
 }
