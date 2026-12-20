@@ -161,3 +161,6 @@ Stick and pot kulfi are redrawn in the owner's reference style (rounded cream bo
 
 ## 21 December 2026 • Stick kulfi shape
 The stick kulfi now matches the reference: narrow at the top and a little wider at the rounded bottom, slimmer and taller, with a longer, thinner stick, warm side shading and a finer sprinkle of toppings.
+
+## 21 December 2026 • Pot kulfi as a matka
+The pot kulfi now follows the owner's matka reference: a wide rolled rim nearly as wide as the belly, a pinched neck, a round belly with a raised flower and leaf pattern between two bands, and a smooth taper to a narrow base, with the kulfi and its toppings inside the rim.
