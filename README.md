@@ -23,23 +23,22 @@ Node 24+ and npm 11+. Nothing here touches the live database.
 
 ```sh
 npm ci
-npm run dev            # web http://127.0.0.1:5173 (hot reload) + API http://127.0.0.1:3100
-npm run db:seed        # in another terminal: made-up demo data
+npm run dev            # everything on http://127.0.0.1:5173
+npm run db:seed        # in another terminal: made-up demo data (optional)
 ```
 
-`npm run dev` prepares everything on first run: local-only secrets in `.dev.vars` (git-ignored) and a local D1 database in `.wrangler/state`, migrated to the latest schema. Data stays between runs. Sign-in works exactly like production (standalone mode). Demo sign-ins are listed at the top of `scripts/seed.mjs`.
+One port does it all: the web app (with instant reload) and the API run together on 5173, against a local D1 database. The first run creates local-only secrets in `.dev.vars` (git-ignored) and the database in `.wrangler/state`, migrated to the latest schema. Data stays between runs. Sign-in works like production. Demo sign-ins are listed at the top of `scripts/seed.mjs`; or open `http://127.0.0.1:5173/?setup=` plus the `KULFI_SETUP_TOKEN` from `.dev.vars` on an empty database to create your own owner.
 
-| Command                     | What it does                                                                                           |
-| --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `npm run dev`               | API on Cloudflare's local runtime + web app with hot reload; worker changes reload automatically       |
-| `npm run start:local`       | Builds and runs the full app as deployed, on http://127.0.0.1:8787 (PWA, offline, same local database) |
-| `npm run db:seed`           | Adds demo data to an empty local database (`-- http://127.0.0.1:8787` for `start:local`)               |
-| `npm run db:reset`          | Wipes the local database and re-applies all migrations (stop the servers first)                        |
-| `npm run db:query -- "SQL"` | Runs SQL against the local database                                                                    |
-| `npm run dev:setup`         | Only creates `.dev.vars` and applies new migrations locally                                            |
-| `npm run preview`           | Throwaway in-memory copy used by the browser test (data is lost on stop)                               |
+| Command                     | What it does                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------- |
+| `npm run dev`               | Web app and API on http://127.0.0.1:5173; screen and API changes reload by themselves |
+| `npm run db:seed`           | Adds demo data to an empty local database                                             |
+| `npm run db:reset`          | Wipes the local database and re-applies all migrations (stop `npm run dev` first)     |
+| `npm run db:query -- "SQL"` | Runs SQL against the local database                                                   |
+| `npm run dev:payroll`       | Runs the nightly monthly-pay job now                                                  |
+| `npm run dev:setup`         | Only creates `.dev.vars` and applies new migrations locally                           |
 
-Run the nightly payroll job locally with `npm run dev:payroll` while `npm run dev` is running. To try the platform developer login, add `KULFI_DEV_EMAIL` and `KULFI_DEV_PASSWORD` to `.dev.vars`.
+If the browser shows an old screen after switching versions, close and reopen the tab: it may be the app's saved offline copy. To try the platform developer login, add `KULFI_DEV_EMAIL` and `KULFI_DEV_PASSWORD` to `.dev.vars`.
 
 ## Test
 
@@ -54,6 +53,8 @@ npm run test:kiosk
 npm run test:payroll
 npm run e2e            # needs Playwright Chromium or CHROME_PATH
 ```
+
+The browser test starts its own throwaway in-memory server while it runs and stops it afterwards; it never uses your local database.
 
 ## Deploy (Cloudflare)
 

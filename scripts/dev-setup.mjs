@@ -36,7 +36,9 @@ export function setup({ quiet = false } = {}) {
       ".dev.vars",
       head + add.map(([k, v]) => k + '="' + v + '"').join("\n") + "\n",
     );
-    log("Created local secrets in .dev.vars: " + add.map((a) => a[0]).join(", "));
+    log(
+      "Created local secrets in .dev.vars: " + add.map((a) => a[0]).join(", "),
+    );
   }
   execFileSync(
     "npx",

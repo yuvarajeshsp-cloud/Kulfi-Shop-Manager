@@ -9,7 +9,6 @@ export const languages = {
 export type Locale = keyof typeof languages;
 export const health = z.object({ status: z.literal("ok") });
 export const environment = z.object({
-  API_PORT: z.coerce.number().int().min(1).max(65535).default(3100),
   WEB_PORT: z.coerce.number().int().min(1).max(65535).default(5173),
 });
 export const date = (locale: string, time = new Date()) =>

@@ -3,37 +3,24 @@ import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { environment } from "../../packages/shared/index";
+// @ts-expect-error plain JS dev tooling
+import { devWorker } from "../../scripts/dev-worker.mjs";
 export default defineConfig(({ mode }) => {
   const env = environment.parse({
     ...loadEnv(mode, process.cwd(), ""),
     ...process.env,
   });
-  const target = "http://127.0.0.1:" + env.API_PORT;
-  // The API only accepts same-origin calls, so the dev proxy presents its own
-  // origin; cookies stay on 127.0.0.1 because they ignore the port.
-  const api = {
-    target,
-    configure: (proxy: {
-      on: (
-        event: "proxyReq",
-        fn: (req: { setHeader: (k: string, v: string) => void }) => void,
-      ) => void;
-    }) =>
-      proxy.on("proxyReq", (req) => {
-        req.setHeader("origin", target);
-        req.setHeader("host", "127.0.0.1:" + env.API_PORT);
-      }),
-  };
+  // One port for everything: in development the API runs inside this server.
   const server = {
     port: env.WEB_PORT,
     strictPort: true,
     host: "127.0.0.1",
-    proxy: { "/api": api, "/health": api },
   };
   return {
     server,
     preview: server,
     plugins: [
+      devWorker(),
       react(),
       tailwind(),
       VitePWA({

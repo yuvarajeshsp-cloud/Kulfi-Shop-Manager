@@ -1,5 +1,5 @@
 // Fills a LOCAL Kulfi server with made-up demo data through the real API.
-// Usage: npm run db:seed [-- http://127.0.0.1:3100]
+// Usage: npm run db:seed   (with `npm run dev` running on http://127.0.0.1:5173)
 // Refuses any address that is not this computer, so it can never reach live.
 //
 // Demo sign-ins (local only, fabricated):
@@ -7,7 +7,9 @@
 //   Staff  Kavin 9876500002, Meena 9876500003      PIN       246810
 import { devVars } from "./dev-setup.mjs";
 
-const base = (process.argv[2] || `http://127.0.0.1:${process.env.API_PORT || 3100}`).replace(/\/$/, "");
+const base = (
+  process.argv[2] || `http://127.0.0.1:${process.env.WEB_PORT || 5173}`
+).replace(/\/$/, "");
 const host = new URL(base).hostname;
 if (!["127.0.0.1", "localhost", "[::1]"].includes(host)) {
   console.error("Seed only runs against this computer (127.0.0.1/localhost).");
@@ -47,7 +49,8 @@ async function call(route, body = {}, ok = true, extra = {}) {
   const set = r.headers.get("set-cookie");
   if (set) cookie = set.split(";")[0];
   const j = await r.json().catch(() => ({ error: "status " + r.status }));
-  if (ok && !r.ok) throw Error(route + " " + r.status + " " + JSON.stringify(j));
+  if (ok && !r.ok)
+    throw Error(route + " " + r.status + " " + JSON.stringify(j));
   return j;
 }
 const day = (n) =>
@@ -74,7 +77,9 @@ if (setup.error && setup.error !== "changed")
   throw Error("setup " + setup.error + " (run npm run dev:setup first)");
 await call("login", { role: "owner", login: o.mobile, secret: o.password });
 if ((await call("catalog")).items.length) {
-  console.log("Already has data. To start fresh: npm run db:reset, then seed again.");
+  console.log(
+    "Already has data. To start fresh: npm run db:reset, then seed again.",
+  );
   process.exit(0);
 }
 
@@ -101,8 +106,25 @@ await call("saveIncentive", {
 });
 
 const menu = [
-  ["POT KULFI", "pot", [["Pista", 6000, 3200], ["Badam", 6000, 3200], ["Kesar", 6000, 3400]]],
-  ["STICK KULFI", "stick", [["Malai", 2000, 1100], ["Mango", 2500, 1300], ["Chocolate", 2500, 1300], ["Rose", 2000, 1000]]],
+  [
+    "POT KULFI",
+    "pot",
+    [
+      ["Pista", 6000, 3200],
+      ["Badam", 6000, 3200],
+      ["Kesar", 6000, 3400],
+    ],
+  ],
+  [
+    "STICK KULFI",
+    "stick",
+    [
+      ["Malai", 2000, 1100],
+      ["Mango", 2500, 1300],
+      ["Chocolate", 2500, 1300],
+      ["Rose", 2000, 1000],
+    ],
+  ],
   ["PLATE KULFI", "plate", [["Pista Badam", 8000, 4500]]],
 ];
 const products = [];
@@ -153,7 +175,9 @@ const expense = (await call("financeOptions")).categories?.[0];
 let closed = 0;
 for (let back = 22; back >= 0; back--) {
   const opts = await call("issueOptions", { date: day(back) });
-  const sellers = opts.staff.filter((s) => s.role !== "owner" || back % 6 === 0);
+  const sellers = opts.staff.filter(
+    (s) => s.role !== "owner" || back % 6 === 0,
+  );
   for (const s of sellers.slice(0, 2)) {
     const fresh = await call("issueOptions", { date: day(back) });
     const items = fresh.products
@@ -173,13 +197,25 @@ for (let back = 22; back >= 0; back--) {
       items,
     });
     if (back <= 1) continue; // today and yesterday stay open for testing
-    let row = (await call("daily", { id: issued.id }));
-    const returned = items.map((i) => ({ product_id: i.product_id, reported_qty: rnd(0, 4) }));
-    await call("reportReturns", { id: row.id, version: row.version, operation_id: id(), items: returned });
+    let row = await call("daily", { id: issued.id });
+    const returned = items.map((i) => ({
+      product_id: i.product_id,
+      reported_qty: rnd(0, 4),
+    }));
+    await call("reportReturns", {
+      id: row.id,
+      version: row.version,
+      operation_id: id(),
+      items: returned,
+    });
     row = await call("daily", { id: issued.id });
     const loss = back % 5 === 0;
     const due = items.reduce(
-      (t, i) => t + (i.qty - returned.find((r) => r.product_id === i.product_id).reported_qty) * price(i.product_id),
+      (t, i) =>
+        t +
+        (i.qty -
+          returned.find((r) => r.product_id === i.product_id).reported_qty) *
+          price(i.product_id),
       0,
     );
     const upi = Math.round(due * 0.4);
@@ -191,7 +227,10 @@ for (let back = 22; back >= 0; back--) {
       review: {
         items: returned.map((r) => ({
           product_id: r.product_id,
-          usable: Math.max(0, r.reported_qty - (loss && r.reported_qty ? 1 : 0)),
+          usable: Math.max(
+            0,
+            r.reported_qty - (loss && r.reported_qty ? 1 : 0),
+          ),
           losses: loss && r.reported_qty ? [{ reason: "melted", qty: 1 }] : [],
         })),
         cash: due - upi,
