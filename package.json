@@ -39,7 +39,8 @@
     "deploy": "npm run build && wrangler deploy",
     "test:owner": "node tests/owner-seller.mjs",
     "test:kiosk": "node tests/kiosk.mjs",
-    "test:payroll": "node tests/payroll.mjs"
+    "test:payroll": "node tests/payroll.mjs",
+    "test:developer": "node tests/developer.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

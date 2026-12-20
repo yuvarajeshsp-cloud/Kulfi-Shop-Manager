@@ -110,6 +110,15 @@ const schemas = {
   ...payrollSchemas,
   ...shopLossSchemas,
   setup,
+  developerSetup: z.object({
+    token: z.string().regex(/^[A-Za-z0-9_-]{32,128}$/),
+    name,
+    email,
+    password: setup.shape.password,
+  }),
+  developers: z.object({}),
+  revokeDeveloper: z.object({ id: uid }),
+  devInfo: z.object({}),
   login: z.object({
     login: z.union([mobile, email]),
     secret: z.string().min(1).max(128),
@@ -304,6 +313,74 @@ export async function handle(request, env) {
     const f = install.franchise_id;
     const dev = request.headers.get("x-device");
     if (!uid.safeParse(dev).success) return fail("invalid", 400);
+    // A developer admin joins through a one-time invite link; the account has
+    // the owner role (so every owner action is allowed and recorded under its
+    // own name) and is listed in developers. The owner can remove it.
+    if (path === "developerSetup") {
+      const bucket = await hash("devsetup|" + dev);
+      const limit = await one(
+        "INSERT INTO auth_limits(bucket,attempts,until_ms) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN until_ms<=? THEN 1 ELSE attempts+1 END,until_ms=CASE WHEN until_ms<=? THEN excluded.until_ms ELSE until_ms END RETURNING attempts",
+        bucket,
+        timestamp + 900000,
+        timestamp,
+        timestamp,
+      );
+      if (limit.attempts > 5) return fail("locked", 429);
+      const token = await hash(b.token);
+      const invite = await one(
+        "SELECT 1 ok FROM developer_invites WHERE token_hash=? AND franchise_id=? AND used_at IS NULL AND expires_ms>?",
+        token,
+        f,
+        timestamp,
+      );
+      if (!invite) return fail("devLink", 403);
+      if (
+        await one(
+          "SELECT 1 FROM users WHERE franchise_id=? AND email=? COLLATE NOCASE",
+          f,
+          b.email,
+        )
+      )
+        return fail("emailTaken", 409);
+      const id = uuid();
+      const results = await db.batch([
+        q(
+          "UPDATE developer_invites SET used_at=? WHERE token_hash=? AND used_at IS NULL AND expires_ms>?",
+          iso,
+          token,
+          timestamp,
+        ),
+        q(
+          "INSERT INTO users(id,franchise_id,created_by,role,name,email,auth_ref,status) SELECT ?,?,?,'owner',?,?,?,'active' WHERE changes()=1",
+          id,
+          f,
+          install.owner_id,
+          b.name,
+          b.email,
+          await derive(env.KULFI_AUTH_PEPPER, b.password),
+        ),
+        q(
+          "INSERT INTO developers(franchise_id,user_id) SELECT ?,? WHERE EXISTS(SELECT 1 FROM users WHERE franchise_id=? AND id=?)",
+          f,
+          id,
+          f,
+          id,
+        ),
+        q(
+          "INSERT INTO audit_logs(id,franchise_id,created_by,entity,entity_id,action,after_json) SELECT ?,?,?,'users',?,'developer_joined',? WHERE EXISTS(SELECT 1 FROM developers WHERE franchise_id=? AND user_id=?)",
+          uuid(),
+          f,
+          id,
+          id,
+          JSON.stringify({ name: b.name, email: b.email }),
+          f,
+          id,
+        ),
+      ]);
+      return results[2].meta.changes
+        ? answer({ ok: true })
+        : fail("devLink", 403);
+    }
     const publicUser = (u) => ({
       id: u.id,
       role: u.role,
@@ -313,6 +390,7 @@ export async function handle(request, env) {
       device: u.device,
       until: u.offline_until,
       ...(u.role === "owner" ? { defaultLocale: u.default_locale } : {}),
+      ...(u.developer ? { developer: true } : {}),
     });
     if (path === "login") {
       const bucket = await hash(f + "|" + b.login);
@@ -337,6 +415,14 @@ export async function handle(request, env) {
         u?.auth_ref?.split(":")[1],
       );
       const expected = u?.auth_ref || "";
+      const developer =
+        u?.role === "owner" && u.id !== install.owner_id
+          ? !!(await one(
+              "SELECT 1 FROM developers WHERE franchise_id=? AND user_id=?",
+              f,
+              u.id,
+            ))
+          : false;
       let diff = expected.length ^ check.length;
       for (let i = 0; i < check.length; i++)
         diff |= check.charCodeAt(i) ^ expected.charCodeAt(i);
@@ -344,7 +430,8 @@ export async function handle(request, env) {
         !u ||
         diff ||
         (u.role === "owner" &&
-          (principal !== install.principal_hash || u.id !== install.owner_id))
+          (principal !== install.principal_hash ||
+            (u.id !== install.owner_id && !developer)))
       )
         return fail("badLogin", 401);
       const deviceKey = await hash(f + ":" + u.id + ":" + dev);
@@ -407,13 +494,16 @@ export async function handle(request, env) {
       ]);
       if (!results[3].meta.changes) return fail("revoked");
       return answer(
-        { user: publicUser({ ...u, device, offline_until: until }) },
+        {
+          user: publicUser({ ...u, developer, device, offline_until: until }),
+        },
         200,
         token,
       );
     }
     const u = await one(
-      `SELECT u.id,u.name,u.role,u.preferred_locale,f.default_locale,d.id device,d.device_key,d.offline_until
+      `SELECT u.id,u.name,u.role,u.preferred_locale,f.default_locale,d.id device,d.device_key,d.offline_until,
+ EXISTS(SELECT 1 FROM developers x WHERE x.franchise_id=u.franchise_id AND x.user_id=u.id) developer
  FROM auth_sessions s JOIN users u ON u.id=s.user_id AND u.franchise_id=s.franchise_id
  JOIN devices d ON d.id=s.device_id AND d.franchise_id=s.franchise_id AND d.user_id=u.id
  JOIN franchises f ON f.id=u.franchise_id
@@ -500,10 +590,87 @@ export async function handle(request, env) {
     }
     if (
       u.role !== "owner" ||
-      u.id !== install.owner_id ||
+      (u.id !== install.owner_id && !u.developer) ||
       principal !== install.principal_hash
     )
       return fail();
+    if (path === "developers")
+      return answer(
+        (
+          await q(
+            `SELECT u.id,u.name,u.email,u.status,x.created_at,(SELECT max(last_seen) FROM devices d WHERE d.franchise_id=u.franchise_id AND d.user_id=u.id) last_seen
+ FROM developers x JOIN users u ON u.franchise_id=x.franchise_id AND u.id=x.user_id WHERE x.franchise_id=? ORDER BY x.created_at`,
+            f,
+          ).all()
+        ).results,
+      );
+    if (path === "revokeDeveloper") {
+      // Only the franchise owner removes developer access.
+      if (u.id !== install.owner_id) return fail();
+      const [result] = await db.batch([
+        q(
+          `UPDATE users SET status='disabled',version=version+1,updated_at=? WHERE franchise_id=? AND id=? AND status='active'
+ AND id IN (SELECT user_id FROM developers WHERE franchise_id=?)`,
+          iso,
+          f,
+          b.id,
+          f,
+        ),
+        q(
+          "INSERT INTO audit_logs(id,franchise_id,created_by,entity,entity_id,action) SELECT ?,?,?,'users',?,'developer_removed' WHERE changes()=1",
+          uuid(),
+          f,
+          u.id,
+          b.id,
+        ),
+      ]);
+      return result.meta.changes ? answer({ ok: true }) : fail("changed", 409);
+    }
+    if (path === "devInfo") {
+      if (!u.developer) return fail();
+      const migrations = await q(
+        "SELECT name,applied_at FROM d1_migrations ORDER BY id",
+      )
+        .all()
+        .catch(() => ({ results: [] }));
+      const [counts, devices, open, payroll] = await db.batch([
+        q(
+          `SELECT (SELECT count(*) FROM products WHERE franchise_id=?1) products,
+ (SELECT count(*) FROM categories WHERE franchise_id=?1) categories,
+ (SELECT count(*) FROM users WHERE franchise_id=?1 AND role='staff' AND status='active') staff,
+ (SELECT count(*) FROM purchases WHERE franchise_id=?1) purchases,
+ (SELECT count(*) FROM daily_sessions WHERE franchise_id=?1) days,
+ (SELECT count(*) FROM sales_bills WHERE franchise_id=?1) bills,
+ (SELECT count(*) FROM audit_logs WHERE franchise_id=?1) audits,
+ (SELECT count(*) FROM auth_sessions WHERE franchise_id=?1 AND expires>?2) sessions`,
+          f,
+          timestamp,
+        ),
+        q(
+          `SELECT u.name,u.role,d.last_seen,d.offline_until,d.revoked_at FROM devices d JOIN users u ON u.franchise_id=d.franchise_id AND u.id=d.user_id
+ WHERE d.franchise_id=? ORDER BY d.last_seen IS NULL,d.last_seen DESC LIMIT 30`,
+          f,
+        ),
+        q(
+          "SELECT d.business_date day,d.status,u.name FROM daily_sessions d JOIN staff_profiles s ON s.franchise_id=d.franchise_id AND s.id=d.staff_id JOIN users u ON u.franchise_id=s.franchise_id AND u.id=s.user_id WHERE d.franchise_id=? AND d.status<>'closed' ORDER BY d.business_date",
+          f,
+        ),
+        q(
+          `SELECT (SELECT max(period_end) FROM salary_transactions WHERE franchise_id=?1 AND kind='accrual' AND basis='monthly' AND voided=0) wages,
+ (SELECT max(period_end) FROM incentive_awards WHERE franchise_id=?1 AND period='monthly' AND voided=0) incentives`,
+          f,
+        ),
+      ]);
+      return answer({
+        now: iso,
+        mode: env.KULFI_AUTH_MODE || "chatgpt",
+        migrations: migrations.results,
+        counts: counts.results[0],
+        devices: devices.results,
+        open: open.results,
+        payroll: payroll.results[0],
+      });
+    }
     if (Object.hasOwn(reportSchemas, path))
       return await reportRequest({ path, b, f, q, db, answer, fail });
     if (Object.hasOwn(restockSchemas, path))

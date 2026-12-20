@@ -185,7 +185,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(page).toHaveURL(/#owner\/settings\/coverage$/);
   await expect(page.locator(".restockPage form")).toBeVisible();
   await page.goto("/#owner/settings");
-  await expect(page.locator(".hub .recordLink")).toHaveCount(12);
+  await expect(page.locator(".hub .recordLink")).toHaveCount(13);
   await shot("settingsHub");
   await page.goto("/#owner/settings/profile");
   await expect(page.locator("main input").first()).toHaveValue("Fixture");

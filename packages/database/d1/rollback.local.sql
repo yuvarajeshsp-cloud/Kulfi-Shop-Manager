@@ -1,3 +1,7 @@
+DROP TABLE IF EXISTS developer_invites;
+--> statement-breakpoint
+DROP TABLE IF EXISTS developers;
+--> statement-breakpoint
 DROP TABLE incentive_awards;
 --> statement-breakpoint
 DROP TABLE staff_incentives;

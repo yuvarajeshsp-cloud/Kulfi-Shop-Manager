@@ -9,6 +9,7 @@ export type Account = {
   device: string;
   until: string | null;
   defaultLocale?: Locale;
+  developer?: boolean;
 };
 type Vault = {
   key: CryptoKey;

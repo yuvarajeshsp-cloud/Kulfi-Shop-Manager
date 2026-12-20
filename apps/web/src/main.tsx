@@ -1,3 +1,4 @@
+import { DeveloperSetup, DeveloperTools } from "./Developer";
 import { PageActions, ActionSlots } from "./PageActions";
 import { reportTypes } from "../../../packages/shared/reports";
 import { Loader } from "./Loader";
@@ -45,6 +46,7 @@ import {
   ShieldCheck,
   UserRound,
   Calculator,
+  Wrench,
 } from "lucide-react";
 import { date, health } from "../../../packages/shared";
 import { Button, Panel, Status } from "../../../packages/ui";
@@ -101,6 +103,7 @@ const icons: Record<string, typeof Package> = {
   language: Languages,
   more: Ellipsis,
   kiosk: Calculator,
+  developer: Wrench,
 };
 let storageError = false;
 async function boot() {
@@ -115,6 +118,12 @@ async function boot() {
     fallbackLng: "en-IN",
     interpolation: { escapeValue: false },
   });
+  // A developer invite link (?dev=…) opens its own one-time setup form.
+  if (new URLSearchParams(location.search).has("dev")) {
+    document.getElementById("splash")?.remove();
+    createRoot(document.getElementById("root")!).render(<DeveloperSetup />);
+    return;
+  }
   createRoot(document.getElementById("root")!).render(
     <Gate>
       {(props) => (
@@ -265,7 +274,7 @@ function App({
   }, [raw, route]);
   const record = segments.join("/");
   const staff = user.role === "staff",
-    nav = staff ? worker : owner,
+    nav = staff ? worker : user.developer ? [...owner, "developer"] : owner,
     root = nav[0];
   const page = [...nav, "more", "language", "sync"].includes(path)
     ? path
@@ -642,6 +651,8 @@ function App({
                     user={user}
                     configure
                   />
+                ) : !staff && page === "developer" && user.developer ? (
+                  <DeveloperTools />
                 ) : page === "more" ? (
                   <div className="panel list">
                     {nav.filter((n) => !mobile.includes(n)).map((n) => row(n))}

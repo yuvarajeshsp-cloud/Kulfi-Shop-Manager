@@ -1,10 +1,11 @@
+import { DeveloperAccess } from "./Developer";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { Catalog } from "./Catalog";
 import { Restock } from "./Restock";
 import { Finance } from "./Finance";
 import { About, Backup, Presets } from "./Advanced";
-import { Info, Archive, Trash2 } from "lucide-react";
+import { Info, Archive, Trash2, Wrench } from "lucide-react";
 import { Preferences } from "./Preferences";
 import type { Locale } from "../../../packages/shared/index";
 import { api } from "./access";
@@ -61,6 +62,7 @@ export function SettingsHub({
     return <Preferences key={record} appearance={record === "appearance"} />;
   if (record === "backup") return <Backup scope={user.franchise} />;
   if (record === "about") return <About />;
+  if (record === "developers") return <DeveloperAccess user={user} />;
   if (record === "reasons") return <Presets />;
   if (record === "language")
     return (
@@ -102,6 +104,7 @@ export function SettingsHub({
         ["devices", "settings/devices", Smartphone],
         ["sync", "sync", CloudCheck],
         ["backup", "settings/backup", Archive],
+        ["dev_access", "settings/developers", Wrench],
         ["about", "settings/about", Info],
       ],
     ],
