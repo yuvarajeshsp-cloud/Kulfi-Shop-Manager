@@ -167,3 +167,6 @@ The pot kulfi now follows the owner's matka reference: a wide rolled rim nearly 
 
 ## 21 December 2026 • Pot kulfi viewing angle
 The matka is drawn from the same higher angle as the reference: the rim opening is a rounder oval so the whole kulfi surface and its toppings show, with the bands and base curving to match.
+
+## 20 December 2026 • Pot kulfi shape from the owner's sketch
+The matka now follows the owner's sketch of the reference pot: a wider rim and kulfi opening, sides that widen from under the rim to a sharp edge low on the body, then turn in to a flat base. The raised flower sits on the sloping upper part and the part below the edge is shaded.

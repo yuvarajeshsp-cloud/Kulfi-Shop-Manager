@@ -106,18 +106,18 @@ const stickSpots: [number, number, number][] = [
 ];
 // Matka body below the rim.
 const POT =
-  "M27 34C21 40 18 49 19 61c1 12 9 22 16 28Q50 96 65 89c7-6 15-16 16-28 1-12-2-21-8-27z";
+  "M21 36.5C17 46 13 56 10 66c5 10 16 19 27 23.5Q50 91.5 63 89.5c11-4.5 22-13.5 27-23.5-3-10-7-20-11-29.5z";
 const potSpots: [number, number, number][] = [
-  [38, 26, -15],
-  [45, 23.6, 20],
-  [53, 23.8, -30],
-  [61, 26, 10],
-  [41, 30.6, 5],
-  [50, 31, -20],
-  [58, 30.4, 25],
-  [65, 28.4, 30],
-  [47, 27.2, 0],
-  [56, 27.4, 15],
+  [36, 26, -15],
+  [44.7, 23.4, 20],
+  [53.5, 23.6, -30],
+  [62.9, 26, 10],
+  [39.4, 31, 5],
+  [50, 31.4, -20],
+  [59.4, 30.8, 25],
+  [67.7, 28.4, 30],
+  [46.5, 27.2, 0],
+  [57.1, 27.4, 15],
 ];
 const plateSpots: [number, number, number][] = [
   [30, 48, -10],
@@ -149,28 +149,33 @@ export function KulfiGlyph({
   };
   if (item.shape === "pot")
     return (
-      <svg {...props} viewBox="12 12 76 86">
-        {/* Matka: wide rim, pinched neck, round belly with a raised flower,
-            tapering to a narrow base; light from the top left. */}
+      <svg {...props} viewBox="6 12 88 82">
+        {/* Matka as sketched by the owner: sides widen from under the rim to a
+            sharp edge low on the body, then turn in to a flat base; raised
+            flower on the sloping upper part; light from the top left. */}
         <path d={POT} fill="#c97a4b" />
         <path
-          d="M64 36c7 7 10 15 10 25 0 11-7 21-14 28Q62.6 90.8 65 89c7-6 15-16 16-28 1-12-2-21-8-27z"
+          d="M67 42c6 8 11 16 14 25-5 9-13 17-21 22.8q1.6-.1 3-.3c11-4.5 22-13.5 27-23.5-3-10-7-20-11-29.5z"
           fill="#a95e35"
         />
         <path
-          d="M23 51c-2 7-1 14 2 20"
+          d="M21.5 46c-2 4-3.5 8.5-4.5 13"
           fill="none"
           stroke="#e3a37b"
           strokeWidth="2.6"
           strokeLinecap="round"
         />
         <path
-          d="M21.4 46Q50 56 78.6 46M27.6 80Q50 90 72.4 80"
+          d="M10 66Q50 77 90 66c-5 10-16 19-27 23.5Q50 91.5 37 89.5C26 85 15 76 10 66z"
+          fill="rgb(70 30 10 / 0.16)"
+        />
+        <path
+          d="M10 66Q50 77 90 66"
           fill="none"
           stroke="#a95e35"
           strokeWidth="1.1"
         />
-        <g transform="translate(50 63.5)">
+        <g transform="translate(50 55)">
           {[0, 60, 120, 180, 240, 300].map((r) => (
             <ellipse
               key={r}
@@ -185,26 +190,35 @@ export function KulfiGlyph({
           <circle r="2.5" fill="#dd9a6d" stroke="#9e5430" strokeWidth="0.8" />
         </g>
         <path
-          d="M31 62.5c3-4 8-4 10 0-3 3-7 3-10 0zM59 62.5c2-4 7-4 10 0-3 3-7 3-10 0z"
+          d="M31 55c3-4 8-4 10 0-3 3-7 3-10 0zM59 55c2-4 7-4 10 0-3 3-7 3-10 0z"
           fill="#d58b5d"
           stroke="#9e5430"
           strokeWidth="0.8"
         />
-        <path d="M26 34Q50 45 74 34v2.6Q50 47.6 26 36.6z" fill="#9c522c" />
-        <path d="M23 27v4a27 11.5 0 0 0 54 0v-4z" fill="#b86a3f" />
-        <ellipse cx="50" cy="27" rx="27" ry="11.5" fill="#d68a5c" />
-        <ellipse cx="50" cy="27.3" rx="22.5" ry="9.2" fill="#8f4a28" />
-        <ellipse cx="50" cy="28" rx="20.8" ry="7.9" fill={fill} />
+        <path
+          d="M21 36.3Q50 50.7 79 36.3v2.8Q50 53.5 21 39.1z"
+          fill="#9c522c"
+        />
+        <path d="M18 27v4a32 12.5 0 0 0 64 0v-4z" fill="#b86a3f" />
+        <ellipse cx="50" cy="27" rx="32" ry="12.5" fill="#d68a5c" />
+        <ellipse cx="50" cy="27.4" rx="26.8" ry="10.1" fill="#8f4a28" />
+        <ellipse cx="50" cy="28" rx="24.8" ry="8.7" fill={fill} />
         <ellipse
           cx="50"
           cy="28"
-          rx="20.8"
-          ry="7.9"
+          rx="24.8"
+          ry="8.7"
           fill="none"
           stroke="rgb(0 0 0 / 0.15)"
           strokeWidth="0.8"
         />
-        <ellipse cx="45" cy="26" rx="10" ry="3" fill="rgb(255 255 255 / 0.3)" />
+        <ellipse
+          cx="44"
+          cy="26"
+          rx="12"
+          ry="3.3"
+          fill="rgb(255 255 255 / 0.3)"
+        />
         <Toppings kinds={kinds} spots={potSpots} scale={0.75} />
       </svg>
     );
