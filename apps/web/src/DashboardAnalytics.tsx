@@ -347,7 +347,9 @@ function Trend({
     </section>
   );
 }
-function Bars({
+// Vertical column chart. When any value is negative (profit breakdown) bars
+// rise and fall from a centre line; otherwise they grow up from the bottom.
+function Columns({
   title,
   rows,
   format,
@@ -363,6 +365,8 @@ function Bars({
   linkLabel: string;
 }) {
   const max = Math.max(1, ...rows.map((r) => Math.abs(r.value)));
+  const signed = rows.some((r) => r.value < 0);
+  const span = signed ? 50 : 100;
   return (
     <section className="panel dashPanel">
       <div className="dashHead">
@@ -372,21 +376,25 @@ function Bars({
       {!rows.length || rows.every((r) => r.value === 0) ? (
         <p>{empty}</p>
       ) : (
-        <ul className="dashBars">
+        <ul
+          className={"dashColumns" + (signed ? " signed" : "")}
+          style={{ gridTemplateColumns: `repeat(${rows.length}, 1fr)` }}
+        >
           {rows.map((r, i) => (
-            <li key={i}>
-              <div>
-                <span>{r.label}</span>
-                <strong className={r.value < 0 ? "negative" : ""}>
-                  {format(r.value)}
-                </strong>
-              </div>
-              <div className="dashTrack">
+            <li key={i} title={r.label + " · " + format(r.value)}>
+              <strong className={r.value < 0 ? "negative" : ""}>
+                {format(r.value)}
+              </strong>
+              <div className="colTrack">
                 <i
                   className={r.value < 0 ? "negativeBar" : ""}
-                  style={{ width: (Math.abs(r.value) / max) * 100 + "%" }}
+                  style={{
+                    height: (Math.abs(r.value) / max) * span + "%",
+                    background: signed ? undefined : colors[i % colors.length],
+                  }}
                 />
               </div>
+              <span className="colName">{r.label}</span>
             </li>
           ))}
         </ul>
@@ -627,7 +635,7 @@ export function Dashboard({ online }: { online: boolean }) {
               link="#owner/reports/productSales"
               linkLabel={t("reports")}
             />
-            <Bars
+            <Columns
               title={t("rep_profit")}
               rows={[
                 { label: t("rep_revenue"), value: data.totals.revenue },
@@ -658,7 +666,7 @@ export function Dashboard({ online }: { online: boolean }) {
           <details className="dashMore">
             <summary>{t("dash_more")}</summary>
             <ChartGroup extra>
-              <Bars
+              <Columns
                 title={t("rep_fastProducts")}
                 rows={data.fast
                   .filter((p) => p.qty > 0)
@@ -668,7 +676,7 @@ export function Dashboard({ online }: { online: boolean }) {
                 link="#owner/reports/productSales"
                 linkLabel={t("reports")}
               />
-              <Bars
+              <Columns
                 title={t("dash_slow")}
                 rows={
                   data.totals.revenue
@@ -683,7 +691,7 @@ export function Dashboard({ online }: { online: boolean }) {
                 link="#owner/reports/productSales"
                 linkLabel={t("reports")}
               />
-              <Bars
+              <Columns
                 title={t("dash_topStaff")}
                 rows={data.staff.map((s) => ({
                   label: s.name,
@@ -724,7 +732,7 @@ export function Dashboard({ online }: { online: boolean }) {
                 link="#owner/reports/expenses"
                 linkLabel={t("reports")}
               />
-              <Bars
+              <Columns
                 title={t("dash_stockNow")}
                 rows={[
                   { label: t("dash_shop"), value: data.stock.shop },

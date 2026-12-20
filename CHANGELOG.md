@@ -125,3 +125,6 @@ Kulfi pictures are larger on every screen. Big kiosk tiles show the picture abov
 
 ## 20 December 2026 • Developer admin access
 Developer admins join through a one-time invite link (?dev=…, valid 24 hours) and choose their own password. They sign in as Owner with their email, can do everything the owner can, and their changes are recorded under their own name. They never appear as staff or sellers. A Developer page (developers only) shows app health, counts, open days, devices, migrations and last payroll, with a manual payroll run and a cache reset. The owner sees every developer under Settings › Developer access and can remove access, which signs them out everywhere. Migration 0014; new test `npm run test:developer`.
+
+## 20 December 2026 • Dashboard column charts
+The dashboard's horizontal bars are now vertical column charts: profit and loss as up/down columns from a centre line, and fast movers, slow movers and top staff as coloured columns. The sales trend line and the product-mix and collection donuts are unchanged.

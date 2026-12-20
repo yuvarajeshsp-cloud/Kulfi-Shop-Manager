@@ -214,3 +214,72 @@
   width: 30%;
   accent-color: var(--teal);
 }
+/* Vertical column chart (replaces the horizontal bars on the dashboard). */
+.dashColumns {
+  display: grid;
+  gap: 6px;
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dashColumns li {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px;
+  min-width: 0;
+  text-align: center;
+}
+.dashColumns li > strong {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.colTrack {
+  position: relative;
+  height: 108px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.dashColumns.signed .colTrack {
+  align-items: center;
+}
+.dashColumns.signed .colTrack::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px dashed #c3d4cf;
+}
+.colTrack i {
+  width: 68%;
+  max-width: 34px;
+  border-radius: 6px 6px 0 0;
+  background: var(--teal);
+}
+.dashColumns.signed .colTrack i {
+  position: absolute;
+  bottom: 50%;
+  border-radius: 6px 6px 0 0;
+}
+.dashColumns.signed .colTrack i.negativeBar {
+  bottom: auto;
+  top: 50%;
+  border-radius: 0 0 6px 6px;
+}
+.colTrack i.negativeBar {
+  background: #b64f55;
+}
+.colName {
+  font-size: 11px;
+  color: var(--grey);
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
