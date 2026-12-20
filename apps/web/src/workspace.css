@@ -245,3 +245,39 @@ main .wsRelated summary {
     min-height: 32px;
   }
 }
+/* Wider screens: words wrap only at spaces (never "Choc/olate"), the name
+   column keeps room for the kulfi picture, and headings wrap inside their
+   own column instead of spilling into the next. */
+@media (min-width: 601px) {
+  /* Values are short (codes, categories, amounts): keep each on one line. */
+  main .kulfiScroll td {
+    white-space: nowrap;
+    word-break: normal;
+    hyphens: none;
+  }
+  /* The name column grows to fit the whole name on one line (table cells
+     ignore min-width, so the link inside sets the size). */
+  main .kulfiScroll td:first-child > a.recordLink {
+    width: max-content;
+    white-space: nowrap;
+  }
+  main .kulfiScroll th,
+  main .kulfiScroll th button {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  main .kulfiScroll th.amountCell button {
+    text-align: right;
+  }
+}
+/* Record lists size columns from their content (names fit on one line);
+   other catalogue tables keep their fixed layout. */
+main .catalog .kulfiScroll table {
+  table-layout: auto;
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  main .kulfiScroll :is(th, td) {
+    padding-inline: 6px;
+  }
+}

@@ -145,3 +145,6 @@ Settings is now a searchable index: a business card (logo, name, Edit) on top, t
 - The report period is saved with the account (migration 0016, user_prefs), so it stays the same across sign-ins, devices and browsers; this device keeps a copy for offline use.
 - Every dropdown draws its arrow 12px inside the edge, in the text colour (dark mode too), with room so text never runs under it.
 - Local development: `npm run db:sample` loads about 3 months of sample trading using the live product list (kept in git-ignored .wrangler/live-catalogue.json); the dev server now applies new migrations and .dev.vars changes without a restart.
+
+## 21 December 2026 • Record tables fit their content
+Record lists (products, daily operations and the others) now size columns from their content: names stay whole on one line, short values such as categories don't wrap, and column headings wrap inside their own column instead of overlapping. Phones keep the card layout.
