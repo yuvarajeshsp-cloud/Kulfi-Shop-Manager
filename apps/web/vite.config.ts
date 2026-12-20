@@ -8,14 +8,27 @@ export default defineConfig(({ mode }) => {
     ...loadEnv(mode, process.cwd(), ""),
     ...process.env,
   });
+  const target = "http://127.0.0.1:" + env.API_PORT;
+  // The API only accepts same-origin calls, so the dev proxy presents its own
+  // origin; cookies stay on 127.0.0.1 because they ignore the port.
+  const api = {
+    target,
+    configure: (proxy: {
+      on: (
+        event: "proxyReq",
+        fn: (req: { setHeader: (k: string, v: string) => void }) => void,
+      ) => void;
+    }) =>
+      proxy.on("proxyReq", (req) => {
+        req.setHeader("origin", target);
+        req.setHeader("host", "127.0.0.1:" + env.API_PORT);
+      }),
+  };
   const server = {
     port: env.WEB_PORT,
     strictPort: true,
     host: "127.0.0.1",
-    proxy: {
-      "/api": "http://127.0.0.1:" + env.API_PORT,
-      "/health": "http://127.0.0.1:" + env.API_PORT,
-    },
+    proxy: { "/api": api, "/health": api },
   };
   return {
     server,

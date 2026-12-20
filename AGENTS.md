@@ -17,6 +17,7 @@ Kulfi Franchise Manager: owner and staff app for a kulfi franchise (catalogue, p
 
 ## Database changes
 - Add a new numbered file in `packages/database/d1/migrations/`; never edit a migration that is already applied.
+- Try it locally first: `npm run dev:setup` (or `npm run db:reset`) applies it to the local D1 database; `npm run dev` runs the app against it.
 - Apply with `npm run db:migrate` (remote D1), then deploy.
 
 ## Before committing

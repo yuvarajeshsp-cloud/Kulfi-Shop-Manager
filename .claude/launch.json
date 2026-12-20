@@ -2,9 +2,30 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "kulfi-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "kulfi-start-local",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "start:local"
+      ],
+      "port": 8787
+    },
+    {
       "name": "kulfi-local",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview"],
+      "runtimeArgs": [
+        "run",
+        "preview"
+      ],
       "port": 5173
     }
   ]

@@ -6,27 +6,40 @@ Owner and staff app for running a kulfi franchise: catalogue, purchases, stock, 
 
 ## Layout
 
-| Path | What it holds |
-|---|---|
-| `apps/web` | React app: screens, locales, PWA and offline storage |
-| `apps/worker` | Cloudflare Worker: auth, API modules, serves the built web app |
-| `packages/shared` | Zod contracts, money, date, sales, settlement and restock helpers |
-| `packages/ui` | Small shared UI primitives |
-| `packages/database/d1` | D1 migrations, schema generator, scoped read helpers |
-| `scripts` | Bundling, local simulator, backup and recovery tools |
-| `tests` | Unit, D1, auth, standalone, backup and browser tests |
-| `docs` | Requirements, architecture, database dictionary, decisions; `docs/history` keeps the original section-by-section delivery notes |
+| Path                   | What it holds                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`             | React app: screens, locales, PWA and offline storage                                                                            |
+| `apps/worker`          | Cloudflare Worker: auth, API modules, serves the built web app                                                                  |
+| `packages/shared`      | Zod contracts, money, date, sales, settlement and restock helpers                                                               |
+| `packages/ui`          | Small shared UI primitives                                                                                                      |
+| `packages/database/d1` | D1 migrations, schema generator, scoped read helpers                                                                            |
+| `scripts`              | Bundling, local simulator, backup and recovery tools                                                                            |
+| `tests`                | Unit, D1, auth, standalone, backup and browser tests                                                                            |
+| `docs`                 | Requirements, architecture, database dictionary, decisions; `docs/history` keeps the original section-by-section delivery notes |
 
 ## Run locally
-Node 24+ and npm 11+.
+
+Node 24+ and npm 11+. Nothing here touches the live database.
 
 ```sh
 npm ci
-npm run build
-npm run preview        # http://127.0.0.1:5173, in-memory D1, test data only
+npm run dev            # web http://127.0.0.1:5173 (hot reload) + API http://127.0.0.1:3100
+npm run db:seed        # in another terminal: made-up demo data
 ```
 
-The local preview never touches the live database.
+`npm run dev` prepares everything on first run: local-only secrets in `.dev.vars` (git-ignored) and a local D1 database in `.wrangler/state`, migrated to the latest schema. Data stays between runs. Sign-in works exactly like production (standalone mode). Demo sign-ins are listed at the top of `scripts/seed.mjs`.
+
+| Command                     | What it does                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `npm run dev`               | API on Cloudflare's local runtime + web app with hot reload; worker changes reload automatically       |
+| `npm run start:local`       | Builds and runs the full app as deployed, on http://127.0.0.1:8787 (PWA, offline, same local database) |
+| `npm run db:seed`           | Adds demo data to an empty local database (`-- http://127.0.0.1:8787` for `start:local`)               |
+| `npm run db:reset`          | Wipes the local database and re-applies all migrations (stop the servers first)                        |
+| `npm run db:query -- "SQL"` | Runs SQL against the local database                                                                    |
+| `npm run dev:setup`         | Only creates `.dev.vars` and applies new migrations locally                                            |
+| `npm run preview`           | Throwaway in-memory copy used by the browser test (data is lost on stop)                               |
+
+Run the nightly payroll job locally with `npm run dev:payroll` while `npm run dev` is running. To try the platform developer login, add `KULFI_DEV_EMAIL` and `KULFI_DEV_PASSWORD` to `.dev.vars`.
 
 ## Test
 
@@ -55,6 +68,7 @@ npm run deploy         # build and deploy the Worker
 - Backup and restore: see `docs/RECOVERY.md` and `npm run test:backup`.
 
 ## Using the app
+
 - **Owner selling:** with no staff or staff absent, choose **Myself (owner)** when allocating stock, then enter returns and close the day from Daily operations.
 - **Kiosk billing:** open **Kiosk**, tap flavours, take Cash or UPI. **Lock kiosk** hides everything else until the 4-digit exit code is entered. At day end, returns and collection are pre-filled from the bills.
 - **Incentives and salary:** on a staff member's page, **Set incentive** adds slabs (e.g. 100+ pieces → ₹50), counted per day or per month; the highest slab reached is paid. Closing a day adds the daily wage and daily incentive automatically; monthly wages and incentives are added on the night after the month ends.

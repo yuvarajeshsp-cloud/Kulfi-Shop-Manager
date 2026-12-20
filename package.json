@@ -23,7 +23,13 @@
     "zod": "^4.6.7"
   },
   "scripts": {
-    "dev": "node scripts/local.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:setup": "node scripts/dev-setup.mjs",
+    "start:local": "npm run build && node scripts/dev-setup.mjs && wrangler dev --ip 127.0.0.1 --port 8787 --test-scheduled",
+    "db:seed": "node scripts/seed.mjs",
+    "db:reset": "node scripts/db-reset.mjs",
+    "db:query": "wrangler d1 execute kulfi --local --command",
+    "dev:payroll": "node scripts/dev-payroll.mjs",
     "build": "npm run check && vite build apps/web && node scripts/bundle.mjs",
     "check": "tsc",
     "preview": "node scripts/local.mjs",
