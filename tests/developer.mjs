@@ -3,13 +3,18 @@
 import { sandbox } from "../scripts/sandbox.mjs";
 import assert from "node:assert/strict";
 const token = crypto.randomUUID().replaceAll("-", "").repeat(2);
+const devPass = "Platform-dev-pass-1";
 const { db, mf } = await sandbox({
   KULFI_AUTH_MODE: "standalone",
   KULFI_SETUP_TOKEN: token,
+  KULFI_DEV_EMAIL: "platform@example.invalid",
+  KULFI_DEV_PASSWORD: devPass,
+  KULFI_DEV_NAME: "Platform Dev",
 });
 const id = () => crypto.randomUUID();
 const owner = { device: id(), cookie: "" },
-  dev = { device: id(), cookie: "" };
+  dev = { device: id(), cookie: "" },
+  plat = { device: id(), cookie: "" };
 async function call(who, route, body = {}, status = 200, extra = {}) {
   const res = await mf.dispatchFetch("https://kulfi.test/api/" + route, {
     method: "POST",
@@ -132,6 +137,62 @@ try {
     401,
   );
   await assert.rejects(() => db.prepare("DELETE FROM developers").run());
+
+  // Platform developer login (KULFI_DEV_*): on by default, self-creating.
+  await call(
+    plat,
+    "login",
+    {
+      role: "owner",
+      login: "platform@example.invalid",
+      secret: "wrong-pass-00",
+    },
+    401,
+  );
+  const first = await call(plat, "login", {
+    role: "owner",
+    login: "PLATFORM@example.invalid",
+    secret: devPass,
+  });
+  assert.equal(first.user.developer, true);
+  assert.equal(first.user.name, "Platform Dev");
+  // Second sign-in reuses the same account (not recreated).
+  await call(plat, "login", {
+    role: "owner",
+    login: "platform@example.invalid",
+    secret: devPass,
+  });
+  assert.equal(
+    (
+      await db
+        .prepare(
+          "SELECT count(*) n FROM users WHERE email='platform@example.invalid'",
+        )
+        .first()
+    ).n,
+    1,
+  );
+  // The owner can remove it, and it is not recreated on next sign-in.
+  const pid = (await call(owner, "developers")).find(
+    (d) => d.email === "platform@example.invalid",
+  ).id;
+  await call(owner, "revokeDeveloper", { id: pid });
+  await call(
+    plat,
+    "login",
+    { role: "owner", login: "platform@example.invalid", secret: devPass },
+    401,
+  );
+  assert.equal(
+    (
+      await db
+        .prepare(
+          "SELECT count(*) n FROM users WHERE email='platform@example.invalid'",
+        )
+        .first()
+    ).n,
+    1,
+  );
   console.log(
     "PASS developer admin: one-time invite, owner access under own name, tools, hidden from staff, owner removes",
   );

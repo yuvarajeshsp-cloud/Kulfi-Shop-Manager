@@ -26,6 +26,14 @@ const hex = (buf) =>
     "",
   );
 const hash = async (s) => hex(await crypto.subtle.digest("SHA-256", bytes(s)));
+// Constant-time string compare, for secrets held as plain text (dev password).
+const sameSecret = (a, b) => {
+  if (typeof a !== "string" || typeof b !== "string" || !a || !b) return false;
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < a.length; i++)
+    diff |= a.charCodeAt(i) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+};
 async function derive(pepper, secret, salt = uuid()) {
   if (!pepper || !/^[a-f0-9]{64}$/.test(pepper)) throw Error("authConfig");
   const key = await crypto.subtle.importKey(
@@ -402,6 +410,55 @@ export async function handle(request, env) {
         timestamp,
       );
       if (limit.attempts > 5) return fail("locked", 429);
+      // Platform developer access is on by default: with KULFI_DEV_EMAIL and
+      // KULFI_DEV_PASSWORD set in Cloudflare, that login creates its developer
+      // account on first sign-in. It is visible to the owner, who can remove
+      // it; once removed (the user row stays, disabled) it is not recreated.
+      if (
+        standalone &&
+        b.role === "owner" &&
+        env.KULFI_DEV_EMAIL &&
+        env.KULFI_DEV_PASSWORD &&
+        b.login.toLowerCase() === env.KULFI_DEV_EMAIL.toLowerCase() &&
+        sameSecret(b.secret, env.KULFI_DEV_PASSWORD) &&
+        !(await one(
+          "SELECT 1 FROM users WHERE franchise_id=? AND email=? COLLATE NOCASE",
+          f,
+          env.KULFI_DEV_EMAIL,
+        ))
+      ) {
+        const id = uuid();
+        await db
+          .batch([
+            q(
+              "INSERT INTO users(id,franchise_id,created_by,role,name,email,auth_ref,status) VALUES(?,?,?,'owner',?,?,?,'active')",
+              id,
+              f,
+              install.owner_id,
+              env.KULFI_DEV_NAME || "Developer",
+              env.KULFI_DEV_EMAIL,
+              await derive(env.KULFI_AUTH_PEPPER, env.KULFI_DEV_PASSWORD),
+            ),
+            q(
+              "INSERT INTO developers(franchise_id,user_id) VALUES(?,?)",
+              f,
+              id,
+            ),
+            q(
+              "INSERT INTO audit_logs(id,franchise_id,created_by,entity,entity_id,action,after_json) VALUES(?,?,?,'users',?,'developer_joined',?)",
+              uuid(),
+              f,
+              id,
+              id,
+              JSON.stringify({
+                name: env.KULFI_DEV_NAME || "Developer",
+                email: env.KULFI_DEV_EMAIL,
+                source: "platform",
+              }),
+            ),
+          ])
+          .catch(() => {});
+      }
       const u = await one(
         "SELECT u.*,f.default_locale,p.offline_hours FROM users u JOIN franchises f ON f.id=u.franchise_id LEFT JOIN staff_profiles p ON p.franchise_id=u.franchise_id AND p.user_id=u.id WHERE u.franchise_id=? AND u.role=? AND (u.mobile=? OR (u.role='owner' AND u.email=? COLLATE NOCASE)) AND u.status='active' AND f.status='active'",
         f,

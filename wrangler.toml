@@ -19,6 +19,12 @@ KULFI_AUTH_MODE = "standalone"
 # Secrets (set with `npx wrangler secret put <NAME>`, never committed):
 #   KULFI_AUTH_PEPPER  64 lowercase hex chars; never change after first owner setup
 #   KULFI_SETUP_TOKEN  at least 32 chars; only needed until the owner is created
+# Optional platform developer login (owner-visible, owner-removable). When set,
+# signing in as Owner with KULFI_DEV_EMAIL + KULFI_DEV_PASSWORD creates the
+# developer account on first use, on every franchise:
+#   KULFI_DEV_EMAIL     platform developer email (not an owner's email)
+#   KULFI_DEV_PASSWORD  12+ chars; the developer's own password
+#   KULFI_DEV_NAME      optional display name (defaults to "Developer")
 
 [[d1_databases]]
 binding = "DB"
