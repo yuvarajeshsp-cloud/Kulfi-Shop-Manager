@@ -1,8 +1,109 @@
-import { flavourBits, flavourColour } from "../../../packages/shared/flavour";
+import {
+  flavourColour,
+  flavourToppings,
+  type Topping,
+} from "../../../packages/shared/flavour";
 
 export type Glyph = { name: string; colour?: string | null; shape?: string };
 
-// A small kulfi drawing in the flavour colour: a stick kulfi or a clay pot.
+// Topping pieces in drawing units: pista slivers, almond flakes, date bits
+// and saffron strands, spread over fixed spots so each picture is stable.
+function Piece({
+  kind,
+  x,
+  y,
+  r,
+}: {
+  kind: Topping;
+  x: number;
+  y: number;
+  r: number;
+}) {
+  const at = `translate(${x} ${y}) rotate(${r})`;
+  if (kind === "saffron")
+    return (
+      <path
+        transform={at}
+        d="M-3.5 0.6c1.4-1.6 3-2 4.6-1.1 1 .6 1.8.4 2.6-.5"
+        fill="none"
+        stroke="#d4401c"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+      />
+    );
+  if (kind === "pista")
+    return (
+      <g transform={at}>
+        <ellipse rx="3.1" ry="1.5" fill="#7fae49" />
+        <ellipse cx="-0.5" cy="-0.3" rx="1.8" ry="0.7" fill="#a9d27a" />
+      </g>
+    );
+  if (kind === "almond")
+    return (
+      <g transform={at}>
+        <path d="M-2.6 1.6 0-2.4 2.6 1.6z" fill="#c78d58" />
+        <path d="M-1.4 1.6 0-.6 1.4 1.6z" fill="#ecd3ab" />
+      </g>
+    );
+  return (
+    <rect
+      transform={at}
+      x="-1.8"
+      y="-1.2"
+      width="3.6"
+      height="2.4"
+      rx="1"
+      fill="#6e3f1f"
+    />
+  );
+}
+function Toppings({
+  kinds,
+  spots,
+}: {
+  kinds: Topping[];
+  spots: [number, number, number][];
+}) {
+  if (!kinds.length) return null;
+  return (
+    <>
+      {spots.map(([x, y, r], i) => (
+        <Piece key={i} kind={kinds[i % kinds.length]} x={x} y={y} r={r} />
+      ))}
+    </>
+  );
+}
+
+const stickSpots: [number, number, number][] = [
+  [41, 24, -20],
+  [57, 22, 25],
+  [49, 33, 10],
+  [39, 42, -30],
+  [60, 40, 15],
+  [47, 50, -15],
+  [59, 56, 30],
+  [41, 61, -10],
+  [52, 66, 5],
+];
+const potSpots: [number, number, number][] = [
+  [41, 28, -15],
+  [51, 26, 20],
+  [60, 29, -30],
+  [46, 31, 10],
+  [56, 32, 5],
+];
+const plateSpots: [number, number, number][] = [
+  [30, 48, -10],
+  [40, 41, 20],
+  [55, 39, -25],
+  [67, 45, 15],
+  [36, 55, 30],
+  [48, 47, -5],
+  [80, 64, 10],
+];
+
+// A small kulfi drawing in the flavour colour: a stick kulfi, a clay pot
+// (kulhad) or sliced plate kulfi, with toppings from the flavour name.
 export function KulfiGlyph({
   item,
   size = 24,
@@ -11,122 +112,139 @@ export function KulfiGlyph({
   size?: number;
 }) {
   const fill = item.colour || flavourColour(item.name);
-  const bits = flavourBits(item.name);
-  const dots = [
-    [10, 9],
-    [14, 12],
-    [11, 15],
-    [15, 7],
-  ];
-  if (item.shape === "plate")
+  const kinds = flavourToppings(item.name);
+  const props = {
+    className: "kulfiGlyph",
+    width: size,
+    height: size,
+    "aria-hidden": true as const,
+    preserveAspectRatio: "xMidYMid meet",
+  };
+  if (item.shape === "pot")
     return (
-      <svg
-        className="kulfiGlyph"
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <ellipse cx="12" cy="16.5" rx="11" ry="4.2" fill="#e9eef0" />
-        <ellipse
-          cx="12"
-          cy="16"
-          rx="11"
-          ry="4.2"
+      <svg {...props} viewBox="8 14 84 84">
+        <path
+          d="M22 30C14 40 12 62 22 78c6 10 18 16 28 16s22-6 28-16c10-16 8-38 0-48z"
+          fill="#e48b60"
+        />
+        <path
+          d="M64 32c12 8 16 30 6 50-4 6-12 10-20 11 12-5 22-17 24-33 2-14-2-22-10-28z"
+          fill="#cd7148"
+        />
+        <path
+          d="M27 42c-4 10-3 22 2 30"
           fill="none"
-          stroke="rgb(0 0 0 / 0.15)"
-          strokeWidth="0.7"
+          stroke="#f4b495"
+          strokeWidth="3"
+          strokeLinecap="round"
         />
-        <path
-          d="M3.5 11.5v2.6c0 2.3 3.8 4.1 8.5 4.1s8.5-1.8 8.5-4.1v-2.6z"
-          fill={fill}
-        />
-        <path
-          d="M3.5 11.5v2.6c0 2.3 3.8 4.1 8.5 4.1s8.5-1.8 8.5-4.1v-2.6"
-          fill="rgb(0 0 0 / 0.12)"
+        <ellipse cx="50" cy="28" rx="31" ry="9" fill="#ee9a71" />
+        <ellipse cx="50" cy="28" rx="26" ry="6.5" fill="#c96d45" />
+        <ellipse cx="50" cy="29" rx="24" ry="5.4" fill={fill} />
+        <ellipse
+          cx="50"
+          cy="29"
+          rx="24"
+          ry="5.4"
+          fill="none"
+          stroke="rgb(0 0 0 / 0.12)"
+          strokeWidth="0.8"
         />
         <ellipse
-          cx="12"
-          cy="11.5"
-          rx="8.5"
-          ry="4"
-          fill={fill}
-          stroke="rgb(0 0 0 / 0.2)"
-          strokeWidth="0.7"
+          cx="44"
+          cy="28"
+          rx="12"
+          ry="2.2"
+          fill="rgb(255 255 255 / 0.3)"
         />
-        <path
-          d="M12 11.5 12 7.5M12 11.5l7 2.2M12 11.5l-7 2.2"
-          stroke="rgb(0 0 0 / 0.18)"
-          strokeWidth="0.7"
-        />
-        {bits.map((c, i) => (
-          <circle
-            key={i}
-            cx={8.5 + i * 3.5}
-            cy={10.5 + (i % 2)}
-            r="0.9"
-            fill={c}
-          />
-        ))}
-        {bits.length > 0 && (
-          <circle cx="15.5" cy="12.6" r="0.9" fill={bits[0]} />
-        )}
+        <Toppings kinds={kinds} spots={potSpots} />
       </svg>
     );
-  return item.shape === "pot" ? (
-    <svg
-      className="kulfiGlyph"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <ellipse cx="12" cy="8" rx="8" ry="3.2" fill={fill} />
-      <path d="M4 8h16l-1.6 3.2H5.6z" fill={fill} />
-      {bits.map((c, i) => (
-        <circle key={i} cx={9 + i * 3} cy={7.6 + (i % 2)} r="0.9" fill={c} />
-      ))}
+  if (item.shape === "plate")
+    return (
+      <svg {...props} viewBox="-2 22 108 80">
+        <ellipse cx="52" cy="74" rx="52" ry="17" fill="#d4dce0" />
+        <ellipse cx="52" cy="71" rx="46" ry="14" fill="#eef2f4" />
+        <path d="M12 50v10c0 10 18 17 40 17s40-7 40-17V50z" fill={fill} />
+        <path
+          d="M12 50v10c0 10 18 17 40 17s40-7 40-17V50z"
+          fill="rgb(0 0 0 / 0.12)"
+        />
+        <ellipse cx="52" cy="50" rx="40" ry="15" fill={fill} />
+        <ellipse
+          cx="52"
+          cy="50"
+          rx="40"
+          ry="15"
+          fill="none"
+          stroke="rgb(0 0 0 / 0.14)"
+          strokeWidth="0.9"
+        />
+        <path d="M52 50h40v10c0 6.5-18 15-40 15z" fill={fill} />
+        <path d="M52 50h40v10c0 6.5-18 15-40 15z" fill="rgb(0 0 0 / 0.22)" />
+        <path d="M52 50h40" stroke="rgb(255 255 255 / 0.5)" strokeWidth="1" />
+        <path d="M60 58v10l38 2V60z" fill={fill} />
+        <path d="M60 58v10l38 2V60z" fill="rgb(0 0 0 / 0.14)" />
+        <path
+          d="M60 58 98 60c0 7-14 12-32 14z"
+          fill={fill}
+          stroke="rgb(0 0 0 / 0.14)"
+          strokeWidth="0.9"
+        />
+        <path
+          d="M52 50V35M52 50 16 56M52 50 26 39"
+          stroke="rgb(0 0 0 / 0.13)"
+          strokeWidth="1"
+        />
+        <path
+          d="M22 44c8-6 20-8 30-8"
+          fill="none"
+          stroke="rgb(255 255 255 / 0.55)"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <Toppings kinds={kinds} spots={plateSpots} />
+      </svg>
+    );
+  return (
+    <svg {...props} viewBox="8 8 84 90">
+      <rect x="44" y="68" width="12" height="28" rx="5" fill="#e3b98a" />
       <path
-        d="M4.5 10.2c0 6 3 10.3 7.5 10.3s7.5-4.3 7.5-10.3z"
-        fill="#b8613a"
-      />
-      <path d="M5 11.6h14" stroke="#8f4527" strokeWidth="1" />
-      <ellipse
-        cx="12"
-        cy="8"
-        rx="8"
-        ry="3.2"
+        d="M47.5 73q1.6 7 0 14M52.5 76q-1.6 6 0 13"
         fill="none"
-        stroke="rgb(0 0 0 / 0.2)"
+        stroke="#c9996a"
         strokeWidth="0.8"
       />
-    </svg>
-  ) : (
-    <svg
-      className="kulfiGlyph"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <rect x="11" y="15" width="2" height="8" rx="1" fill="#c99a5b" />
       <path
-        d="M7.5 6.5C7.5 3.5 9.5 2 12 2s4.5 1.5 4.5 4.5l-.9 9.2c-.1 1-1 1.8-2 1.8h-3.2c-1 0-1.9-.8-2-1.8z"
+        d="M31 20q0-8 8-8h22q8 0 8 8l-2 46q0 6-6 6H39q-6 0-6-6z"
         fill={fill}
-        stroke="rgb(0 0 0 / 0.2)"
-        strokeWidth="0.8"
       />
       <path
-        d="M9.6 5.2c.3-1.3 1.2-2 2.2-2.2"
-        stroke="rgb(255 255 255 / 0.6)"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-        fill="none"
+        d="M61 12q8 0 8 8l-2 46q0 6-6 6h-4q5 0 5-6l2-46q0-7-6-8z"
+        fill="rgb(0 0 0 / 0.1)"
       />
-      {bits.length > 0 &&
-        dots.map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r="0.9" fill={bits[i % bits.length]} />
-        ))}
+      <ellipse
+        cx="50"
+        cy="15.5"
+        rx="17"
+        ry="3.4"
+        fill="rgb(255 255 255 / 0.4)"
+      />
+      <rect
+        x="35.5"
+        y="21"
+        width="5.5"
+        height="40"
+        rx="2.75"
+        fill="rgb(255 255 255 / 0.5)"
+      />
+      <path
+        d="M31 20q0-8 8-8h22q8 0 8 8l-2 46q0 6-6 6H39q-6 0-6-6z"
+        fill="none"
+        stroke="rgb(0 0 0 / 0.14)"
+        strokeWidth="1"
+      />
+      <Toppings kinds={kinds} spots={stickSpots} />
     </svg>
   );
 }

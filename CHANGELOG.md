@@ -155,3 +155,6 @@ Anything that mentions another record now opens it:
 - Dashboard: "Open this day" under the sales trend (open days too), and linked products and staff in the charts.
 - Expense and salary records link their date, staff member and (for expenses taken from takings) the sales day.
 - Day pages link each product; stock history opens what caused each movement (purchase, sales day or shop loss); shop-loss records link the product.
+
+## 21 December 2026 • Kulfi pictures redrawn
+Stick and pot kulfi are redrawn in the owner's reference style (rounded cream body with side shine and wooden stick; round terracotta kulhad with a thick rim), and plate kulfi in the same style with a cut face where the slice was lifted out. Toppings follow the flavour name: pista slivers, almond flakes, date bits and saffron strands for kesar. On computers and tablets, kiosk tiles show a bigger picture above the full name.

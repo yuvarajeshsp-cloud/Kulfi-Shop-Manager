@@ -27,11 +27,13 @@ export const plainKulfi = "#f3e6c4";
 export function flavourColour(name: string) {
   return flavours.find(([re]) => re.test(name))?.[1] ?? plainKulfi;
 }
-// Nut pieces shown on the glyph, from the name (Kesar Pista gets green bits).
-export function flavourBits(name: string) {
-  const bits: string[] = [];
-  if (/pista|pistachio/i.test(name)) bits.push("#7fa346");
-  if (/badam|almond|dry\s*fruit/i.test(name)) bits.push("#c9975a");
-  if (/kaj(oo|u)r|date|dry\s*fruit/i.test(name)) bits.push("#7a4a24");
-  return bits;
+// Toppings drawn on the kulfi picture, from the flavour name.
+export type Topping = "pista" | "almond" | "date" | "saffron";
+export function flavourToppings(name: string): Topping[] {
+  const t: Topping[] = [];
+  if (/pista|pistachio/i.test(name)) t.push("pista");
+  if (/badam|almond|dry\s*fruit/i.test(name)) t.push("almond");
+  if (/kaj(oo|u)r|date|dry\s*fruit/i.test(name)) t.push("date");
+  if (/kesar|saffron/i.test(name)) t.push("saffron");
+  return t;
 }
