@@ -85,21 +85,36 @@ export async function settlementRequest({
     const a = await allocations(),
       cash = await cashRow();
     const last = await q(
+      `SELECT action,after_json FROM audit_logs WHERE franchise_id=? AND entity='daily_sessions' AND entity_id=?
+  AND action IN ('save_review','close_day','add_issue') ORDER BY rowid DESC LIMIT 1`,
+      f,
+      b.id,
+    ).first();
+    // A review saved before the issued stock changed no longer fits the day:
+    // it is sent as "previous" (for its cash figures) instead of reused.
+    const saved = await q(
       `SELECT after_json FROM audit_logs WHERE franchise_id=? AND entity='daily_sessions' AND entity_id=?
   AND action IN ('save_review','close_day') ORDER BY rowid DESC LIMIT 1`,
       f,
       b.id,
     ).first();
+    const stale = last?.action === "add_issue";
+    const shop = await q(
+      "SELECT track_losses FROM franchises WHERE id=?",
+      f,
+    ).first();
     return answer({
       version: s.version,
       status: s.status,
+      track_losses: !!shop?.track_losses,
       cash,
-      review: last ? JSON.parse(last.after_json).review : null,
+      review: saved && !stale ? JSON.parse(saved.after_json).review : null,
+      previous: saved && stale ? JSON.parse(saved.after_json).review : null,
       history: (
         await get(
           `SELECT l.action,l.created_at,l.reason,l.before_json,l.after_json,u.name FROM audit_logs l
       JOIN users u ON u.franchise_id=l.franchise_id AND u.id=l.created_by WHERE l.franchise_id=? AND l.entity='daily_sessions'
-      AND l.entity_id=? AND l.action IN ('report_returns','submit_day','save_review','close_day','reopen_day')
+      AND l.entity_id=? AND l.action IN ('report_returns','submit_day','save_review','close_day','reopen_day','add_issue')
       ORDER BY l.rowid DESC LIMIT 50`,
           f,
           b.id,

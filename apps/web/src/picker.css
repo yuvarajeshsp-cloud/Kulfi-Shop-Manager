@@ -1,0 +1,92 @@
+.productPicker {
+  position: relative;
+  display: block;
+}
+.productPicker .pickerButton.field {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px 6px 9px;
+  background: white;
+  border: 1px solid #bdceca;
+  border-radius: 10px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: start;
+}
+.productPicker .pickerButton > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.productPicker .pickerButton > .placeholder {
+  padding-left: 3px;
+  color: var(--muted, #5c6f6b);
+}
+.productPicker .pickerButton[aria-invalid="true"] {
+  border-color: #b42318;
+}
+.productPicker .pickerList {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  min-width: 240px;
+  max-height: min(340px, 55vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  background: white;
+  border: 1px solid #bdceca;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgb(20 46 44 / 0.16);
+}
+.productPicker .pickerList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.productPicker .pickerList li.active {
+  background: #e6f2ef;
+}
+.productPicker .pickerList li[aria-selected="true"] {
+  font-weight: 700;
+  color: var(--teal);
+}
+.productPicker .pickerList li.group {
+  min-height: 0;
+  padding: 10px 9px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted, #5c6f6b);
+  cursor: default;
+}
+.productPicker .pickerList li > span,
+.productPicker .pickerButton > span {
+  flex: 1;
+  min-width: 0;
+}
+.productPicker .pickerList li > small,
+.productPicker .pickerButton > small {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted, #5c6f6b);
+  font-variant-numeric: tabular-nums;
+}

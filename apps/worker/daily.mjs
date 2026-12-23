@@ -43,13 +43,29 @@ export const dailySchemas = {
       .min(1),
   }),
   acknowledge: z.object({ operation_id: id, id, version }),
+  // Raise issued quantities on a day that is not closed yet (owner only).
+  addIssue: z.object({
+    operation_id: id,
+    id,
+    version,
+    items: z
+      .array(
+        z.strictObject({
+          product_id: id,
+          ledger_version: version,
+          version,
+          qty: z.int().positive().max(999999999),
+        }),
+      )
+      .min(1),
+  }),
 };
 const today = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);
 const staffQuery = `SELECT s.id,u.name,u.role,s.joining_date FROM staff_profiles s JOIN users u ON u.id=s.user_id AND u.franchise_id=s.franchise_id WHERE s.franchise_id=? AND u.role IN ('staff','owner') AND u.status='active' AND s.joining_date<=?`;
 async function options(q, f, day) {
   // Quantities are bounded both by stock on the business date and what is still in the shop.
   const { results } = await q(
-    `SELECT p.id,p.name,p.sku,p.regional_names,p.colour,p.shape,p.selling_paise,p.version,l.lot_id,i.expiry_date,
+    `SELECT p.id,p.name,p.sku,p.regional_names,p.colour,p.shape,(SELECT c.name FROM categories c WHERE c.franchise_id=p.franchise_id AND c.id=p.category_id) category,p.selling_paise,p.version,l.lot_id,i.expiry_date,
  sum(l.shop_delta) available,sum(CASE WHEN l.business_date<=? THEN l.shop_delta ELSE 0 END) on_day,
  sum(CASE WHEN l.business_date<=? THEN l.shop_delta+l.staff_delta ELSE 0 END) held,
  CAST(sum(CASE WHEN l.business_date<=? THEN (l.shop_delta+l.staff_delta)*l.unit_micro ELSE 0 END) AS TEXT) book,
@@ -106,7 +122,7 @@ const sessionSelect = `SELECT d.id,d.business_date,d.version,d.status,u.name FRO
 async function details(q, f, sessions, owner) {
   if (!sessions.length) return [];
   const { results } = await q(
-    `SELECT a.session_id,a.product_id,p.name,p.sku,p.regional_names,p.colour,p.shape,a.selling_paise,sum(a.issued_qty) qty,CASE WHEN count(r.id)=count(*) THEN sum(r.reported_qty) END reported_qty ${owner ? ",a.unit_micro" : ""}
+    `SELECT a.session_id,a.product_id,p.name,p.sku,p.regional_names,p.colour,p.shape,(SELECT c.name FROM categories c WHERE c.franchise_id=p.franchise_id AND c.id=p.category_id) category,a.selling_paise,sum(a.issued_qty) qty,CASE WHEN count(r.id)=count(*) THEN sum(r.reported_qty) END reported_qty ${owner ? ",a.unit_micro" : ""}
  FROM stock_allocations a JOIN products p ON p.franchise_id=a.franchise_id AND p.id=a.product_id
  LEFT JOIN stock_returns r ON r.franchise_id=a.franchise_id AND r.allocation_id=a.id WHERE a.franchise_id=? AND a.session_id IN (SELECT value FROM json_each(?))
  GROUP BY a.session_id,a.product_id ORDER BY p.name COLLATE NOCASE`,
@@ -268,6 +284,8 @@ export async function dailyRequest({
   if (prior) return prior;
   if (path === "reportReturns")
     return reportReturns({ b, f, u, q, db, answer, fail, fingerprint, replay });
+  if (path === "addIssue")
+    return addIssue({ b, f, u, q, db, answer, fail, fingerprint, replay });
   const ack = path === "acknowledge",
     target = ack ? b.id : uuid(),
     result = { id: target, status: ack ? "confirmed" : "allocated" };
@@ -416,6 +434,148 @@ export async function dailyRequest({
     if (
       /negative_shop|NOT NULL constraint failed: (daily_sessions|stock_allocations)/.test(
         msg,
+      )
+    )
+      return fail("changed", 409);
+    throw e;
+  }
+}
+
+// Extra stock for a day that is not closed: the original stock-out stays as it
+// was and the extra is added as its own allocation and issue movement, with
+// an audit entry. If returns were already entered, the extra counts as
+// returned (sales stay as entered; change it on the review if some of it sold)
+// and the day must be reviewed again before closing.
+async function addIssue({ b, f, u, q, db, answer, fail, fingerprint, replay }) {
+  if (u.role !== "owner") return fail("denied", 403);
+  const day = await q(
+    "SELECT id,business_date,status,version,(SELECT count(*) FROM stock_returns r JOIN stock_allocations a ON a.franchise_id=r.franchise_id AND a.id=r.allocation_id WHERE a.franchise_id=d.franchise_id AND a.session_id=d.id) returns FROM daily_sessions d WHERE d.franchise_id=? AND d.id=?",
+    f,
+    b.id,
+  ).first();
+  if (!day) return fail("noEntries", 404);
+  if (day.status === "closed" || day.status === "submitted")
+    return fail("dayClosedForIssue", 409);
+  if (day.version !== b.version)
+    return (await replay()) || fail("changed", 409);
+  if (new Set(b.items.map((i) => i.product_id)).size !== b.items.length)
+    return fail("duplicateLine", 400);
+  const selected = new Map(
+    (await options(q, f, day.business_date)).map((p) => [p.id, p]),
+  );
+  const lines = [];
+  for (const item of b.items) {
+    const p = selected.get(item.product_id);
+    if (!p || p.available < item.qty)
+      return (await replay()) || fail("notEnough", 409);
+    if (p.version !== item.version || p.entries !== item.ledger_version)
+      return (await replay()) || fail("changed", 409);
+    let left = item.qty;
+    for (const lot of p.lots) {
+      const qty = Math.min(lot.qty, left);
+      lines.push({
+        id: uuid(),
+        entry: uuid(),
+        ret: uuid(),
+        product: p.id,
+        version: p.version,
+        entries: p.entries,
+        lot: lot.lot_id,
+        qty,
+        cost: p.unit_micro,
+      });
+      left -= qty;
+      if (!left) break;
+    }
+  }
+  const json = JSON.stringify(lines);
+  const result = { id: b.id, version: b.version + 1 };
+  const log = uuid();
+  try {
+    const [write] = await db.batch([
+      q(
+        `INSERT INTO sync_logs(id,franchise_id,created_by,device_id,operation_id,entity,entity_id,base_version,fingerprint,outcome,result)
+ SELECT ?,?,?,?,?,'daily_sessions',?,?,?,'accepted',? WHERE EXISTS(SELECT 1 FROM daily_sessions WHERE franchise_id=? AND id=? AND version=? AND status NOT IN ('closed','submitted'))`,
+        log,
+        f,
+        u.id,
+        u.device,
+        b.operation_id,
+        b.id,
+        b.version,
+        fingerprint,
+        JSON.stringify(result),
+        f,
+        b.id,
+        b.version,
+      ),
+      // Same selling price as already given out for that product on this day.
+      q(
+        `INSERT INTO stock_allocations(id,franchise_id,created_by,session_id,product_id,lot_id,issued_qty,selling_paise,unit_micro)
+ SELECT json_extract(j.value,'$.id'),?,?,?,p.id,json_extract(j.value,'$.lot'),json_extract(j.value,'$.qty'),
+ coalesce((SELECT x.selling_paise FROM stock_allocations x WHERE x.franchise_id=p.franchise_id AND x.session_id=? AND x.product_id=p.id LIMIT 1),p.selling_paise),json_extract(j.value,'$.cost')
+ FROM json_each(?) j LEFT JOIN products p ON p.franchise_id=? AND p.id=json_extract(j.value,'$.product') AND p.version=json_extract(j.value,'$.version') AND p.status='active'
+ AND (SELECT count(*) FROM stock_ledger l WHERE l.franchise_id=p.franchise_id AND l.product_id=p.id)=json_extract(j.value,'$.entries')
+ WHERE EXISTS(SELECT 1 FROM sync_logs WHERE franchise_id=? AND id=?)`,
+        f,
+        u.id,
+        b.id,
+        b.id,
+        json,
+        f,
+        f,
+        log,
+      ),
+      q(
+        `INSERT INTO stock_ledger(id,franchise_id,created_by,product_id,lot_id,session_id,business_date,kind,qty,unit_micro,source_id,operation_id)
+ SELECT json_extract(j.value,'$.entry'),?,?,a.product_id,a.lot_id,a.session_id,?,'issue',a.issued_qty,a.unit_micro,a.id,a.id
+ FROM json_each(?) j JOIN stock_allocations a ON a.franchise_id=? AND a.id=json_extract(j.value,'$.id') AND a.session_id=?`,
+        f,
+        u.id,
+        day.business_date,
+        json,
+        f,
+        b.id,
+      ),
+      // Returns already entered: the extra is recorded as returned.
+      q(
+        `INSERT INTO stock_returns(id,franchise_id,created_by,allocation_id,reported_qty)
+ SELECT json_extract(j.value,'$.ret'),?,?,json_extract(j.value,'$.id'),json_extract(j.value,'$.qty') FROM json_each(?) j WHERE ?>0`,
+        f,
+        u.id,
+        json,
+        day.returns,
+      ),
+      q(
+        `UPDATE daily_sessions SET version=version+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE franchise_id=? AND id=? AND EXISTS(SELECT 1 FROM sync_logs WHERE franchise_id=? AND id=?)`,
+        f,
+        b.id,
+        f,
+        log,
+      ),
+      q(
+        `INSERT INTO audit_logs(id,franchise_id,created_by,entity,entity_id,action,after_json) SELECT ?,?,?,'daily_sessions',?,'add_issue',? WHERE EXISTS(SELECT 1 FROM sync_logs WHERE franchise_id=? AND id=?)`,
+        uuid(),
+        f,
+        u.id,
+        b.id,
+        JSON.stringify({
+          version: result.version,
+          items: b.items.map((i) => [i.product_id, i.qty]),
+        }),
+        f,
+        log,
+      ),
+    ]);
+    return write.meta.changes
+      ? answer(result)
+      : (await replay()) || fail("changed", 409);
+  } catch (e) {
+    const previous = await replay();
+    if (previous) return previous;
+    if (
+      /negative_shop|NOT NULL constraint failed: stock_allocations/.test(
+        String(e),
       )
     )
       return fail("changed", 409);

@@ -170,3 +170,66 @@ The matka is drawn from the same higher angle as the reference: the rim opening 
 
 ## 20 December 2026 • Pot kulfi shape from the owner's sketch
 The matka now follows the owner's sketch of the reference pot: a wider rim and kulfi opening, sides that widen from under the rim to a sharp edge low on the body, then turn in to a flat base. The raised flower sits on the sloping upper part and the part below the edge is shaded.
+
+## 23 December 2026 • Purchases in whole packs
+Each product now has a pack size (pieces per pack, default 1; migration 0017). The purchase screen asks for the number of packs and shows the pieces and the pack rate, and the database refuses a purchase line that is not a whole number of packs. The purchase price stays per piece, so pack prices never need rounding.
+
+## 23 December 2026 • Purchase entry row and product pictures
+New purchase now has one entry row (product, packs, cost per piece, optional batch and expiry) and an Add to list button that checks the item, moves it to the list below and clears the row, so the form no longer grows with each item. Required fields are marked with *, picking a product fills in its purchase price, and the review shows a picture for each item. Product choices on New purchase and Add shop loss use a picker that shows each kulfi picture, grouped by type and sorted by product code.
+
+## 23 December 2026 • Purchase numbers and supplier invoice later
+Every purchase gets its own running number (Invoice-001, Invoice-002, ...; migration 0018), shown on the form before confirming and in the purchase list, detail, stock movements and purchases report. Supplier and supplier invoice number are optional and can be added or changed later from the purchase detail page; the date, items, amounts and number stay locked once confirmed. The product picker lists stick kulfi first, then pot, then plate.
+
+## 23 December 2026 • Suppliers, reference, default expiry, editable purchase list
+Suppliers have their own list (sidebar, under Purchases; migration 0019) with one default supplier that new purchases start with; a purchase records the chosen supplier plus a free-text Reference, and both can be changed later from the purchase page. The sidebar now shows Daily operations right below Dashboard. On New purchase each item's expiry starts six months after the purchase date (and follows the date if it changes), a product already in the list is no longer offered in the product choice, and each list row has an Edit button that moves the item back into the entry row.
+
+## 23 December 2026 • Purchase optional section
+On New purchase the optional section is now "Expiry and reference (optional)": it holds the expiry date and the purchase reference, and the batch number field is gone.
+
+## 23 December 2026 • Locked purchase cost and price update prompt
+On New purchase the cost per unit comes from the product's purchase price and is read-only; a pencil button unlocks it. When confirming a purchase whose costs differ from the product prices, a Yes/No popup asks whether to update the products' purchase prices too (done in the same step, with price history). Review purchase / Confirm purchase also sits at the top right of the form.
+
+## 23 December 2026 • Pictures on the purchase page
+Each line on a purchase's page now shows its kulfi picture and its quantity in packs (for example 50 packs × 6 = 300 pieces × ₹31).
+
+## 23 December 2026 • Edit products from Products, price change confirmation
+A product's page now has an Edit button when opened from the Products menu too (minimum and target stock, pack size, prices and the rest), and saving returns to that product's page. Changing the purchase or selling price asks first, showing old and new prices; past records keep their old prices.
+
+## 23 December 2026 • Products in one place
+Products and categories now live only under the Products menu: the list has Add product and Categories at the top, and each product or category page has Edit. Settings no longer lists Products or Categories; old Settings links open the Products page instead.
+
+## 23 December 2026 • Pictures in daily operations
+Allocate stock, the issued items on a day's page and the day-close review now show each product's kulfi picture beside its name.
+
+## 23 December 2026 • Pictures in returns and the kiosk bill
+The returns entry form, the provisional sales summary and the kiosk bill lines now show each product's kulfi picture beside its name.
+
+## 23 December 2026 • Edit issued quantity on open days
+A day that is not closed has an "Edit issued quantity" button: type a new, higher quantity for any product (including ones not yet given out) and the extra comes out of shop stock as its own stock-out line with an audit entry; the first stock-out stays in the history. If returns were already entered, the extra counts as returned, so sales stay as entered until the day is reviewed again. Lowering is refused (enter it as returned instead) and closed days must be reopened first. Migration 0020 lets a product's stock batch appear on more than one line of a day.
+
+## 23 December 2026 • Day review after raising issued stock
+Fixed: after raising a day's issued quantity, the review reused the one saved before the change (missing new products and the extra returns), so the day could not be closed. The review now starts again from the current returns, keeps the earlier cash figures, and the change shows in the day's audit history.
+
+## 23 December 2026 • Day page as one table
+A sales day is now one table, one row per product with Issued, Returned, Usable, Lost, Sold and amount side by side, typed in place (including adding products to the day and non-sale reasons), and a panel that stays in view with the totals, cash, variance and Save / Close day. Save raises issued, saves returns and (for the owner's own days, submitted days, or when closing) the cash review, in that order. Step chips show where the day is; the sales chart and history/reopen fold away below. On phones each product is a compact card and Save / Close day stick to the bottom. Also fixed the phone menu labels after Daily moved up.
+
+## 23 December 2026 • Allocate stock in the same layout
+Allocate stock now uses the day-page layout: a table of products (stick, pot, plate by code) with shop stock, price and the quantity to give out, and a panel with the date, seller, live totals (products, pieces, value at selling price) and Review allocation; the review step shows the same table read-only with Edit / Give out stock. On phones the date and seller come first, each product is a card and the button is pinned above the bottom menu.
+
+## 23 December 2026 • Category buttons in daily operations
+Allocate stock and each day's table have a row of category buttons (All, then each category: stick, pot, plate) to show one category at a time, each with a small kulfi picture of its shape; totals still count every product.
+
+## 23 December 2026 • Phone menu with a big Kiosk button
+The phone bottom menu now has Kiosk as a big raised button in the middle for everyone. Owner: Home, Daily, Kiosk, Stock, Staff, with a menu icon in the phone header for the other pages (products, purchases, suppliers, salary, expenses, reports, settings). Staff: Home, Daily (returns), Kiosk, Collection, More. The kiosk also gets the category buttons, and its tiles are ordered stick, pot, plate.
+
+## 23 December 2026 • Day table columns that never overlap
+Product names on the day and Allocate stock tables keep their own column (they wrap whole words if needed) and number boxes keep their size, so names no longer run into the Issued column. The panel moves under the table whenever there is not room for both side by side (with Save / Close day kept on screen), and a table that is still too wide scrolls inside its own box.
+
+## 23 December 2026 • Edit stock button
+On a day's page the Issued column is locked until "Edit stock" is pressed, which turns it into boxes and shows "Add a product to this day"; pressing it again locks it. On a closed day the button opens History and reopen with a note that the day must be reopened first.
+
+## 23 December 2026 • Sold shown only after returns
+Fixed: a day's panel counted everything issued as sold while returns were still blank. Sold and revenue now show "—" until every product's returns are entered, and a product counts as sold only once its return is known.
+
+## 23 December 2026 • Usable and Lost can be hidden
+A shop-wide setting (Settings, Usable and lost columns; migration 0021) shows or hides Usable and Lost on sales days. It is off by default: only Returned is entered and everything returned goes back to stock. After a day is saved, Returned can still be corrected downwards. Days that already have lost pieces keep showing them, and the dashboard's non-sale charts and the lost colour in day charts appear only when something was lost.

@@ -25,7 +25,7 @@ const specs = {
   staffSales: `SELECT u.id user_id,u.role,u.name,sum(s.sessions) sessions,sum(s.sold_qty) qty,sum(s.revenue_paise) revenue,(sum(s.cogs_micro)+5000)/10000 cost,sum(s.revenue_paise)-(sum(s.cogs_micro)+5000)/10000 gross
  FROM v_staff_performance s JOIN staff_profiles p ON p.franchise_id=s.franchise_id AND p.id=s.staff_id JOIN users u ON u.franchise_id=p.franchise_id AND u.id=p.user_id
  WHERE s.franchise_id=? AND s.business_date BETWEEN ? AND ? GROUP BY p.id`,
-  purchases: `SELECT purchase_date day,supplier,coalesce(invoice,'') invoice,total_paise amount,id FROM purchases WHERE franchise_id=? AND purchase_date BETWEEN ? AND ? AND status='confirmed'`,
+  purchases: `SELECT purchase_date day,printf('Invoice-%03d',purchase_no) number,coalesce(supplier,'') supplier,coalesce(invoice,'') invoice,coalesce(reference,'') reference,total_paise amount,id FROM purchases WHERE franchise_id=? AND purchase_date BETWEEN ? AND ? AND status='confirmed'`,
   inventory: `SELECT p.id product_id,p.name,p.sku,p.regional_names,
  coalesce(sum(CASE WHEN i.expiry_date IS NULL OR i.expiry_date>=? THEN l.shop_delta ELSE 0 END),0) shop,
  coalesce(sum(CASE WHEN i.expiry_date IS NULL OR i.expiry_date>=? THEN l.staff_delta ELSE 0 END),0) staff,

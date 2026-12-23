@@ -1,0 +1,627 @@
+.dayDesk {
+  margin-top: 8px;
+}
+.dayDesk .daySteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.dayDesk .daySteps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted, #5c6f6b);
+  background: white;
+}
+.dayDesk .daySteps li.done {
+  border-color: #b9dfd3;
+  background: #e6f4ef;
+  color: var(--teal);
+}
+.dayDesk .deskGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 18px;
+  align-items: start;
+}
+.dayDesk .deskTable {
+  min-width: 0;
+  overflow-x: auto;
+}
+.dayDesk table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.dayDesk thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f1f7f5;
+  padding: 8px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+.dayDesk thead th:first-child {
+  text-align: left;
+}
+.dayDesk tbody th,
+.dayDesk tbody td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  vertical-align: middle;
+}
+.dayDesk tbody th {
+  text-align: left;
+  font-weight: 650;
+  min-width: 150px;
+  white-space: nowrap;
+}
+.dayDesk tbody th small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted, #5c6f6b);
+}
+.dayDesk tbody .glyphLabel {
+  gap: 8px;
+  min-width: max-content;
+}
+.dayDesk td .field {
+  width: 64px;
+  min-height: 36px;
+  margin: 0 auto;
+  padding: 4px 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.dayDesk td.num,
+.dayDesk .cellValue {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.dayDesk tr.bad > * {
+  background: #fdf1ef;
+}
+.dayDesk .lostCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.dayDesk .iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--teal);
+}
+.dayDesk tr.lossLine td {
+  text-align: left;
+  background: #fbfaf5;
+}
+.dayDesk tr.lossLine td > * {
+  display: inline-flex;
+  vertical-align: middle;
+  margin: 0 6px 0 0;
+}
+.dayDesk tr.lossLine .field {
+  width: auto;
+  min-width: 120px;
+  min-height: 34px;
+  margin: 0 6px 0 0;
+}
+.dayDesk tr.lossLine input.field {
+  min-width: 70px;
+  width: 70px;
+}
+.dayDesk .addRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--teal);
+}
+.dayDesk .addRow .productPicker {
+  flex: 1;
+  max-width: 360px;
+}
+.dayDesk .deskPanel {
+  position: sticky;
+  top: 72px;
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 6px 18px rgb(20 46 44 / 0.06);
+}
+.dayDesk .deskTotals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+.dayDesk .deskTotals div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f1f7f5;
+}
+.dayDesk .deskTotals .big {
+  grid-column: 1 / -1;
+  background: #e2f5ee;
+}
+.dayDesk .deskTotals dt {
+  font-size: 12px;
+  color: var(--muted, #5c6f6b);
+}
+.dayDesk .deskTotals dd {
+  white-space: nowrap;
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.dayDesk .deskTotals .big dd {
+  font-size: 22px;
+  color: #074e45;
+}
+.dayDesk .deskCash {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dayDesk .deskCash label {
+  font-size: 12px;
+  font-weight: 650;
+}
+.dayDesk .deskCash .field {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  margin-top: 3px;
+  padding: 5px 8px;
+  border: 1px solid #bdceca;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.dayDesk .deskCash .field[readonly] {
+  background: #f1f7f5;
+}
+.dayDesk .deskVariance {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.dayDesk .deskVariance small {
+  display: block;
+}
+.dayDesk .deskVariance.ok {
+  background: #e2f5ee;
+  color: #074e45;
+}
+.dayDesk .deskVariance.warn {
+  background: #fff3dc;
+  color: #7a4a00;
+}
+.dayDesk .deskActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.dayDesk .deskActions .secondary {
+  background: white;
+  color: var(--teal);
+  border: 1px solid var(--teal);
+}
+.dayDesk .deskHint {
+  color: var(--muted, #5c6f6b);
+}
+@media (max-width: 1399px) {
+  .dayDesk .deskGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dayDesk .deskPanel {
+    position: static;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  .dayDesk .deskPanel > :not(.deskTotals, .deskCash) {
+    grid-column: 1 / -1;
+  }
+}
+/* Phone and narrow tablet: the panel follows the table and its totals and
+   buttons stick to the bottom of the screen. */
+@media (max-width: 900px) {
+  .dayDesk .deskGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dayDesk .deskPanel {
+    position: static;
+  }
+  .dayDesk .deskActions {
+    position: sticky;
+    bottom: 78px;
+    z-index: 3;
+    padding: 8px;
+    margin: 0 -8px;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 -4px 16px rgb(20 46 44 / 0.12);
+  }
+  .dayDesk td .field {
+    width: 52px;
+  }
+}
+.dailyPage .dayMore {
+  margin-top: 18px;
+}
+.dailyPage .dayMore > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--teal);
+  padding: 10px 0;
+}
+.dayDesk .deskNote {
+  margin: -6px 0 10px;
+  font-size: 13px;
+  color: var(--muted, #5c6f6b);
+}
+/* Phone: each product is a compact card. Name and amount on top, then the
+   five numbers side by side with small labels; no sideways scrolling. */
+@media (max-width: 600px) {
+  .dayDesk .deskTable {
+    overflow: visible;
+  }
+  .dayDesk table,
+  .dayDesk tbody {
+    display: block;
+  }
+  .dayDesk thead {
+    display: none;
+  }
+  .dayDesk tbody tr:not(.lossLine) {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px 6px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .dayDesk tbody tr:not(.lossLine) > * {
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+  .dayDesk tbody tr th {
+    grid-column: 1 / 5;
+    min-width: 0;
+  }
+  .dayDesk tbody tr td.amount {
+    grid-column: 5;
+    grid-row: 1;
+    align-self: center;
+    text-align: right;
+    font-size: 15px;
+  }
+  .dayDesk tbody tr td.amount::before {
+    display: none;
+  }
+  .dayDesk tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10.5px;
+    font-weight: 650;
+    color: var(--muted, #5c6f6b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dayDesk td .field {
+    width: 100%;
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .dayDesk .lostCell {
+    min-height: 40px;
+  }
+  .dayDesk tbody td.num:not(.amount) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .dayDesk tbody td.num:not(.amount) {
+    font-size: 16px;
+    line-height: 40px;
+  }
+  .dayDesk tbody td.num:not(.amount)::before {
+    line-height: normal;
+  }
+  .dayDesk tr.lossLine {
+    display: block;
+  }
+  .dayDesk tr.lossLine td {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 8px;
+  }
+  .dayDesk tr.lossLine td > * {
+    margin: 0;
+  }
+  .dayDesk .daySteps {
+    gap: 6px;
+  }
+  .dayDesk .daySteps li {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+  .dayDesk .deskPanel {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .dayDesk .deskPanel > * {
+    grid-column: auto;
+  }
+  .dayDesk .deskTotals {
+    grid-template-columns: 1fr 1fr 1.4fr;
+  }
+  .dayDesk .deskTotals .big {
+    grid-column: auto;
+  }
+  .dayDesk .deskTotals dd {
+    font-size: 16px;
+  }
+  .dayDesk .deskTotals .big dd {
+    font-size: 18px;
+  }
+  .dayDesk .addRow .productPicker {
+    max-width: none;
+  }
+}
+.dayDesk .deskTotals dt {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Allocate stock uses the same desk layout. */
+.allocDesk h2 {
+  margin-bottom: 12px;
+}
+.allocDesk .deskActions .wide {
+  grid-column: 1 / -1;
+}
+.allocDesk .deskCash {
+  grid-template-columns: minmax(0, 1fr);
+}
+.allocDesk td .field {
+  width: 80px;
+}
+@media (max-width: 600px) {
+  .allocDesk tbody tr:not(.lossLine) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .allocDesk tbody tr th {
+    grid-column: 1 / -1;
+  }
+  .allocDesk td .field {
+    width: 100%;
+  }
+  .allocDesk .deskTotals {
+    grid-template-columns: 1fr 1fr 1.4fr;
+  }
+}
+@media (max-width: 900px) {
+  /* Phone/tablet: date and seller first, then the products, then totals and
+     the button pinned above the bottom menu. */
+  .allocDesk .deskPanel {
+    display: contents;
+  }
+  .allocDesk .deskCash {
+    order: -1;
+    grid-template-columns: 1fr 1fr;
+  }
+  .allocDesk .deskTable {
+    order: 0;
+  }
+  .allocDesk .deskTotals {
+    order: 1;
+  }
+  .allocDesk .issueHint,
+  .allocDesk [role="alert"] {
+    order: 2;
+  }
+  .allocDesk .deskActions {
+    order: 3;
+  }
+}
+.catChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.catChips button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+.catChips button[aria-pressed="true"] {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: white;
+}
+.catChips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.catChips button .kulfiGlyph {
+  flex: none;
+}
+@media (max-width: 600px) {
+  /* Two small boxes, then the amount on its own row: fits a 360px phone. */
+  .dayDesk .deskTotals,
+  .allocDesk .deskTotals {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .dayDesk .deskTotals .big,
+  .allocDesk .deskTotals .big {
+    grid-column: 1 / -1;
+  }
+  .dayDesk .deskTotals > div {
+    min-width: 0;
+  }
+}
+
+/* Column widths that never overlap: the name column keeps room and wraps
+   whole words, number boxes keep their size, and a narrow table scrolls
+   sideways inside its own box instead of squeezing. */
+.dayDesk table {
+  min-width: 600px;
+}
+.allocDesk table {
+  min-width: 440px;
+}
+.dayDesk tbody th {
+  min-width: 170px;
+  white-space: normal;
+}
+.dayDesk tbody .glyphLabel {
+  /* Table cells ignore min-width, so the name itself holds the column open. */
+  min-width: 160px;
+}
+.dayDesk tbody .glyphLabel > span {
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+  line-height: 1.25;
+}
+.dayDesk td .field {
+  width: 60px;
+  max-width: none;
+}
+.allocDesk td .field {
+  width: 84px;
+}
+/* Panel under the table on laptops and tablets: keep Save / Close day on
+   screen at the bottom. */
+@media (min-width: 901px) and (max-width: 1399px) {
+  .dayDesk .deskActions {
+    position: sticky;
+    bottom: 12px;
+    z-index: 3;
+    padding: 8px;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 -4px 16px rgb(20 46 44 / 0.12);
+  }
+}
+@media (max-width: 600px) {
+  .dayDesk table,
+  .allocDesk table {
+    min-width: 0;
+  }
+  .dayDesk tbody th,
+  .dayDesk tbody .glyphLabel {
+    min-width: 0;
+  }
+  .dayDesk td .field,
+  .allocDesk td .field {
+    width: 100%;
+  }
+}
+/* The app's list tables use a fixed layout (equal columns); this table must
+   size columns by their content so the name column gets its room. */
+main .catalog .dayDesk table {
+  table-layout: auto;
+}
+/* Balance: the name column gets what it needs, the number columns share the
+   rest evenly. */
+.dayDesk thead th:first-child {
+  width: 26%;
+}
+.dayDesk thead th:not(:first-child) {
+  width: 12%;
+}
+.allocDesk thead th:not(:first-child) {
+  width: 22%;
+}
+.dayDesk .deskTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dayDesk .deskTools .catChips {
+  margin-bottom: 10px;
+}
+.dayDesk .editStock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 0 0 10px auto;
+  padding: 6px 14px;
+  border: 1px solid var(--teal);
+  border-radius: 999px;
+  background: white;
+  color: var(--teal);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.dayDesk .editStock.on {
+  background: var(--teal);
+  color: white;
+}
+/* Usable and Lost hidden (shop setting): four number columns share the room. */
+.dayDesk table.simple {
+  min-width: 480px;
+}
+.dayDesk table.simple thead th:first-child {
+  width: 36%;
+}
+.dayDesk table.simple thead th:not(:first-child) {
+  width: 16%;
+}
+@media (max-width: 600px) {
+  .dayDesk table.simple {
+    min-width: 0;
+  }
+  .dayDesk table.simple tbody tr:not(.lossLine) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .dayDesk table.simple tbody tr th {
+    grid-column: 1 / 3;
+  }
+  .dayDesk table.simple tbody tr td.amount {
+    grid-column: 3;
+  }
+}

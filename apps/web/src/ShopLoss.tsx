@@ -8,6 +8,7 @@ import { Button, Input, Select } from "../../../packages/ui";
 import { reasons, type Reason } from "../../../packages/shared/settlement";
 import { api } from "./access";
 import { AddRecord, Facts } from "./Records";
+import { ProductPicker, byTypeAndCode } from "./ProductPicker";
 import { to as linkTo } from "./links";
 type Lot = {
   product_id: string;
@@ -15,6 +16,9 @@ type Lot = {
   name: string;
   sku: string;
   regional_names: Record<string, string>;
+  colour?: string | null;
+  shape?: string;
+  category?: string | null;
   batch_no: string | null;
   available: number;
   ledger_version: number;
@@ -160,18 +164,18 @@ export function ShopLoss({ record }: { record: string }) {
           <h2>{t("addShopLoss")}</h2>
           <label>
             {t("products")}
-            <Select
-              required
+            <ProductPicker
               value={selected}
-              onChange={(e) => select(e.target.value)}
-            >
-              <option value="">{t("chooseProduct")}</option>
-              {data.map((l) => (
-                <option key={key(l)} value={key(l)}>
-                  {name(l)} · {l.batch_no || "—"} · {l.available}
-                </option>
-              ))}
-            </Select>
+              placeholder={t("chooseProduct")}
+              options={[...data].sort(byTypeAndCode).map((l) => ({
+                value: key(l),
+                label: `${name(l)} · ${l.batch_no || "—"} · ${l.available}`,
+                detail: l.sku,
+                group: l.category ?? undefined,
+                item: l,
+              }))}
+              onChange={select}
+            />
           </label>
           <label>
             {t("quantity")}

@@ -1,4 +1,6 @@
 import { KulfiGlyph } from "./KulfiGlyph";
+import { CategoryChips, categoriesOf } from "./DayDesk";
+import { byTypeAndCode } from "./ProductPicker";
 // Kiosk tap-to-bill for staff and the owner; bills queue offline on both.
 import {
   useCallback,
@@ -260,6 +262,7 @@ export function Kiosk({
   const [message, say] = useState("");
   const [busy, wait] = useState(false);
   const [showBills, setShowBills] = useState(false);
+  const [only, setOnly] = useState("");
   const fitRef = useFitScreen();
 
   const days: Day[] = useMemo(
@@ -288,7 +291,11 @@ export function Kiosk({
   const name = (p: Session["items"][number]) => p.regional_names[lng] || p.name;
   const left = (p: Session["items"][number]) =>
     p.qty - (billed.get(p.product_id) || 0) - (cart[p.product_id] || 0);
-  const lines: (BillLine & { price: number; label: string })[] = day
+  const lines: (BillLine & {
+    price: number;
+    label: string;
+    item: Session["items"][number];
+  })[] = day
     ? day.items
         .filter((p) => cart[p.product_id])
         .map((p) => ({
@@ -296,6 +303,7 @@ export function Kiosk({
           qty: cart[p.product_id],
           price: p.selling_paise,
           label: name(p),
+          item: p,
         }))
     : [];
   const total = lines.reduce((n, l) => n + l.qty * l.price, 0);
@@ -337,25 +345,17 @@ export function Kiosk({
   }
 
   if (staff ? !state.data : !ownerDays && !ownerError) return <Loader />;
+  // Stick first, then pot, then plate; one category at a time if chosen.
+  const allItems = [...(day?.items ?? [])].sort(byTypeAndCode);
+  const items = only ? allItems.filter((p) => p.category === only) : allItems;
   return (
     <div
-      data-cols={
-        (day?.items.length ?? 0) <= 6
-          ? 2
-          : (day?.items.length ?? 0) <= 12
-            ? 3
-            : 4
-      }
+      data-cols={items.length <= 6 ? 2 : items.length <= 12 ? 3 : 4}
       ref={fitRef}
       className={"kiosk" + (locked ? " kioskLocked" : "")}
       style={
         {
-          "--cols":
-            (day?.items.length ?? 0) <= 6
-              ? 2
-              : (day?.items.length ?? 0) <= 12
-                ? 3
-                : 4,
+          "--cols": items.length <= 6 ? 2 : items.length <= 12 ? 3 : 4,
         } as React.CSSProperties
       }
     >
@@ -481,33 +481,40 @@ export function Kiosk({
               </ul>
             </section>
           ) : (
-            <div className="kioskGrid">
-              {day.items.map((p) => {
-                const remaining = left(p);
-                return (
-                  <button
-                    key={p.product_id}
-                    className="kioskItem"
-                    disabled={remaining <= 0}
-                    onClick={() => add(p.product_id, 1)}
-                  >
-                    <strong className="glyphLabel">
-                      <KulfiGlyph item={p} size={32} />
-                      <span className="glyphName">{name(p)}</span>
-                    </strong>
-                    <em>
-                      <span>{money(p.selling_paise)}</span>
-                      <small>
-                        {t("kiosk_left", { n: Math.max(0, remaining) })}
-                      </small>
-                    </em>
-                    {!!cart[p.product_id] && (
-                      <i className="kioskBadge">{cart[p.product_id]}</i>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              <CategoryChips
+                categories={categoriesOf(allItems)}
+                value={only}
+                onChange={setOnly}
+              />
+              <div className="kioskGrid">
+                {items.map((p) => {
+                  const remaining = left(p);
+                  return (
+                    <button
+                      key={p.product_id}
+                      className="kioskItem"
+                      disabled={remaining <= 0}
+                      onClick={() => add(p.product_id, 1)}
+                    >
+                      <strong className="glyphLabel">
+                        <KulfiGlyph item={p} size={32} />
+                        <span className="glyphName">{name(p)}</span>
+                      </strong>
+                      <em>
+                        <span>{money(p.selling_paise)}</span>
+                        <small>
+                          {t("kiosk_left", { n: Math.max(0, remaining) })}
+                        </small>
+                      </em>
+                      {!!cart[p.product_id] && (
+                        <i className="kioskBadge">{cart[p.product_id]}</i>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           )}
           <section className="kioskCart" aria-label={t("kiosk_total")}>
             {!lines.length ? (
@@ -522,7 +529,8 @@ export function Kiosk({
               <ul className="kioskChips">
                 {lines.map((l) => (
                   <li key={l.product_id}>
-                    <span>
+                    <span className="glyphLabel">
+                      <KulfiGlyph item={l.item} size={22} />
                       {l.label} <b>×{l.qty}</b>
                     </span>
                     <button

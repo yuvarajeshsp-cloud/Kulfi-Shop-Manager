@@ -1,14 +1,14 @@
 import { DeveloperAccess } from "./Developer";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
-import { Catalog } from "./Catalog";
 import { Restock } from "./Restock";
 import { Finance } from "./Finance";
-import { About, Backup, Presets } from "./Advanced";
+import { About, Backup, Presets, LossTracking } from "./Advanced";
 import {
   Info,
   Archive,
   Trash2,
+  Columns3,
   Wrench,
   Languages,
   Palette,
@@ -28,7 +28,6 @@ import {
   Smartphone,
   CloudCheck,
   Tags,
-  Package,
   Receipt,
   Search,
   SlidersHorizontal,
@@ -51,7 +50,6 @@ export function SettingsHub({
   const [query, search] = useState("");
   const [section, ...parts] = record.split("/");
   const detail = parts.join("/");
-  if (section === "products") return <Catalog configure record={detail} />;
   if (section === "staff")
     return <Manage configure key={record} user={user} record={detail} />;
   if (section === "coverage" || section === "safety")
@@ -74,6 +72,7 @@ export function SettingsHub({
   if (record === "about") return <About />;
   if (record === "developers") return <DeveloperAccess user={user} />;
   if (record === "reasons") return <Presets />;
+  if (record === "losses") return <LossTracking />;
   if (record === "language")
     return (
       <div className="settingsPage">
@@ -96,13 +95,7 @@ export function SettingsHub({
     [
       "set_products",
       [
-        [
-          "categories",
-          "settings/products/categories",
-          Tags,
-          "set_categoriesHint",
-        ],
-        ["products", "settings/products", Package, "set_productsHint"],
+        ["lossTracking", "settings/losses", Columns3, "set_lossHint"],
         ["lossPresets", "settings/reasons", Trash2, "set_reasonsHint"],
         [
           "rest_settings",

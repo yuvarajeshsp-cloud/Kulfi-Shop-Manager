@@ -7,6 +7,7 @@ import { shopLossSchemas, shopLossRequest } from "./shop-loss.mjs";
 import { settlementSchemas, settlementRequest } from "./settlement.mjs";
 import { dailySchemas, dailyRequest } from "./daily.mjs";
 import { stockRequest, stockSchemas } from "./inventory.mjs";
+import { supplierRequest, supplierSchemas } from "./suppliers.mjs";
 import { catalogSchemas, catalogRequest } from "./catalog.mjs";
 import { kioskSchemas, kioskRequest } from "./kiosk.mjs";
 import { payrollSchemas, payrollRequest } from "./payroll.mjs";
@@ -92,6 +93,7 @@ const schemas = {
   ...financeSchemas,
   ...catalogSchemas,
   ...stockSchemas,
+  ...supplierSchemas,
   ...dailySchemas,
   ...settlementSchemas,
   syncOperation: z.discriminatedUnion("type", [
@@ -157,6 +159,7 @@ const schemas = {
   team: z.object({}),
   profile: z.object({}),
   lossPresets: z.object({}),
+  setTrackLosses: z.object({ version, on: z.boolean() }),
   setLossPresets: z.object({
     version,
     items: z
@@ -851,6 +854,8 @@ export async function handle(request, env) {
       return await dailyRequest({ path, b, f, u, q, db, answer, fail, hash });
     if (Object.hasOwn(stockSchemas, path))
       return await stockRequest({ path, b, f, u, q, db, answer, fail });
+    if (Object.hasOwn(supplierSchemas, path))
+      return await supplierRequest({ path, b, f, u, q, db, answer, fail });
     if (Object.hasOwn(catalogSchemas, path))
       return await catalogRequest({
         path,
@@ -946,14 +951,24 @@ export async function handle(request, env) {
       );
     if (path === "lossPresets") {
       const r = await one(
-        "SELECT version,loss_presets FROM franchises WHERE id=?",
+        "SELECT version,loss_presets,track_losses FROM franchises WHERE id=?",
         f,
       );
       return answer({
         version: r.version,
         items: JSON.parse(r.loss_presets || "[]"),
+        track: !!r.track_losses,
       });
     }
+    if (path === "setTrackLosses")
+      write = q(
+        "UPDATE franchises SET track_losses=?," +
+          touch +
+          " WHERE id=? AND version=?",
+        Number(b.on),
+        f,
+        b.version,
+      );
     if (path === "setLossPresets")
       write = q(
         "UPDATE franchises SET loss_presets=?," +
@@ -1071,7 +1086,9 @@ export async function handle(request, env) {
       uuid(),
       f,
       u.id,
-      path === "defaults" || path === "saveProfile" || path === "setLossPresets"
+      ["defaults", "saveProfile", "setLossPresets", "setTrackLosses"].includes(
+        path,
+      )
         ? "franchises"
         : path === "revoke"
           ? "devices"

@@ -23,6 +23,7 @@ type Product = Category &
     shape?: string;
     min_stock: number;
     target_stock: number;
+    pack_size?: number;
     track_batch: number;
     track_expiry: number;
     photo_ref: string | null;
@@ -102,13 +103,7 @@ function Prices({ id }: { id: string }) {
     </details>
   );
 }
-export function Catalog({
-  record,
-  configure = false,
-}: {
-  record: string;
-  configure?: boolean;
-}) {
+export function Catalog({ record }: { record: string }) {
   const { t, i18n } = useTranslation();
   const [data, set] = useState<Data>(),
     [error, fail] = useState(""),
@@ -119,6 +114,12 @@ export function Catalog({
     record === "categories" || record.startsWith("categories/");
   const key = isCategory ? record.split("/")[1] : record;
   const id = key && key !== "new" ? key : undefined;
+  const [prices, askPrices] = useState<{
+    body: object;
+    status: string;
+    cost: [number, number];
+    selling: [number, number];
+  }>();
   const [editingId, edit] = useState(""),
     [photo, image] = useState<string | null>(null);
   const [nameText, setNameText] = useState("");
@@ -167,7 +168,7 @@ export function Catalog({
     edit("");
     setNameText("");
     location.hash =
-      "#owner/settings/products" + (next === "categories" ? "/categories" : "");
+      "#owner/products" + (next === "categories" ? "/categories" : "");
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -191,6 +192,8 @@ export function Catalog({
         if (!/^\d{1,8}(\.\d{1,2})?$/.test(get(k))) return bad(k, "priceRule");
       for (const k of ["minimum", "target"])
         if (!/^\d{1,10}$/.test(get(k))) return bad(k, "whole");
+      if (!/^[1-9]\d{0,2}$|^1000$/.test(get("pack")))
+        return bad("pack", "packRule");
       if (+get("target") < +get("minimum")) return bad("target", "stockRule");
     }
     const base = {
@@ -206,6 +209,7 @@ export function Catalog({
           selling_paise: paise("selling"),
           min_stock: +get("minimum"),
           target_stock: +get("target"),
+          pack_size: +get("pack"),
           track_batch: values.has("batch"),
           track_expiry: values.has("expiry"),
           status: get("status"),
@@ -218,14 +222,38 @@ export function Catalog({
         }
       : base;
     highlight("");
+    // A changed purchase or selling price is confirmed first, like the
+    // price question when placing a purchase.
+    if (
+      product &&
+      "reference_paise" in body &&
+      (body.reference_paise !== product.reference_paise ||
+        body.selling_paise !== product.selling_paise)
+    )
+      return askPrices({
+        body,
+        status: get("status"),
+        cost: [product.reference_paise, body.reference_paise],
+        selling: [product.selling_paise, body.selling_paise],
+      });
+    await save(body, get("status"));
+  }
+  async function save(body: object, status: string) {
+    askPrices(undefined);
     wait(true);
     fail("");
     try {
       await api(isProduct ? "product" : "category", body);
-      open(isProduct || !categories.length ? "list" : "categories");
       success(true);
-      if (isProduct) filter({ search: "", offset: 0, status: get("status") });
-      else refresh((n) => n + 1);
+      if (product) {
+        // Back to this product's page with the saved values.
+        edit("");
+        refresh((n) => n + 1);
+      } else {
+        open(isProduct || !categories.length ? "list" : "categories");
+        if (isProduct) filter({ search: "", offset: 0, status });
+        else refresh((n) => n + 1);
+      }
     } catch (e) {
       fail(message(e));
     } finally {
@@ -267,7 +295,7 @@ export function Catalog({
               {product && <KulfiGlyph item={product} size={44} />}
               {editing.name}
             </h2>
-            {configure && (
+            {editing && (
               <PageActions>
                 <Button
                   onClick={() => {
@@ -311,6 +339,10 @@ export function Catalog({
                     t("target"),
                     product.target_stock.toLocaleString(i18n.language),
                   ],
+                  [
+                    t("pack"),
+                    (product.pack_size ?? 1).toLocaleString(i18n.language),
+                  ],
                   [t("batch"), t(product.track_batch ? "active" : "disabled")],
                   [
                     t("expiry"),
@@ -352,7 +384,7 @@ export function Catalog({
       {saved && <p role="status">{t("updated")}</p>}
       {view === "list" ? (
         <>
-          {configure && (
+          {
             <PageActions>
               <div className="bar">
                 <button onClick={() => open("categories")}>
@@ -362,15 +394,15 @@ export function Catalog({
                 <AddRecord
                   to={
                     categories.length
-                      ? "settings/products/new"
-                      : "settings/products/categories/new"
+                      ? "products/new"
+                      : "products/categories/new"
                   }
                 >
                   {t(categories.length ? "addProduct" : "addCategory")}
                 </AddRecord>
               </div>
             </PageActions>
-          )}
+          }
           <div className="panel">
             <PageActions start>
               <form
@@ -446,7 +478,7 @@ export function Catalog({
                 status={7}
                 rows={data.items.map((p) => ({
                   id: p.id,
-                  to: (configure ? "settings/products/" : "products/") + p.id,
+                  to: "products/" + p.id,
                   extra: [p.name, ...Object.values(p.regional_names)].join(" "),
                   tone: p.status === "active" ? "good" : "",
                   icon: <KulfiGlyph item={p} size={34} />,
@@ -469,7 +501,7 @@ export function Catalog({
         <>
           <PageActions>
             <div className="bar">
-              <AddRecord to="settings/products/categories/new">
+              <AddRecord to="products/categories/new">
                 {t("addCategory")}
               </AddRecord>{" "}
             </div>
@@ -484,7 +516,7 @@ export function Catalog({
                 headers={[t("categoryName"), t("wsVersion")]}
                 rows={categories.map((c) => ({
                   id: c.id,
-                  to: "settings/products/categories/" + c.id,
+                  to: "products/categories/" + c.id,
                   cells: [c.name, c.version],
                 }))}
               />
@@ -554,30 +586,33 @@ export function Catalog({
                 </label>
               </div>
               <div className="pair">
-                {(["cost", "selling", "minimum", "target"] as const).map(
-                  (k, i) => (
-                    <label key={k}>
-                      {t(k)}
-                      {i < 2 ? " (₹)" : ""}
-                      <Input
-                        name={k}
-                        required
-                        inputMode={i < 2 ? "decimal" : "numeric"}
-                        defaultValue={
-                          product
-                            ? [
-                                (product.reference_paise / 100).toFixed(2),
-                                (product.selling_paise / 100).toFixed(2),
-                                product.min_stock,
-                                product.target_stock,
-                              ][i]
+                {(
+                  ["cost", "selling", "minimum", "target", "pack"] as const
+                ).map((k, i) => (
+                  <label key={k}>
+                    {t(k)}
+                    {i < 2 ? " (₹)" : ""}
+                    <Input
+                      name={k}
+                      required
+                      inputMode={i < 2 ? "decimal" : "numeric"}
+                      defaultValue={
+                        product
+                          ? [
+                              (product.reference_paise / 100).toFixed(2),
+                              (product.selling_paise / 100).toFixed(2),
+                              product.min_stock,
+                              product.target_stock,
+                              product.pack_size ?? 1,
+                            ][i]
+                          : k === "pack"
+                            ? 1
                             : undefined
-                        }
-                      />
-                      {hint(k)}
-                    </label>
-                  ),
-                )}
+                      }
+                    />
+                    {hint(k)}
+                  </label>
+                ))}
               </div>
               <ProductLook
                 key={product?.id ?? "new"}
@@ -678,6 +713,48 @@ export function Catalog({
               {busy ? <Loader small /> : t("save")}
             </Button>
           </div>
+          {prices && (
+            <dialog
+              className="confirmPrices"
+              aria-labelledby="priceChangeTitle"
+              ref={(el) => {
+                if (el && !el.open) el.showModal();
+              }}
+              onCancel={() => askPrices(undefined)}
+            >
+              <h2 id="priceChangeTitle">{t("priceChangeTitle")}</h2>
+              <p>{t("priceChangeText")}</p>
+              <ul>
+                {(
+                  [
+                    ["cost", prices.cost],
+                    ["selling", prices.selling],
+                  ] as const
+                )
+                  .filter(([, [from, to]]) => from !== to)
+                  .map(([k, [from, to]]) => (
+                    <li key={k}>
+                      <span>{t(k)}</span>
+                      <span>
+                        {money(i18n.language, from)} →{" "}
+                        <strong>{money(i18n.language, to)}</strong>
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+              <div className="bar">
+                <button type="button" onClick={() => askPrices(undefined)}>
+                  {t("priceChangeNo")}
+                </button>
+                <Button
+                  type="button"
+                  onClick={() => void save(prices.body, prices.status)}
+                >
+                  {t("priceChangeYes")}
+                </Button>
+              </div>
+            </dialog>
+          )}
         </form>
       )}
     </section>

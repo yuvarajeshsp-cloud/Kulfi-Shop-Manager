@@ -185,8 +185,8 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(page).toHaveURL(/#owner\/settings\/coverage$/);
   await expect(page.locator(".restockPage form")).toBeVisible();
   await page.goto("/#owner/settings");
-  // Settings is a grouped index: 16 links in 5 groups, plus the business card.
-  await expect(page.locator(".hub .recordLink")).toHaveCount(16);
+  // Settings is a grouped index: 15 links in 5 groups, plus the business card.
+  await expect(page.locator(".hub .recordLink")).toHaveCount(15);
   await expect(page.locator(".hub .settingsGroup")).toHaveCount(5);
   await expect(page.locator(".hub .businessCard")).toContainText("Fixture");
   await shot("settingsHub");
@@ -294,14 +294,15 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await checkRoutes();
   await page.locator('aside a[href="#owner/products"]').click();
   await expect(page.locator(".title .finder")).toBeVisible();
-  await expect(page.locator(".title .addRecord")).toHaveCount(0);
-  await page.goto("/#owner/settings/products");
+  await expect(page.locator(".title .addRecord")).toHaveCount(1);
+  await page.goto("/#owner/products");
   const cat = page.locator(".catalog");
   const controls = page.locator(".catalog, .pageActions");
   const press = async (name: string) =>
     controls
       .getByRole("button", { name, exact: true })
       .or(controls.getByRole("link", { name, exact: true }))
+      .first()
       .click();
   await press("Add category");
   await fill({ name: "QA category" });
@@ -360,33 +361,63 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await fill({ selling: "27.50" });
   await cat.locator("[name=status]").selectOption("archived");
   await press("Save");
-  await expect(cat.locator(".record")).toContainText("₹27.50");
-  await cat.locator(".recordLink").first().click();
+  await expect(page.locator("dialog.confirmPrices")).toContainText("₹27.50");
+  await page.getByRole("button", { name: "No, go back" }).click();
+  await expect(cat.locator("[name=selling]")).toHaveValue("27.50");
+  await press("Save");
+  await page.getByRole("button", { name: "Yes, change prices" }).click();
+  await expect(cat.locator(".facts")).toContainText("₹27.50");
   await press("Edit");
   await cat.getByText("Price history").click();
   await expect(cat.locator("tbody tr")).toHaveCount(2);
   await cat.locator("[name=status]").selectOption("active");
   await press("Save");
+  await expect(page.locator("dialog.confirmPrices")).toHaveCount(0);
+  await expect(cat.locator(".facts")).toContainText("₹27.50");
+  await page.goto(page.url().split("#")[0] + "#owner/products");
   await expect(cat.locator(".record")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.locator('aside nav a[href="#owner/inventory"]').click();
   await expect(cat.locator(".wsRow")).toContainText("Out of stock");
-  await page.getByRole("link", { name: "New purchase" }).click();
-  await fill({
-    supplier: "QA supplier",
-    invoice: "INV-01",
-    units0: "10",
-    price0: "12.34",
-  });
-  await cat.locator("[name=product0]").selectOption({ index: 1 });
+  await page.goto(page.url().split("#")[0] + "#owner/suppliers");
+  await press("Add supplier");
+  await fill({ name: "QA supplier" });
+  await shot("supplierAdd");
+  await expect(cat.locator("[name=default]")).toBeChecked();
+  await press("Save");
+  await expect(cat.locator("h2").first()).toContainText("QA supplier");
+  await page.goto(page.url().split("#")[0] + "#owner/purchases/new");
+  await expect(cat.locator("[name=supplier] option:checked")).toHaveText(
+    "QA supplier",
+  );
+  await fill({ invoice: "INV-01", reference: "Van 1" });
   const day = await cat.locator("[name=day]").inputValue();
-  await fill({ expiry0: day });
-  await press("Add another item");
-  await cat.locator("[name=product1]").selectOption({ index: 1 });
-  await fill({ units1: "0", price1: "15.34" });
-  await press("Review purchase");
+  const [y, m, d] = day.split("-").map(Number);
+  const expected = new Date(Date.UTC(y, m + 5, Math.min(d, 28)));
+  await expect(cat.locator("[name=expiry]")).toHaveValue(
+    new RegExp("^" + expected.toISOString().slice(0, 8)),
+  );
+  await cat.locator("[name=product]").click();
+  await cat.getByRole("listbox").getByRole("option").first().click();
+  await expect(cat.locator("[name=price]")).toHaveAttribute("readonly", "");
+  await cat.getByRole("button", { name: "Change cost" }).click();
+  await fill({ units: "10", price: "12.34", expiry: day });
+  await press("Add to list");
+  await expect(cat.locator(".itemList .posting")).toHaveCount(1);
+  await expect(cat.locator("[name=units]")).toHaveValue("");
+  await cat.locator("[name=product]").click();
+  await expect(cat.getByRole("listbox").getByRole("option")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await cat.getByRole("button", { name: /^Edit item/ }).click();
+  await expect(cat.locator(".itemList .posting")).toHaveCount(0);
+  await expect(cat.locator("[name=units]")).toHaveValue("10");
+  await fill({ units: "0", price: "14.59" });
+  await press("Add to list");
   await expect(cat.locator("[role=alert]")).toBeVisible();
-  await fill({ units1: "30" });
+  await press("Review purchase");
+  await expect(cat.locator("[role=alert]")).toContainText("not in the list");
+  await fill({ units: "40" });
+  await press("Add to list");
   await expect(cat.locator(".bill")).toContainText("₹583.60");
   await check();
   await shot("purchase");
@@ -396,15 +427,22 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(cat.locator("[name=invoice]")).toHaveValue("INV-01");
   await press("Review purchase");
   await expect(cat.locator(".reviewSummary")).toContainText("INV-01");
+  await shot("purchaseReview");
   await context.setOffline(true);
-  await expect(
-    cat.getByRole("button", { name: "Confirm purchase" }),
-  ).toBeDisabled();
+  for (const confirmButton of await cat
+    .getByRole("button", { name: "Confirm purchase" })
+    .all())
+    await expect(confirmButton).toBeDisabled();
   await context.setOffline(false);
   await expect(cat.locator(".reviewSummary")).toContainText("INV-01");
-  await expect(cat.locator(".posting")).toHaveCount(2);
+  await expect(cat.locator(".posting")).toHaveCount(1);
   await press("Confirm purchase");
-  await expect(cat.locator(".recordLink")).toContainText("INV-01");
+  await expect(page.locator("dialog.confirmPrices")).toContainText("₹14.59");
+  await page.getByRole("button", { name: "Yes, update products" }).click();
+  await expect(cat.locator(".recordLink")).toContainText("Invoice-001");
+  await page.goto(page.url().split("#")[0] + "#owner/products");
+  await expect(page.locator("main table")).toContainText("₹14.59");
+  await page.goto(page.url().split("#")[0] + "#owner/purchases");
   await page.locator('aside nav a[href="#owner/purchases"]').click();
   await expect(cat.locator("[name=supplier]")).toHaveCount(0);
   await expect(
@@ -412,24 +450,33 @@ test("fresh disposable setup through staff offline sign-in", async ({
   ).toBeVisible();
   await shot("purchaseList");
   await cat.locator(".recordLink").press("Enter");
-  await expect(cat.locator(".invoice .posting")).toHaveCount(2);
+  await expect(cat.locator(".invoice .posting")).toHaveCount(1);
   await expect(cat.locator(".invoice .bill")).toContainText("₹583.60");
   await expect(cat.locator(".invoice")).toContainText("QA supplier");
   await check();
   await shot("purchaseDetail");
+  await expect(cat.locator(".invoice h2").first()).toContainText("Invoice-001");
+  await press("Change supplier and invoice");
+  await cat.locator(".supplierInvoice [name=invoice]").fill("INV-01B");
+  await press("Save");
+  await expect(cat.locator(".invoice")).toContainText("INV-01B");
+  await press("Change supplier and invoice");
+  await cat.locator(".supplierInvoice [name=invoice]").fill("INV-01");
+  await press("Save");
+  await expect(cat.locator(".invoice")).toContainText("INV-01");
   await page.reload();
   await expect(cat.locator(".invoice")).toContainText("INV-01");
   await page.locator("main a.back").click();
   await press("Add new purchase");
   await expect(cat.locator("[name=supplier]")).toBeVisible();
   await page.goBack();
-  await expect(cat.locator(".recordLink")).toContainText("INV-01");
+  await expect(cat.locator(".recordLink")).toContainText("Invoice-001");
   await page.locator('aside nav a[href="#owner/inventory"]').click();
   await expect(cat.locator(".wsRow")).toContainText("₹14.59");
   await expect(cat.locator(".stats")).toContainText("₹583.60");
   await expect(cat.locator(".wsRow")).toContainText("Expires within 7 days");
   await cat.locator(".recordLink").first().click();
-  await expect(cat.locator(".wsRow")).toHaveCount(2);
+  await expect(cat.locator(".wsRow")).toHaveCount(1);
   await check();
   await shot("inventory");
   await page.setViewportSize({ width: 360, height: 800 });
@@ -500,8 +547,8 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await page.locator("[name=staff]").selectOption({ label: "Test staff" });
   await cat.locator("[name^=qty-]").fill("32");
   await press("Review allocation");
-  await expect(cat.locator(".issuedRow")).toContainText("₹14.59");
-  await expect(cat.locator(".issuedRow")).toContainText("₹27.50");
+  await expect(cat.locator(".allocDesk table")).toContainText("32");
+  await expect(cat.locator(".allocDesk table")).toContainText("₹27.50");
   await check();
   await shot("allocationReview");
   await press("Confirm allocation");
@@ -509,13 +556,15 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await page.locator("main a.back").click();
   await expect(cat.locator(".recordLink")).toHaveCount(1);
   await cat.locator(".recordLink").press("Enter");
-  await expect(cat.locator(".issueTotal")).toContainText("32");
-  await press("Enter returns");
-  await cat.locator("[name^=ret-]").fill("5");
-  await expect(cat.locator(".returnEntry")).toContainText("₹742.50");
+  // The day is one table: type returns in place, totals update beside it.
+  await expect(cat.locator(".deskTotals")).toContainText("32");
+  await cat.getByLabel("Returned quantity · QA product").fill("5");
+  await expect(cat.locator(".deskTotals")).toContainText("₹742.50");
+  // Usable and Lost are hidden until the shop setting is turned on.
+  await expect(cat.locator(".deskTable thead th")).toHaveCount(5);
+  await expect(cat.getByLabel(/^Verified usable return/)).toHaveCount(0);
   await check();
   await shot("ownerEntry");
-  await press("Go back");
   await page.locator('aside nav a[href="#owner/inventory"]').click();
   await expect(cat.locator(".stats strong")).toHaveText([
     "8",
@@ -668,7 +717,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
     "Stock received",
   );
   await panel.locator(".dailyPage .recordLink").first().click();
-  await expect(panel.locator(".returnSummary")).toContainText("₹687.50");
+  await expect(panel.locator(".deskTotals")).toContainText("₹687.50");
   await panel.screenshot({
     path: "test-results/ownerReturns.png",
     fullPage: true,
@@ -676,11 +725,11 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(panel.locator(".dailyPage")).toContainText(
     "Returns last updated by · Test staff",
   );
-  await panel.getByRole("button", { name: "Edit returns" }).click();
-  await expect(panel.locator("[name^=ret-]")).toHaveValue("7");
-  await panel.locator("[name^=ret-]").fill("8");
-  await panel.getByRole("button", { name: "Save returns" }).click();
-  await expect(panel.locator(".returnSummary")).toContainText("₹660");
+  const returned = panel.getByLabel("Returned quantity · QA product");
+  await expect(returned).toHaveValue("7");
+  await returned.fill("8");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(panel.locator(".deskTotals")).toContainText("₹660");
   await expect(
     panel.getByText("Returns last updated by · Test", { exact: true }),
   ).toBeVisible();
@@ -731,33 +780,54 @@ test("fresh disposable setup through staff offline sign-in", async ({
     await cat.getByRole("button", { name: "Submit day" }).click();
     await submission;
   } else expect(replay.ok()).toBeTruthy();
+  const setting = await admin.newPage();
+  await setting.goto("/#owner/settings/losses");
+  await setting.getByLabel("Show Usable and Lost on sales days").click();
+  await expect(setting.locator("main")).toContainText("Changes saved");
+  await setting.reload();
+  await expect(
+    setting.getByLabel("Show Usable and Lost on sales days"),
+  ).toBeChecked();
+  await setting.close();
   await panel.reload();
-  await panel.getByRole("button", { name: "Review day" }).click();
-  const review = panel.locator(".reviewForm");
+  const review = panel.locator(".dayDesk");
+  await expect(review.locator(".deskTable thead th")).toHaveCount(7);
   await expect(review.getByLabel("Reported cash")).toHaveValue("500.00");
-  await review.getByRole("button", { name: "Add non-sale stock" }).click();
+  await review
+    .getByRole("button", { name: "Add non-sale stock · QA product" })
+    .click();
   await review.getByLabel("Non-sale reason").selectOption("damaged");
   await review.getByLabel("Quantity", { exact: true }).fill("2");
-  await review.getByLabel("Verified usable return").fill("6");
+  await review.getByLabel("Verified usable return · QA product").fill("6");
   await review.getByLabel("Cash handed over").fill("490.00");
   await review.getByLabel("Verified UPI").fill("160.00");
   await review.getByLabel("Approved expenses from cash").fill("10.00");
   await review.getByLabel("Expense category").fill("Petrol");
-  await expect(review).toContainText("₹660");
+  await expect(review.locator(".deskTotals")).toContainText("₹660");
   await panel.screenshot({
     path: "test-results/ownerReview.png",
     fullPage: true,
   });
-  await review.getByRole("button", { name: "Save review" }).click();
-  await panel.getByRole("button", { name: "Review day" }).click();
+  await panel.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await panel.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await panel.screenshot({ path: "test-results/ownerReviewMobile.png" });
+  await panel.setViewportSize({ width: 1280, height: 800 });
+  await review.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(panel.locator(".daySteps li.done")).toContainText([
+    "Stock out",
+    "Returns",
+    "Cash checked",
+  ]);
+  await panel.reload();
   await expect(
-    panel.locator(".reviewForm").getByLabel("Verified usable return"),
+    panel.getByLabel("Verified usable return · QA product"),
   ).toHaveValue("6");
   panel.once("dialog", (d) => d.accept());
   await panel.getByRole("button", { name: "Close day", exact: true }).click();
   await expect(panel.locator(".dailyPage")).toContainText("Closed");
-  await panel.getByRole("button", { name: "View settlement" }).click();
-  await expect(panel.locator(".reviewTotals")).toContainText("₹660");
+  await expect(panel.locator(".deskTotals")).toContainText("₹660");
   const analytics = await admin.newPage();
   await analytics.goto("/#owner/dashboard");
   await expect(
@@ -797,10 +867,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   });
   await analytics.close();
 
-  await panel
-    .locator(".settlement")
-    .getByRole("button", { name: "Go back" })
-    .click();
+  await panel.getByText("History and reopen").click();
   await panel.getByRole("button", { name: "Reopen day" }).click();
   await panel.getByLabel("Reason for reopening").fill("Correct damaged count");
   panel.once("dialog", (d) => d.accept());
@@ -809,6 +876,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
     .getByRole("button", { name: "Reopen day" })
     .click();
   await expect(panel.locator(".dailyPage")).toContainText("Reopened");
+  await panel.getByText("History and reopen").click();
   await panel.getByRole("button", { name: "Audit history" }).click();
   await expect(panel.locator(".settlement")).toContainText(
     "Correct damaged count",

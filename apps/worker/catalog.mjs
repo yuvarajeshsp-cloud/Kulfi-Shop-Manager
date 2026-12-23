@@ -42,6 +42,7 @@ export const catalogSchemas = {
       .nullable()
       .default(null),
     shape: z.enum(["stick", "pot", "plate"]).default("stick"),
+    pack_size: z.int().min(1).max(1000).default(1),
   }),
 };
 export async function catalogRequest({
@@ -62,7 +63,7 @@ export async function catalogRequest({
         f,
       ),
       q(
-        "SELECT id,name,sku,version,category_id,regional_names,reference_paise,selling_paise,min_stock,target_stock,track_batch,track_expiry,photo_ref,status,colour,shape FROM products WHERE franchise_id=? AND ((? IS NOT NULL AND id=?) OR (? IS NULL AND status=? AND (instr(lower(name||' '||sku),lower(?))>0 OR EXISTS (SELECT 1 FROM json_each(regional_names) WHERE instr(lower(value),lower(?))>0)))) ORDER BY name COLLATE NOCASE,id LIMIT 21 OFFSET ?",
+        "SELECT id,name,sku,version,category_id,regional_names,reference_paise,selling_paise,min_stock,target_stock,track_batch,track_expiry,photo_ref,status,colour,shape,pack_size FROM products WHERE franchise_id=? AND ((? IS NOT NULL AND id=?) OR (? IS NULL AND status=? AND (instr(lower(name||' '||sku),lower(?))>0 OR EXISTS (SELECT 1 FROM json_each(regional_names) WHERE instr(lower(value),lower(?))>0)))) ORDER BY name COLLATE NOCASE,id LIMIT 21 OFFSET ?",
         f,
         b.id ?? null,
         b.id ?? null,
@@ -113,6 +114,7 @@ export async function catalogRequest({
         status: b.status,
         colour: b.colour,
         shape: b.shape,
+        pack_size: b.pack_size,
         ...(!b.id ? { safety_stock: 0 } : {}),
       }
     : { name: b.name, status: "active" };

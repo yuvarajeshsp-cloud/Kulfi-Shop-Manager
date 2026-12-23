@@ -1,4 +1,5 @@
 import { KulfiGlyph } from "./KulfiGlyph";
+import { ProductPicker, byTypeAndCode } from "./ProductPicker";
 import { BarList } from "./Charts";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
@@ -10,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import {
   Plus,
   Trash2,
+  Pencil,
   TriangleAlert,
   History,
   PackageCheck,
@@ -28,6 +30,9 @@ type Product = {
   status: string;
   version: number;
   min_stock: number;
+  pack_size?: number;
+  reference_paise?: number;
+  category?: string | null;
   track_batch: number;
   track_expiry: number;
   shop: number;
@@ -42,7 +47,13 @@ type Product = {
     batch_no: string | null;
   }[];
 };
-type Snapshot = { today: string; products: Product[]; total_paise: number };
+type Snapshot = {
+  today: string;
+  products: Product[];
+  total_paise: number;
+  next_number?: string;
+  suppliers?: { id: string; name: string; is_default: number }[];
+};
 type Movement = {
   id: string;
   purchase_id: string | null;
@@ -58,12 +69,16 @@ type Movement = {
   reversal_of: string | null;
   invoice: string | null;
   supplier: string | null;
+  number: string | null;
 };
 type Receipt = {
   id: string;
+  version?: number;
   purchase_date: string;
-  supplier: string;
-  invoice: string;
+  supplier: string | null;
+  invoice: string | null;
+  number: string;
+  reference?: string | null;
   total_paise: number;
 };
 const errorKey = (e: unknown) => (e instanceof Error ? e.message : "service");
@@ -89,8 +104,14 @@ function useLabels() {
       p.regional_names[lang] || p.name,
   };
 }
+type SupplierRow = { id: string; name: string; status: string };
 type Invoice = Receipt & {
-  items: (Pick<Product, "id" | "name" | "sku" | "regional_names"> & {
+  supplier_id: string | null;
+  reference: string | null;
+  items: (Pick<
+    Product,
+    "id" | "name" | "sku" | "regional_names" | "colour" | "shape" | "pack_size"
+  > & {
     product_id: string;
     qty: number;
     unit_paise: number;
@@ -101,7 +122,10 @@ type Invoice = Receipt & {
 function InvoiceDetails({ id }: { id: string }) {
   const { t, date, qty, title, amount } = useLabels();
   const [invoice, set] = useState<Invoice>(),
-    [error, fail] = useState("");
+    [error, fail] = useState(""),
+    [editing, setEditing] = useState(false),
+    [saving, setSaving] = useState(false),
+    [suppliers, setSuppliers] = useState<SupplierRow[]>();
   useEffect(() => {
     let active = true;
     api<Invoice>("purchaseDetails", { id })
@@ -116,23 +140,126 @@ function InvoiceDetails({ id }: { id: string }) {
     };
   }, [id]);
   if (!invoice) return <p role="status">{error ? t(error) : <Loader />}</p>;
+  const pending = !invoice.supplier || !invoice.invoice;
+  const openEditor = () => {
+    setEditing(true);
+    if (!suppliers)
+      api<{ rows: SupplierRow[] }>("suppliers")
+        .then((r) => setSuppliers(r.rows))
+        .catch((e) => fail(errorKey(e)));
+  };
+  async function save(form: HTMLFormElement) {
+    const get = (k: string) =>
+      (form.elements.namedItem(k) as HTMLInputElement).value.trim() || null;
+    setSaving(true);
+    fail("");
+    try {
+      await api("purchaseInvoice", {
+        id,
+        version: invoice!.version,
+        supplier_id: get("supplier_id"),
+        invoice: get("invoice"),
+        reference: get("reference"),
+      });
+      set(await api<Invoice>("purchaseDetails", { id }));
+      setEditing(false);
+    } catch (e) {
+      fail(errorKey(e));
+    }
+    setSaving(false);
+  }
   return (
     <article className="panel invoice">
-      <h2>
-        {t("invoice")} · {invoice.invoice}
-      </h2>
+      <h2>{invoice.number}</h2>
       <Facts
         items={[
-          [t("supplier"), invoice.supplier],
-          [t("invoice"), invoice.invoice],
+          [t("purchaseNo"), invoice.number],
+          [t("supplier"), invoice.supplier || t("notYet")],
+          [t("supplierInvoice"), invoice.invoice || t("notYet")],
+          [t("reference"), invoice.reference || "—"],
           [t("purchaseTotal"), amount(invoice.total_paise)],
           [t("quantity"), qty(invoice.items.reduce((a, b) => a + b.qty, 0))],
           [t("purchaseDate"), date(invoice.purchase_date)],
         ]}
       />
+      {editing && !suppliers ? (
+        error ? (
+          <p role="alert">{t(error)}</p>
+        ) : (
+          <Loader small />
+        )
+      ) : editing ? (
+        <form
+          className="entry supplierInvoice"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save(e.currentTarget);
+          }}
+        >
+          <fieldset className="purchaseFields" disabled={saving}>
+            <label>
+              {t("supplier")}
+              <Select
+                name="supplier_id"
+                defaultValue={invoice.supplier_id ?? ""}
+              >
+                <option value="">—</option>
+                {(suppliers ?? [])
+                  .filter(
+                    (x) =>
+                      x.status === "active" || x.id === invoice.supplier_id,
+                  )
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+              </Select>
+            </label>
+            <label>
+              {t("supplierInvoice")}
+              <Input
+                name="invoice"
+                maxLength={120}
+                defaultValue={invoice.invoice ?? ""}
+              />
+            </label>
+            <label>
+              {t("reference")}
+              <Input
+                name="reference"
+                maxLength={120}
+                defaultValue={invoice.reference ?? ""}
+              />
+            </label>
+          </fieldset>
+          {error && <p role="alert">{t(error)}</p>}
+          <div className="bar">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                setEditing(false);
+                fail("");
+              }}
+            >
+              {t("cancel")}
+            </button>
+            <Button type="submit" disabled={saving}>
+              {saving ? <Loader small /> : t("save")}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <button type="button" className="addLine" onClick={openEditor}>
+          {t(pending ? "addSupplierInvoice" : "editSupplierInvoice")}
+        </button>
+      )}
       <h2>{t("products")}</h2>
       {invoice.items.map((line) => (
         <div className="posting" key={line.id}>
+          <KulfiGlyph item={line} size={36} />
           <div>
             <strong>
               <a href={"#owner/inventory/" + line.product_id}>
@@ -140,7 +267,14 @@ function InvoiceDetails({ id }: { id: string }) {
               </a>
             </strong>
             <small>
-              {qty(line.qty)} × {amount(line.unit_paise)}
+              {(line.pack_size ?? 1) > 1 && line.qty % line.pack_size! === 0
+                ? t("packCount", {
+                    packs: qty(line.qty / line.pack_size!),
+                    size: qty(line.pack_size!),
+                    pieces: qty(line.qty),
+                  })
+                : qty(line.qty)}{" "}
+              × {amount(line.unit_paise)}
             </small>
             {line.batch_no && (
               <small>
@@ -201,13 +335,20 @@ function Records({ product }: { product?: string }) {
               t("heldQty"),
               t("cost"),
               t("batchNo"),
-              t("invoice"),
+              t("purchaseNo"),
               t("supplier"),
               t("expiryDate"),
             ]
-          : [t("invoice"), t("supplier"), t("purchaseDate"), t("purchaseTotal")]
+          : [
+              t("purchaseNo"),
+              t("supplier"),
+              t("supplierInvoice"),
+              t("reference"),
+              t("purchaseDate"),
+              t("purchaseTotal"),
+            ]
       }
-      numeric={product ? [2, 3, 4] : [3]}
+      numeric={product ? [2, 3, 4] : [5]}
       rows={data.rows.map((r) =>
         "business_date" in r
           ? {
@@ -228,7 +369,7 @@ function Records({ product }: { product?: string }) {
                 r.staff_delta,
                 cost(r.unit_micro),
                 r.batch_no || "—",
-                r.invoice || "—",
+                r.number || "—",
                 r.supplier || "—",
                 r.expiry_date || "—",
               ],
@@ -237,8 +378,10 @@ function Records({ product }: { product?: string }) {
               id: r.id,
               to: "purchases/" + r.id,
               cells: [
-                r.invoice,
-                r.supplier,
+                r.number,
+                r.supplier || "—",
+                r.invoice || "—",
+                r.reference || "—",
                 r.purchase_date,
                 amount(r.total_paise),
               ],
@@ -255,24 +398,43 @@ const blank = () => ({
   batch: "",
   expiry: "",
 });
+type Line = ReturnType<typeof blank>;
+// Default expiry: six months after the purchase date (end of month if the
+// day does not exist, e.g. 31 Aug -> 28 Feb).
+const sixMonths = (day: string) => {
+  const [y, m, d] = day.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m + 6, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m + 5, Math.min(d, last)))
+    .toISOString()
+    .slice(0, 10);
+};
 const paise = (s: string) => {
   const [a, b = ""] = s.split(".");
   return Number(a) * 100 + Number(b.padEnd(2, "0"));
 };
+const wholePacks = /^[1-9]\d{0,8}$/,
+  rupees = /^\d{1,8}(\.\d{1,2})?$/;
 function focusReview(el: HTMLDivElement | null) {
   el?.focus();
 }
 // Keep an in-progress owner receipt in this tab across temporary network locks.
 // Never persist supplier costs into the shared staff offline store.
 type Draft = {
-  lines: ReturnType<typeof blank>[];
+  lines: Line[];
+  entry?: Line;
   day: string;
-  summary: { supplier: string; invoice: string };
+  summary: Summary;
   op: string;
   review: boolean;
   versions: Record<string, number>;
 };
 const drafts = new Map<string, Draft>();
+type Summary = {
+  supplier_id?: string;
+  supplier: string;
+  invoice: string;
+  reference?: string;
+};
 function Purchase({
   scope,
   data,
@@ -296,103 +458,147 @@ function Purchase({
     };
   }, []);
   const [draft] = useState(() => drafts.get(scope) || initial);
-  const [summary, describe] = useState(
-    draft?.summary ?? { supplier: "", invoice: "" },
-  );
-  const options = data.products.filter((p) => p.status === "active");
-  const stale = !!draft?.lines.some(
-    (l) =>
-      l.product &&
-      draft.versions[l.product] !==
-        options.find((p) => p.id === l.product)?.version,
-  );
-  const [lines, update] = useState(
-      () =>
-        draft?.lines.map((l) =>
-          options.some(
-            (p) =>
-              p.id === l.product && p.version === draft.versions[l.product],
-          )
-            ? l
-            : { ...l, product: "" },
-        ) ?? [blank()],
+  const [summary, describe] = useState((): Summary => {
+    // A new purchase (or a draft saved before suppliers existed) starts
+    // with the default supplier.
+    const fallback = data.suppliers?.find((x) => x.is_default)?.id ?? "";
+    const saved = draft?.summary;
+    return saved
+      ? { ...saved, supplier_id: saved.supplier_id ?? fallback }
+      : { supplier_id: fallback, supplier: "", invoice: "", reference: "" };
+  });
+  const options = data.products
+    .filter((p) => p.status === "active")
+    .sort(byTypeAndCode);
+  const current = (l: Line) =>
+    options.some(
+      (p) => p.id === l.product && p.version === draft?.versions[l.product],
+    );
+  const complete = (l: Line) =>
+    !!l.product && wholePacks.test(l.units) && rupees.test(l.price);
+  const stale = !!draft?.lines.some((l) => l.product && !current(l));
+  // Items already added to the list; the entry row holds the item being typed.
+  const [lines, update] = useState<Line[]>(
+      () => draft?.lines.filter((l) => complete(l) && current(l)) ?? [],
     ),
+    [entry, setEntry] = useState<Line>(() => {
+      const e = draft?.entry ??
+        draft?.lines.find((l) => !complete(l)) ?? {
+          ...blank(),
+          expiry: sixMonths(draft?.day ?? data.today),
+        };
+      return e.product && !current(e) ? { ...e, product: "" } : e;
+    }),
     [day, setDay] = useState(draft?.day ?? data.today),
-    [review, confirm] = useState(!stale && !!draft?.review),
+    [review, confirm] = useState(
+      !stale && !!draft?.review && !!draft.lines.length,
+    ),
     [busy, wait] = useState(false),
     [issue, fail] = useState(stale ? "changed" : ""),
-    [op] = useState(() => draft?.op ?? crypto.randomUUID());
+    [op] = useState(() => draft?.op ?? crypto.randomUUID()),
+    [unlocked, unlock] = useState(false),
+    [asking, setAsking] = useState<Line[]>();
+  // Something typed in the entry row. The expiry alone does not count: it is
+  // filled in by default.
+  const typed = (l: Line) => !!(l.product || l.units || l.price || l.batch);
   useEffect(() => {
     const versions = Object.fromEntries(options.map((p) => [p.id, p.version]));
-    const value = { lines, summary, day, op, review, versions };
+    const value = { lines, entry, summary, day, op, review, versions };
     drafts.set(scope, value);
-    if (
-      summary.supplier ||
-      summary.invoice ||
-      lines.some((l) => l.product || l.units || l.price || l.batch || l.expiry)
-    )
+    if (summary.invoice || summary.reference || lines.length || typed(entry))
       void db.write(scope, "draft:purchase", value).catch(() => fail("failed"));
     else void db.remove(scope, "draft:purchase").catch(() => fail("failed"));
-  }, [scope, lines, summary, day, op, review, data]);
-  const lineTotal = (l: (typeof lines)[number]) =>
-    /^[1-9]\d{0,8}$/.test(l.units) && /^\d{1,8}(\.\d{1,2})?$/.test(l.price)
-      ? Number(l.units) * paise(l.price)
-      : 0;
+  }, [scope, lines, entry, summary, day, op, review, data]);
+  const find = (id: string) => options.find((p) => p.id === id);
+  // Purchases are bought in whole packs: "units" is the number of packs.
+  const packOf = (id: string) => find(id)?.pack_size ?? 1;
+  const pieces = (l: Line) =>
+    wholePacks.test(l.units) ? Number(l.units) * packOf(l.product) : 0;
+  const lineTotal = (l: Line) =>
+    rupees.test(l.price) ? pieces(l) * paise(l.price) : 0;
   const total = lines.reduce((n, l) => n + lineTotal(l), 0);
-  const patch = (i: number, fields: Partial<ReturnType<typeof blank>>) => {
-    update(lines.map((l, k) => (k === i ? { ...l, ...fields } : l)));
+  // A product already in the list is not offered again; edit its row instead.
+  const choices = options
+    .filter((x) => !lines.some((l) => l.product === x.id))
+    .map((x) => ({
+      value: x.id,
+      label: title(x),
+      detail: x.sku,
+      group: x.category ?? undefined,
+      item: x,
+    }));
+  const formOf = (el: HTMLElement | null) => el?.closest("form") ?? null;
+  const invalid = (form: HTMLFormElement | null, name: string, key: string) => {
+    fail(key);
+    const field = form?.elements.namedItem(name) as HTMLElement | null;
+    const details = field?.closest("details");
+    if (details) details.open = true;
+    field?.setAttribute("aria-invalid", "true");
+    field?.setAttribute("aria-describedby", "purchaseError");
+    field?.focus();
+  };
+  // The cost comes from the product's purchase price and is read-only until
+  // the edit icon is pressed (or the product has no price yet).
+  const listPrice = (id: string) => {
+    const r = find(id)?.reference_paise;
+    return r ? (r / 100).toFixed(2) : "";
+  };
+  const choose = (id: string) => {
+    const price = listPrice(id);
+    setEntry({ ...entry, product: id, price });
+    unlock(!price);
     fail("");
   };
+  // Check the entry row, move it into the list and clear it for the next item.
+  function addItem(form: HTMLFormElement | null) {
+    if (!entry.product) return invalid(form, "product", "requiredField");
+    if (!wholePacks.test(entry.units) || pieces(entry) > 999999999)
+      return invalid(form, "units", "qtyError");
+    if (!rupees.test(entry.price)) return invalid(form, "price", "priceRule");
+    if (entry.expiry && entry.expiry < day)
+      return invalid(form, "expiry", "receiptDateError");
+    if (total + lineTotal(entry) > 900719925474) return fail("receiptLimit");
+    update([...lines, entry]);
+    setEntry({ ...blank(), expiry: sixMonths(day) });
+    unlock(false);
+    fail("");
+    (form?.elements.namedItem("product") as HTMLElement | null)?.focus();
+  }
   async function submit(form: HTMLFormElement) {
     if (busy) return;
-    const values = {
-      get: (key: string) =>
-        (form.elements.namedItem(key) as HTMLInputElement).value,
-    };
-    const invalid = (name: string, key: string) => {
-      fail(key);
-      const field = form.elements.namedItem(name) as HTMLElement;
-      const details = field.closest("details");
-      if (details) details.open = true;
-      field.setAttribute("aria-invalid", "true");
-      field.setAttribute("aria-describedby", "purchaseError");
-      field.focus();
-    };
-    if (!day || day > data.today) return invalid("day", "receiptDateError");
-    for (const field of ["supplier", "invoice"])
-      if (!String(values.get(field) || "").trim())
-        return invalid(field, "requiredField");
-    for (const [i, line] of lines.entries()) {
-      if (!line.product) return invalid("product" + i, "requiredField");
-      if (!/^[1-9]\d{0,8}$/.test(line.units))
-        return invalid("units" + i, "qtyError");
-      if (!/^\d{1,8}(\.\d{1,2})?$/.test(line.price))
-        return invalid("price" + i, "priceRule");
-      if (line.expiry && line.expiry < day)
-        return invalid("expiry" + i, "receiptDateError");
-    }
+    if (!day || day > data.today)
+      return invalid(form, "day", "receiptDateError");
+    if (!review && typed(entry))
+      return invalid(form, "product", "itemNotAdded");
+    if (!lines.length) return invalid(form, "product", "noItems");
     if (total > 900719925474) return fail("receiptLimit");
     if (!review) {
       fail("");
-      describe({
-        supplier: values.get("supplier"),
-        invoice: values.get("invoice"),
-      });
       confirm(true);
       return;
     }
+    // Costs that differ from the product's purchase price: ask whether the
+    // product price should follow before the purchase is placed.
+    const changed = lines.filter((l) => l.price !== listPrice(l.product));
+    if (changed.length) return setAsking(changed);
+    await place(false);
+  }
+  async function place(updatePrices: boolean) {
+    setAsking(undefined);
     wait(true);
     fail("");
     try {
       const response = await api<{ total_paise: number }>("purchase", {
         operation_id: op,
+        update_prices: updatePrices,
         purchase_date: day,
-        supplier: values.get("supplier"),
-        invoice: values.get("invoice"),
+        supplier_id: summary.supplier_id || null,
+        invoice: summary.invoice.trim() || null,
+        reference: summary.reference?.trim() || null,
         items: lines.map((l) => ({
           product_id: l.product,
-          version: options.find((p) => p.id === l.product)!.version,
-          qty: Number(l.units),
+          version: find(l.product)!.version,
+          qty: pieces(l),
           unit_paise: paise(l.price),
           batch_no: l.batch.trim() || null,
           expiry_date: l.expiry || null,
@@ -406,6 +612,25 @@ function Purchase({
       wait(false);
     }
   }
+  const p = find(entry.product);
+  // Editable once unlocked, or when the cost already differs from the
+  // product's price (a restored draft) or the product has no price yet.
+  const editable =
+    unlocked || (!!entry.product && entry.price !== listPrice(entry.product));
+  const supplierName = data.suppliers?.find(
+    (x) => x.id === summary.supplier_id,
+  )?.name;
+  const mark = (
+    <b className="required" aria-hidden>
+      *
+    </b>
+  );
+  const packLine = (l: Line) =>
+    t("packCount", {
+      packs: qty(Number(l.units)),
+      size: qty(packOf(l.product)),
+      pieces: qty(pieces(l)),
+    });
   return (
     <>
       {!options.length ? (
@@ -427,38 +652,35 @@ function Purchase({
             void submit(e.currentTarget);
           }}
         >
-          <h2>{t(review ? "reviewReceipt" : "newReceipt")}</h2>
+          <div className="formHead">
+            <h2>{t(review ? "reviewReceipt" : "newReceipt")}</h2>
+            <Button disabled={busy || (review && !connected)} type="submit">
+              {t(review ? "confirmReceipt" : "reviewReceipt")}
+            </Button>
+          </div>
           {review && (
             <div className="reviewSummary" tabIndex={-1} ref={focusReview}>
-              <strong>{summary.supplier}</strong>
+              <strong>{data.next_number}</strong>
               <small>
-                {t("invoice")} · {summary.invoice} · {date(day)}
+                {[
+                  supplierName || t("supplier") + " · " + t("notYet"),
+                  t("supplierInvoice") +
+                    " · " +
+                    (summary.invoice || t("notYet")),
+                  summary.reference &&
+                    t("reference") + " · " + summary.reference,
+                  date(day),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </small>
-              {lines.map((l) => {
-                const product = options.find((p) => p.id === l.product)!;
-                return (
-                  <div className="posting" key={l.key}>
-                    <div>
-                      <strong>
-                        {title(product)} · {product.sku}
-                      </strong>
-                      <small>
-                        {qty(Number(l.units))} × {amount(paise(l.price))}
-                      </small>
-                      <small>
-                        {[
-                          l.batch && t("batchNo") + " " + l.batch,
-                          l.expiry && t("expiryDate") + " " + date(l.expiry),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </small>
-                    </div>
-                    <strong>{amount(lineTotal(l))}</strong>
-                  </div>
-                );
-              })}
             </div>
+          )}
+          {!review && data.next_number && (
+            <p className="nextNumber">
+              {t("purchaseNo")} · <strong>{data.next_number}</strong> ·{" "}
+              {t("numberOnConfirm")}
+            </p>
           )}
           <fieldset
             hidden={review}
@@ -466,151 +688,277 @@ function Purchase({
             disabled={review || busy}
           >
             <label>
-              {t("purchaseDate")}
+              {t("purchaseDate")} {mark}
               <Input
                 type="date"
                 name="day"
                 value={day}
                 required
                 max={data.today}
-                onChange={(e) => setDay(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  // Keep the default expiry in step with the purchase date.
+                  if (day && next && entry.expiry === sixMonths(day))
+                    setEntry({ ...entry, expiry: sixMonths(next) });
+                  setDay(next);
+                }}
               />
             </label>
             <label>
               {t("supplier")}
-              <Input
+              <Select
                 name="supplier"
-                value={summary.supplier}
+                value={summary.supplier_id ?? ""}
                 onChange={(e) =>
-                  describe({ ...summary, supplier: e.target.value })
+                  describe({ ...summary, supplier_id: e.target.value })
                 }
-                required
-                maxLength={120}
-              />
+              >
+                <option value="">—</option>
+                {(data.suppliers ?? []).map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </Select>
+              {!data.suppliers?.length && (
+                <small>
+                  <a href="#owner/suppliers/new">{t("addSupplier")}</a>
+                </small>
+              )}
             </label>
             <label>
-              {t("invoice")}
+              {t("supplierInvoice")}
               <Input
                 name="invoice"
                 value={summary.invoice}
                 onChange={(e) =>
                   describe({ ...summary, invoice: e.target.value })
                 }
-                required
                 maxLength={120}
               />
             </label>
           </fieldset>
-          {lines.map((l, i) => {
-            const p = options.find((x) => x.id === l.product);
-            return (
-              <fieldset
-                className="purchaseLine"
-                hidden={review}
-                key={l.key}
-                disabled={review || busy}
-              >
-                <div className="bar">
-                  <strong>
-                    {t("productName")} {i + 1}
-                  </strong>
-                  {lines.length > 1 && !review && (
+          <fieldset
+            className="purchaseLine"
+            hidden={review}
+            disabled={review || busy}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                (e.target as HTMLElement).tagName === "INPUT"
+              ) {
+                e.preventDefault();
+                addItem(formOf(e.currentTarget));
+              }
+            }}
+          >
+            <strong>{t("addItem")}</strong>
+            <div className="purchaseFields">
+              <label>
+                {t("productName")} {mark}
+                <ProductPicker
+                  name="product"
+                  value={entry.product}
+                  placeholder={t("chooseItem")}
+                  options={choices}
+                  onChange={choose}
+                />
+              </label>
+              <label>
+                {t("packs")} {mark}
+                <Input
+                  required
+                  name="units"
+                  inputMode="numeric"
+                  value={entry.units}
+                  onChange={(e) =>
+                    setEntry({ ...entry, units: e.target.value })
+                  }
+                />
+                {p && (
+                  <small>
+                    {t("packPieces", {
+                      size: qty(packOf(entry.product)),
+                      pieces: qty(pieces(entry)),
+                    })}
+                  </small>
+                )}
+              </label>
+              <label>
+                {t("unitCost")} (₹) {mark}
+                <span className="costField">
+                  <Input
+                    required
+                    name="price"
+                    inputMode="decimal"
+                    readOnly={!editable}
+                    value={entry.price}
+                    onChange={(e) =>
+                      setEntry({ ...entry, price: e.target.value })
+                    }
+                  />
+                  {!editable && (
                     <button
                       type="button"
-                      aria-label={t("removeLine") + " " + (i + 1)}
-                      onClick={() =>
-                        update(lines.filter((x) => x.key !== l.key))
-                      }
+                      className="editCost"
+                      aria-label={t("editCost")}
+                      title={t("editCost")}
+                      onClick={(e) => {
+                        unlock(true);
+                        (
+                          e.currentTarget
+                            .previousElementSibling as HTMLInputElement
+                        )?.focus();
+                      }}
                     >
-                      <Trash2 size={17} />
+                      <Pencil size={16} />
                     </button>
                   )}
-                </div>
-                <div className="purchaseFields">
-                  <label>
-                    {t("productName")}
-                    <Select
-                      required
-                      name={"product" + i}
-                      value={l.product}
-                      onChange={(e) => patch(i, { product: e.target.value })}
-                    >
-                      <option value="">—</option>
-                      {options.map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {title(x)} · {x.sku}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                  <label>
-                    {t("quantity")}
-                    <Input
-                      required
-                      name={"units" + i}
-                      inputMode="numeric"
-                      value={l.units}
-                      onChange={(e) => patch(i, { units: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    {t("unitCost")} (₹)
-                    <Input
-                      required
-                      name={"price" + i}
-                      inputMode="decimal"
-                      value={l.price}
-                      onChange={(e) => patch(i, { price: e.target.value })}
-                    />
-                  </label>
-                </div>
-                <details
-                  open={Boolean(
-                    p?.track_batch ||
-                    p?.track_expiry ||
-                    l.batch ||
-                    l.expiry ||
-                    review,
+                </span>
+                {editable &&
+                  p &&
+                  listPrice(entry.product) &&
+                  entry.price !== listPrice(entry.product) && (
+                    <small className="costChanged">
+                      {t("productCost", {
+                        amount: amount(paise(listPrice(entry.product))),
+                      })}
+                    </small>
                   )}
-                >
-                  <summary>{t("lotInfo")}</summary>
-                  <div className="pair">
-                    <label>
-                      {t("batchNo")}
-                      <Input
-                        maxLength={120}
-                        value={l.batch}
-                        onChange={(e) => patch(i, { batch: e.target.value })}
-                      />
-                    </label>
-                    <label>
-                      {t("expiryDate")}
-                      <Input
-                        type="date"
-                        name={"expiry" + i}
-                        min={day}
-                        value={l.expiry}
-                        onChange={(e) => patch(i, { expiry: e.target.value })}
-                      />
-                    </label>
-                  </div>
-                </details>
-                <div className="subtotal">
-                  {t("lineTotal")} · {amount(lineTotal(l))}
-                </div>
-              </fieldset>
-            );
-          })}
-          {!review && (
-            <button
-              className="addLine"
-              type="button"
-              onClick={() => update([...lines, blank()])}
+                {p && rupees.test(entry.price) && (
+                  <small>
+                    {t("packRate", {
+                      amount: amount(
+                        paise(entry.price) * packOf(entry.product),
+                      ),
+                    })}
+                  </small>
+                )}
+              </label>
+            </div>
+            <details
+              open={Boolean(
+                p?.track_expiry || entry.expiry || summary.reference,
+              )}
             >
-              <Plus size={17} />
-              {t("addLine")}
-            </button>
-          )}
+              <summary>{t("lotInfo")}</summary>
+              <div className="pair">
+                <label>
+                  {t("expiryDate")}
+                  <Input
+                    type="date"
+                    name="expiry"
+                    min={day}
+                    value={entry.expiry}
+                    onChange={(e) =>
+                      setEntry({ ...entry, expiry: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  {t("reference")}
+                  <Input
+                    name="reference"
+                    maxLength={120}
+                    value={summary.reference ?? ""}
+                    onChange={(e) =>
+                      describe({ ...summary, reference: e.target.value })
+                    }
+                  />
+                </label>
+              </div>
+            </details>
+            <div className="bar">
+              <span className="subtotal">
+                {t("lineTotal")} · {amount(lineTotal(entry))}
+              </span>
+              <button
+                className="addLine"
+                type="button"
+                onClick={(e) => addItem(formOf(e.currentTarget))}
+              >
+                <Plus size={17} />
+                {t("addToList")}
+              </button>
+            </div>
+          </fieldset>
+          <section className="itemList" aria-label={t("purchaseItems")}>
+            <h3>
+              {t("purchaseItems")} · {qty(lines.length)}
+            </h3>
+            {!lines.length ? (
+              <p className="empty">{t("noItems")}</p>
+            ) : (
+              lines.map((l) => {
+                const product = find(l.product)!;
+                return (
+                  <div className="posting" key={l.key}>
+                    <KulfiGlyph item={product} size={36} />
+                    <div>
+                      <strong>
+                        {title(product)} · {product.sku}
+                      </strong>
+                      <small>
+                        {packLine(l)} × {amount(paise(l.price))}
+                      </small>
+                      {(l.batch || l.expiry) && (
+                        <small>
+                          {[
+                            l.batch && t("batchNo") + " " + l.batch,
+                            l.expiry && t("expiryDate") + " " + date(l.expiry),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                      )}
+                    </div>
+                    <strong>{amount(lineTotal(l))}</strong>
+                    {!review && (
+                      <button
+                        type="button"
+                        className="editItem"
+                        disabled={busy}
+                        aria-label={t("editItem") + " " + title(product)}
+                        onClick={(e) => {
+                          // Move the item back into the entry row to change it.
+                          if (typed(entry) && entry.product)
+                            return invalid(
+                              formOf(e.currentTarget),
+                              "product",
+                              "itemNotAdded",
+                            );
+                          setEntry(l);
+                          unlock(l.price !== listPrice(l.product));
+                          update(lines.filter((x) => x.key !== l.key));
+                          fail("");
+                          (
+                            formOf(e.currentTarget)?.elements.namedItem(
+                              "units",
+                            ) as HTMLElement | null
+                          )?.focus();
+                        }}
+                      >
+                        <Pencil size={17} />
+                      </button>
+                    )}
+                    {!review && (
+                      <button
+                        type="button"
+                        className="removeItem"
+                        disabled={busy}
+                        aria-label={t("removeLine") + " " + title(product)}
+                        onClick={() =>
+                          update(lines.filter((x) => x.key !== l.key))
+                        }
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </section>
           <div className="bill">
             <strong>{t("purchaseTotal")}</strong>
             <strong>{amount(total || 0)}</strong>
@@ -635,6 +983,46 @@ function Purchase({
               </button>
             )}
             {!connected && <p role="status">{t("syncDraftHint")}</p>}
+            {asking && (
+              <dialog
+                className="confirmPrices"
+                aria-labelledby="pricesTitle"
+                ref={(el) => {
+                  if (el && !el.open) el.showModal();
+                }}
+                onCancel={() => setAsking(undefined)}
+              >
+                <h2 id="pricesTitle">{t("updatePricesTitle")}</h2>
+                <p>{t("updatePricesText")}</p>
+                <ul>
+                  {asking.map((l) => {
+                    const product = find(l.product)!;
+                    return (
+                      <li key={l.key}>
+                        <KulfiGlyph item={product} size={28} />
+                        <span>
+                          {title(product)} · {product.sku}
+                        </span>
+                        <span>
+                          {listPrice(l.product)
+                            ? amount(paise(listPrice(l.product)))
+                            : "—"}{" "}
+                          → <strong>{amount(paise(l.price))}</strong>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="bar">
+                  <button type="button" onClick={() => void place(false)}>
+                    {t("updatePricesNo")}
+                  </button>
+                  <Button type="button" onClick={() => void place(true)}>
+                    {t("updatePricesYes")}
+                  </Button>
+                </div>
+              </dialog>
+            )}
             <Button disabled={busy || (review && !connected)} type="submit">
               {busy ? (
                 <Loader small />
@@ -960,6 +1348,9 @@ export function Stock({
         <PageActions>
           <div className="bar">
             <AddRecord to="purchases/new">{t("addPurchase")}</AddRecord>
+            <a className="action" href="#owner/suppliers">
+              {t("suppliers")}
+            </a>
           </div>
         </PageActions>
       )}

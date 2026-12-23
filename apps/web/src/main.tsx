@@ -27,6 +27,7 @@ import {
   Package,
   IceCreamBowl,
   ShoppingBag,
+  Truck,
   ClipboardList,
   Users,
   Wallet,
@@ -47,12 +48,14 @@ import {
   UserRound,
   Calculator,
   Wrench,
+  Menu,
 } from "lucide-react";
 import { date, health } from "../../../packages/shared";
 import { Button, Panel, Status } from "../../../packages/ui";
 import { db } from "./offline";
 import "./style.css";
 import { Gate, Manage } from "./identity";
+import { Suppliers } from "./Suppliers";
 import { api, type Account } from "./access";
 const resources = Object.fromEntries(
   Object.entries(
@@ -64,10 +67,11 @@ const resources = Object.fromEntries(
 );
 const owner = [
   "dashboard",
+  "daily",
   "inventory",
   "products",
   "purchases",
-  "daily",
+  "suppliers",
   "kiosk",
   "staff",
   "salary",
@@ -89,6 +93,7 @@ const icons: Record<string, typeof Package> = {
   inventory: Package,
   products: IceCreamBowl,
   purchases: ShoppingBag,
+  suppliers: Truck,
   daily: ClipboardList,
   staff: Users,
   salary: Wallet,
@@ -243,10 +248,13 @@ function ownerPath(value: string) {
   const device = value.match(/^staff\/[^/]+\/([^/]+)$/);
   if (device) return "settings/devices/" + device[1];
   if (value === "language") return "settings/language";
+  if (value.startsWith("purchases/suppliers"))
+    return value.slice("purchases/".length);
   if (value === "expenses/categories") return "settings/expense-categories";
   if (value === "inventory/restock/settings") return "settings/coverage";
-  if (/^products\/(new|categories)(\/|$)/.test(value))
-    return "settings/" + value;
+  // Products (with categories) live only under the Products menu.
+  if (/^settings\/products(\/|$)/.test(value))
+    return value.slice("settings/".length);
   return value;
 }
 function App({
@@ -443,9 +451,23 @@ function App({
       )}
     </Panel>
   );
+  // Phone bottom menu: Kiosk is the big button in the middle for everyone.
+  // The owner's other pages open from the menu icon in the phone header.
   const mobile = staff
-    ? worker.slice(0, 4)
-    : ["dashboard", "inventory", "daily", "staff"];
+    ? ["today", "returns", "kiosk", "collection"]
+    : ["dashboard", "daily", "kiosk", "inventory", "staff"];
+  const mobileTabs = staff ? [...mobile, "more"] : mobile;
+  const mobileLabel: Record<string, string> = {
+    dashboard: "home",
+    today: "home",
+    daily: "day",
+    returns: "day",
+    kiosk: "kiosk",
+    inventory: "stock",
+    staff: "shortStaff",
+    collection: "collection",
+    more: "more",
+  };
   // Locked kiosk: only billing is reachable until the exit code is entered.
   if (kioskLocked)
     return (
@@ -505,6 +527,21 @@ function App({
               </span>
               {status}
             </a>
+            {!staff && (
+              <a
+                className="mobileMore"
+                href={link("more")}
+                aria-label={t("more")}
+                title={t("more")}
+                aria-current={
+                  !mobile.includes(page) && page !== "settings"
+                    ? "page"
+                    : undefined
+                }
+              >
+                <Menu size={22} />
+              </a>
+            )}
             <a
               className="languageLink"
               href={link(staff ? "language" : "settings/language")}
@@ -635,6 +672,12 @@ function App({
                   page === "inventory" &&
                   segments[0] === "losses" ? (
                   <ShopLoss record={segments[1] || ""} />
+                ) : !staff && page === "suppliers" ? (
+                  <Suppliers
+                    key={segments.join("/")}
+                    record={segments[0] || ""}
+                    edit={segments[1] === "edit"}
+                  />
                 ) : !staff && (page === "inventory" || page === "purchases") ? (
                   <Stock
                     record={record}
@@ -675,33 +718,32 @@ function App({
           </ActionSlots.Provider>
         </main>
         <nav className="mobile">
-          {[...mobile, "more"].map((n, i) => {
+          {mobileTabs.map((n) => {
             const Icon = icons[n];
             const active = n === "more" ? !mobile.includes(page) : page === n;
             return (
               <a
                 key={n}
                 href={link(n)}
+                className={n === "kiosk" ? "kioskTab" : undefined}
                 aria-current={active ? "page" : undefined}
               >
                 {/* Thulir-style cut-out: the page colour flows into the bar. */}
-                {active && (
+                {active && n !== "kiosk" && (
                   <>
                     <i className="notch" aria-hidden />
                     <i className="fillet left" aria-hidden />
                     <i className="fillet right" aria-hidden />
                   </>
                 )}
-                <Icon size={20} />
-                <span>
-                  {t(
-                    n === "more"
-                      ? "more"
-                      : (staff
-                          ? ["shortToday", "kiosk", "shortReturn", "collection"]
-                          : ["home", "stock", "day", "shortStaff"])[i],
-                  )}
-                </span>
+                {n === "kiosk" ? (
+                  <b className="kioskOrb">
+                    <Icon size={26} />
+                  </b>
+                ) : (
+                  <Icon size={20} />
+                )}
+                <span>{t(mobileLabel[n])}</span>
               </a>
             );
           })}

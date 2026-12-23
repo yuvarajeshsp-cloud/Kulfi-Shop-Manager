@@ -722,3 +722,17 @@
     height: 46px;
   }
 }
+/* Category buttons stay one compact row so the kiosk still fits the screen. */
+.kiosk .catChips {
+  flex: none;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin: 0 0 6px;
+  scrollbar-width: none;
+}
+.kiosk .catChips button {
+  flex: none;
+  min-height: 32px;
+  padding: 3px 10px;
+  font-size: 12px;
+}

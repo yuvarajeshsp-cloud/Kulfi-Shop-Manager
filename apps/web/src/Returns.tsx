@@ -1,4 +1,5 @@
 import { withLocalBills } from "./kioskOps";
+import { KulfiGlyph } from "./KulfiGlyph";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { useState, useRef } from "react";
@@ -66,7 +67,8 @@ export function Summary({ session }: { session: Session }) {
         const result = saleLine(item);
         return (
           <div className="saleLine" key={item.product_id}>
-            <strong>
+            <strong className="glyphLabel">
+              <KulfiGlyph item={item} size={30} />
               {item.regional_names[lang] || item.name} · {item.sku}
             </strong>
             <small>
@@ -163,7 +165,8 @@ function Entry({
         const sale = i.reported_qty === null ? null : saleLine(i);
         return (
           <div className="saleLine" key={key}>
-            <strong>
+            <strong className="glyphLabel">
+              <KulfiGlyph item={i} size={30} />
               {i.regional_names[lang] || i.name} · {i.sku}
             </strong>
             <small>

@@ -1616,3 +1616,45 @@ a.refLink {
 a.refLink:hover {
   text-decoration-color: currentColor;
 }
+/* The big Kiosk button in the middle of the phone menu. */
+.workspace nav.mobile a.kioskTab {
+  justify-content: flex-end;
+  color: white;
+  font-weight: 700;
+}
+.workspace nav.mobile .kioskOrb {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 2px;
+  border: 5px solid var(--page);
+  border-radius: 50%;
+  background: #f3a83b;
+  color: #3d2400;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.22);
+}
+.workspace nav.mobile a.kioskTab[aria-current] .kioskOrb {
+  background: white;
+  color: var(--teal);
+}
+.workspace nav.mobile a.kioskTab[aria-current] {
+  color: white;
+}
+/* Menu icon in the phone header: the owner's other pages. */
+.workspace > header .mobileMore {
+  display: none;
+}
+@media (max-width: 600px) {
+  .workspace > header .mobileMore {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    color: var(--teal);
+  }
+  .workspace > header .mobileMore[aria-current] {
+    background: #e2f5ee;
+  }
+}

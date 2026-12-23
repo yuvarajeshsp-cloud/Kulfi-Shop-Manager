@@ -151,7 +151,7 @@
   display: none;
 }
 .warehouse .purchaseFields {
-  align-items: end;
+  align-items: start;
 }
 .warehouse .reviewSummary {
   scroll-margin-top: 100px;
@@ -167,4 +167,158 @@
 }
 .warehouse .recordLink .posting {
   border: 0;
+}
+.warehouse .reviewSummary .posting {
+  justify-content: flex-start;
+}
+.warehouse .reviewSummary .posting > div {
+  flex: 1;
+  min-width: 0;
+}
+.warehouse .required {
+  color: #b42318;
+  font-weight: 700;
+}
+.warehouse .purchaseLine .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.warehouse .purchaseLine > strong {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+.warehouse .itemList {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.warehouse .itemList h3 {
+  margin: 12px 0 2px;
+  font-size: 16px;
+  font-weight: 750;
+}
+.warehouse .itemList .empty {
+  margin: 6px 0 12px;
+  padding: 14px;
+  min-height: 0;
+  text-align: left;
+  border: 1px dashed #bdceca;
+  border-radius: 10px;
+  color: var(--muted, #5c6f6b);
+}
+.warehouse .itemList .posting {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  padding: 12px 0;
+}
+.warehouse .itemList .posting > div {
+  flex: 1;
+  min-width: 0;
+}
+.warehouse .itemList .posting small {
+  display: block;
+}
+.warehouse :is(.removeItem, .editItem) {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: #b42318;
+}
+.warehouse .nextNumber {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f1f7f5;
+  font-size: 14px;
+  color: var(--muted, #5c6f6b);
+}
+.warehouse .nextNumber strong {
+  color: var(--ink);
+}
+.warehouse .invoice .supplierInvoice {
+  margin: 12px 0 18px;
+}
+.warehouse .invoice > .addLine {
+  margin: 12px 0 6px;
+}
+.warehouse .editItem {
+  color: var(--teal);
+}
+.warehouse .costField {
+  position: relative;
+  display: block;
+}
+.warehouse .costField input[readonly] {
+  background: #f1f7f5;
+  color: var(--ink);
+  padding-right: 46px;
+}
+.warehouse .editCost {
+  position: absolute;
+  right: 5px;
+  top: calc(50% + 2.5px);
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--teal);
+}
+.warehouse .costChanged {
+  color: #9a5b00;
+}
+.confirmPrices {
+  max-width: min(480px, calc(100vw - 32px));
+}
+.confirmPrices ul {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.confirmPrices li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.confirmPrices li > span:first-of-type {
+  flex: 1;
+}
+.confirmPrices .bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.warehouse .formHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.warehouse .formHead h2 {
+  margin: 0;
+}
+.warehouse .invoice .posting {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+.warehouse .invoice .posting > div {
+  flex: 1;
+  min-width: 0;
+}
+.warehouse .invoice .posting small {
+  display: block;
 }

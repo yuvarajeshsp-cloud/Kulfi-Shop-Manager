@@ -14,6 +14,7 @@ const mf = new Miniflare({
 const dir = "packages/database/d1/migrations/";
 const id = () => crypto.randomUUID();
 const day = "2026-12-17";
+let purchaseNo = 0;
 try {
   const db = await mf.getD1Database("DB");
   const stm = (q, ...params) =>
@@ -182,6 +183,7 @@ try {
         id: purchase,
         purchase_date: day,
         supplier: "Fixture",
+        purchase_no: ++purchaseNo,
         total_paise: amount,
         status: "draft",
         operation_id: id(),
@@ -558,6 +560,93 @@ try {
   );
   console.log(
     "PASS damaged return counted once, 12 issued, 10 physically returned, 8 usable, 2 damaged, 2 sold",
+  );
+  const packed = id(),
+    packPurchase = id();
+  await db.batch([
+    row("products", {
+      ...product,
+      id: packed,
+      name: "Six pack",
+      sku: "PACK-6",
+      pack_size: 6,
+    }),
+    row("purchases", {
+      id: packPurchase,
+      purchase_date: day,
+      supplier: "Fixture",
+      purchase_no: ++purchaseNo,
+      total_paise: 0,
+      status: "draft",
+      operation_id: id(),
+    }),
+  ]);
+  const packLine = (qty) =>
+    row("purchase_items", {
+      id: id(),
+      purchase_id: packPurchase,
+      product_id: packed,
+      qty,
+      unit_paise: 3100,
+    });
+  await mustFail(packLine(7), /purchase_whole_packs/);
+  await packLine(12).run();
+  console.log(
+    "PASS purchases only in whole packs: 7 of a 6-pack refused, 12 accepted",
+  );
+  const noNumber = {
+    id: id(),
+    purchase_date: day,
+    supplier: null,
+    total_paise: 0,
+    status: "draft",
+    operation_id: id(),
+  };
+  await mustFail(row("purchases", noNumber), /purchase_number_required/);
+  await row("purchases", { ...noNumber, purchase_no: 900 }).run();
+  await mustFail(
+    stm(
+      "UPDATE purchases SET purchase_no=901,version=version+1 WHERE id=?",
+      noNumber.id,
+    ),
+    /purchase_number_fixed/,
+  );
+  await mustFail(
+    row("purchases", {
+      ...noNumber,
+      id: id(),
+      operation_id: id(),
+      purchase_no: 900,
+    }),
+    /UNIQUE/,
+  );
+  console.log(
+    "PASS purchase numbers: required, unique, never change; supplier optional",
+  );
+  const mainSupplier = id();
+  await row("suppliers", {
+    id: mainSupplier,
+    name: "Main supplier",
+    is_default: 1,
+  }).run();
+  await mustFail(row("suppliers", { name: "Second", is_default: 1 }), /UNIQUE/);
+  await mustFail(row("suppliers", { name: "main SUPPLIER" }), /UNIQUE/);
+  const otherShop = id();
+  await b.row("suppliers", { id: otherShop, name: "Other shop" }).run();
+  const withSupplier = (supplier_id, purchase_no) =>
+    row("purchases", {
+      purchase_date: day,
+      supplier_id,
+      reference: "Van 2",
+      total_paise: 0,
+      status: "draft",
+      operation_id: id(),
+      purchase_no,
+    });
+  await withSupplier(mainSupplier, 950).run();
+  await mustFail(withSupplier(otherShop, 951), /purchase_supplier/);
+  console.log(
+    "PASS suppliers: one default, unique names, only this shop's supplier on a purchase",
   );
 } finally {
   await mf.dispose();

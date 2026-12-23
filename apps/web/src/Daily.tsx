@@ -5,7 +5,9 @@ import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { OwnerSettlement, isSubmission } from "./Settlement";
-import { OwnerReturns, isReport, type Report } from "./Returns";
+import { DayDesk, CategoryChips, categoriesOf } from "./DayDesk";
+import { byTypeAndCode } from "./ProductPicker";
+import { isReport, type Report } from "./Returns";
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, PackageCheck, ArrowRight, RefreshCw } from "lucide-react";
@@ -17,7 +19,7 @@ import { api } from "./access";
 import { db, type Operation } from "./offline";
 import { isBill, isVoid, type Bill, type BillLine } from "./kioskOps";
 import type { Incentive } from "./Incentive";
-import { AddRecord, Facts } from "./Records";
+import { AddRecord } from "./Records";
 import "./daily.css";
 
 type Item = {
@@ -26,6 +28,7 @@ type Item = {
   regional_names: Record<string, string>;
   colour?: string | null;
   shape?: string;
+  category?: string | null;
   selling_paise: number;
   unit_micro?: number;
 };
@@ -117,17 +120,20 @@ function Lines({
     <>
       {items.map((p) => (
         <div className="issuedRow" key={p.product_id}>
-          <div>
-            <strong>
-              {owner ? (
-                <a className="refLink" href={linkTo.product(p.product_id)}>
-                  {name(p)}
-                </a>
-              ) : (
-                name(p)
-              )}
-            </strong>
-            <small>{p.sku}</small>
+          <div className="issuedName">
+            <KulfiGlyph item={p} size={34} />
+            <div>
+              <strong>
+                {owner ? (
+                  <a className="refLink" href={linkTo.product(p.product_id)}>
+                    {name(p)}
+                  </a>
+                ) : (
+                  name(p)
+                )}
+              </strong>
+              <small>{p.sku}</small>
+            </div>
           </div>
           <div>
             <small>{t("selling")}</small>
@@ -249,7 +255,10 @@ function SessionHead({ session }: { session: Day }) {
   );
 }
 function Issue() {
-  const { t, name, price, qty, date } = useLabels();
+  const { t, name, price, qty } = useLabels();
+  const {
+    i18n: { language: locale },
+  } = useTranslation();
   const [options, set] = useState<Options>(),
     [day, choose] = useState(""),
     [staff, select] = useState(""),
@@ -258,6 +267,7 @@ function Issue() {
     [busy, wait] = useState(false),
     [error, fail] = useState(""),
     [revision, refresh] = useState(0),
+    [only, setOnly] = useState(""),
     [op] = useState(() => crypto.randomUUID());
   useEffect(() => {
     let live = true;
@@ -310,98 +320,41 @@ function Issue() {
       wait(false);
     }
   }
-  if (review && person)
-    return (
-      <article className="panel">
-        <h2 tabIndex={-1} ref={focusReview}>
-          {t("reviewIssue")}
-        </h2>
-        <div className="detailsHead">
-          <strong>{person.name}</strong>
-          {date(options.date)}
-        </div>
-        <Lines owner items={selected} />
-        <p className="issueHint">{t("issueWarning")}</p>
-        {error && <p role="alert">{t(error)}</p>}
-        <div className="bar">
-          <button
-            disabled={busy}
-            onClick={() => {
-              show(false);
-              fail("");
-            }}
-          >
-            {t("edit")}
-          </button>
-          {["changed", "notEnough", "alreadyIssued"].includes(error) ? (
-            <Button onClick={() => refresh(revision + 1)}>
-              {t("reloadStock")}
-            </Button>
-          ) : (
-            <Button disabled={busy} onClick={save}>
-              <PackageCheck size={18} />
-              {busy ? <Loader small /> : t("issueStock")}
-            </Button>
-          )}
-        </div>
-      </article>
-    );
+  const sorted = [...options.products].sort(byTypeAndCode);
+  const shown = only ? sorted.filter((p) => p.category === only) : sorted;
+  const pieces = selected.reduce((n, p) => n + p.qty, 0);
+  const value = selected.reduce((n, p) => n + p.qty * p.selling_paise, 0);
+  function check() {
+    if (!person) return fail("chooseStaff");
+    for (const p of options!.products) {
+      const v = values[p.id];
+      if (!v || v === "0") continue;
+      if (!/^[1-9]\d{0,8}$/.test(v) || Number(v) > p.available) {
+        fail(Number(v) > p.available ? "notEnough" : "qtyError");
+        document.getElementById("qty-" + p.id)?.focus();
+        return;
+      }
+    }
+    if (!selected.length) return fail("chooseQty");
+    fail("");
+    show(true);
+  }
+  const reviewing = review && !!person;
+  // Same layout as a sales day: products in a table, the date, seller,
+  // totals and the button in a panel that stays in view.
   return (
     <form
-      className="panel entry"
+      className="panel entry dayDesk allocDesk"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (!person) return fail("chooseStaff");
-        for (const p of options.products) {
-          const value = values[p.id];
-          if (!value || value === "0") continue;
-          if (!/^[1-9]\d{0,8}$/.test(value) || Number(value) > p.available) {
-            fail(Number(value) > p.available ? "notEnough" : "qtyError");
-            document.getElementById("qty-" + p.id)?.focus();
-            return;
-          }
-        }
-        if (!selected.length) return fail("chooseQty");
-        fail("");
-        show(true);
+        if (reviewing) void save();
+        else check();
       }}
     >
-      <h2>{t("addAllocation")}</h2>
-      <div className="pair">
-        <label>
-          {t("allocationDate")}
-          <Input
-            type="date"
-            name="issueDate"
-            max={options.today}
-            value={options.date}
-            onChange={(e) => {
-              const value = e.target.value;
-              if (value && value <= options.today) choose(value);
-              else fail("issueDateError");
-            }}
-          />
-        </label>
-        <label>
-          {t("shortStaff")}
-          <Select
-            name="staff"
-            value={staff}
-            onChange={(e) => {
-              select(e.target.value);
-              fail("");
-            }}
-          >
-            <option value="">{t("chooseStaff")}</option>
-            {options.staff.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.role === "owner" ? t("ownerSelf") : s.name}
-              </option>
-            ))}
-          </Select>
-        </label>
-      </div>
+      <h2 tabIndex={-1} ref={reviewing ? focusReview : undefined}>
+        {t(reviewing ? "reviewIssue" : "addAllocation")}
+      </h2>
       {!options.staff.length ? (
         <p>
           {t("noEligibleStaff")} <a href="#owner/staff">{t("staff")}</a>
@@ -411,44 +364,154 @@ function Issue() {
           {t("noUsable")} <a href="#owner/purchases">{t("purchases")}</a>
         </p>
       ) : (
-        <>
-          {options.products.map((p) => (
-            <div className="issuedRow" key={p.id}>
-              <div>
-                <strong>{name(p)}</strong>
-                <small>
-                  {p.sku} · {price(p)}
-                </small>
-              </div>
-              <div>
-                <small>{t("shopQty")}</small>
-                <strong>{qty(p.available)}</strong>
-              </div>
+        <div className="deskGrid">
+          <div className="deskTable" role="region" aria-label={t("products")}>
+            {!reviewing && (
+              <CategoryChips
+                categories={categoriesOf(sorted)}
+                value={only}
+                onChange={setOnly}
+              />
+            )}
+            <table>
+              <thead>
+                <tr>
+                  <th>{t("productName")}</th>
+                  <th>{t("shopQty")}</th>
+                  <th>{t("selling")}</th>
+                  <th>{t("issuedShort")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(reviewing ? selected : shown).map((p) => (
+                  <tr key={p.id}>
+                    <th scope="row">
+                      <span className="glyphLabel">
+                        <KulfiGlyph item={p} size={28} />
+                        <span>
+                          {name(p)}
+                          <small>{p.sku}</small>
+                        </span>
+                      </span>
+                    </th>
+                    <td data-label={t("shopQty")}>
+                      <span className="cellValue">{qty(p.available)}</span>
+                    </td>
+                    <td data-label={t("selling")}>
+                      <span className="cellValue">{price(p)}</span>
+                    </td>
+                    <td data-label={t("issuedShort")}>
+                      {reviewing ? (
+                        <span className="cellValue">
+                          {qty(Number(values[p.id]))}
+                        </span>
+                      ) : (
+                        <Input
+                          id={"qty-" + p.id}
+                          aria-label={t("issuedQty") + " " + name(p)}
+                          name={"qty-" + p.id}
+                          inputMode="numeric"
+                          maxLength={9}
+                          placeholder="0"
+                          value={values[p.id] || ""}
+                          onChange={(e) => {
+                            input({ ...values, [p.id]: e.target.value });
+                            fail("");
+                          }}
+                        />
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <section className="deskPanel" aria-label={t("daySummary")}>
+            <fieldset className="deskCash" disabled={reviewing || busy}>
               <label>
-                {t("issuedQty")}
+                {t("allocationDate")}
                 <Input
-                  id={"qty-" + p.id}
-                  aria-label={t("issuedQty") + " " + name(p)}
-                  name={"qty-" + p.id}
-                  inputMode="numeric"
-                  maxLength={9}
-                  placeholder="0"
-                  value={values[p.id] || ""}
+                  type="date"
+                  name="issueDate"
+                  max={options.today}
+                  value={options.date}
                   onChange={(e) => {
-                    input({ ...values, [p.id]: e.target.value });
-                    fail("");
+                    const value = e.target.value;
+                    if (value && value <= options.today) choose(value);
+                    else fail("issueDateError");
                   }}
                 />
               </label>
+              <label>
+                {t("shortStaff")}
+                <Select
+                  name="staff"
+                  value={staff}
+                  onChange={(e) => {
+                    select(e.target.value);
+                    fail("");
+                  }}
+                >
+                  <option value="">{t("chooseStaff")}</option>
+                  {options.staff.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.role === "owner" ? t("ownerSelf") : s.name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            </fieldset>
+            <dl className="deskTotals">
+              <div>
+                <dt>{t("products")}</dt>
+                <dd>{qty(selected.length)}</dd>
+              </div>
+              <div>
+                <dt>{t("issuedShort")}</dt>
+                <dd>{qty(pieces)}</dd>
+              </div>
+              <div className="big">
+                <dt>{t("issueValue")}</dt>
+                <dd>{inr(locale, value / 100)}</dd>
+              </div>
+            </dl>
+            {reviewing && <p className="issueHint">{t("issueWarning")}</p>}
+            {error && <p role="alert">{t(error)}</p>}
+            <div className="deskActions">
+              {reviewing ? (
+                <>
+                  <button
+                    type="button"
+                    className="action secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      show(false);
+                      fail("");
+                    }}
+                  >
+                    {t("edit")}
+                  </button>
+                  {["changed", "notEnough", "alreadyIssued"].includes(error) ? (
+                    <Button type="button" onClick={() => refresh(revision + 1)}>
+                      {t("reloadStock")}
+                    </Button>
+                  ) : (
+                    <Button type="submit" disabled={busy}>
+                      <PackageCheck size={18} />
+                      {busy ? <Loader small /> : t("issueStock")}
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <Button type="submit" className="wide">
+                  {t("reviewIssue")}
+                  <ArrowRight size={17} />
+                </Button>
+              )}
             </div>
-          ))}
-          <Button type="submit">
-            {t("reviewIssue")}
-            <ArrowRight size={17} />
-          </Button>
-        </>
+          </section>
+        </div>
       )}
-      {error && <p role="alert">{t(error)}</p>}
     </form>
   );
 }
@@ -566,51 +629,26 @@ export function Daily({ record }: { record: string }) {
       ) : (
         <article className="panel">
           <SessionHead session={data} />
-          <Facts
-            items={[
-              [t("issuedQty"), data.issued],
-              [t("rep_sold"), data.sold ?? "—"],
-              [
-                t("rep_revenue"),
-                data.revenue == null ? "—" : inr(locale, data.revenue / 100),
-              ],
-              [
-                t("returnedCount"),
-                data.items.every((x) => x.reported_qty != null)
-                  ? data.items.reduce(
-                      (sum, x) => sum + (x.reported_qty ?? 0),
-                      0,
-                    )
-                  : "—",
-              ],
-            ]}
-          />
-          {/* Main actions first, so nobody scrolls past every product. */}
-          {["allocated", "confirmed", "reopened"].includes(data.status) && (
-            <OwnerReturns
-              key={data.id}
-              session={data}
-              refresh={() => refresh((n) => n + 1)}
-            />
-          )}
-          <OwnerSettlement
-            key={"settle" + data.id}
+          {/* One table for the whole day, with totals, cash and actions in a
+              panel that stays in view. Chart and history fold away below. */}
+          <DayDesk
+            key={data.id + ":" + data.version}
             session={data}
             refresh={() => refresh((n) => n + 1)}
           />
-          <SalesBars link items={data.items} />
-          <details className="tableToggle">
-            <summary>{t("products")}</summary>
-            <Lines owner items={data.items} />
+          <details className="dayMore">
+            <summary>{t("dayChart")}</summary>
+            <SalesBars link items={data.items} />
           </details>
-          <PageActions>
-            <div className="bar">
-              <a href="#owner/inventory">{t("inventory")}</a>
-              <button onClick={() => refresh(revision + 1)}>
-                {t("reloadStock")}
-              </button>
-            </div>
-          </PageActions>
+          <details className="dayMore" id="dayHistory">
+            <summary>{t("dayHistory")}</summary>
+            <OwnerSettlement
+              key={"settle" + data.id}
+              session={data}
+              noReview
+              refresh={() => refresh((n) => n + 1)}
+            />
+          </details>
         </article>
       )}
     </div>

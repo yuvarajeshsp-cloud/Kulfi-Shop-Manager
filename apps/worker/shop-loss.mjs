@@ -36,7 +36,7 @@ export async function shopLossRequest({
   const get = async (sql, ...args) => (await q(sql, ...args).all()).results;
   if (path === "shopLosses" || path === "shopLossDetail") {
     const rows = await get(
-      `SELECT w.id,w.version,w.voided,w.business_date,w.qty,w.reason,w.notes,w.unit_micro,w.lot_id,p.id product_id,p.name,p.sku,p.regional_names
+      `SELECT w.id,w.version,w.voided,w.business_date,w.qty,w.reason,w.notes,w.unit_micro,w.lot_id,p.id product_id,p.name,p.sku,p.regional_names,p.colour,p.shape
    FROM wastage w JOIN products p ON p.franchise_id=w.franchise_id AND p.id=w.product_id
    WHERE w.franchise_id=? AND w.session_id IS NULL ${path === "shopLossDetail" ? "" : "AND w.voided=0"} ${path === "shopLossDetail" ? "AND w.id=?" : "ORDER BY w.created_at DESC,w.rowid DESC LIMIT 21 OFFSET ?"}`,
       f,
@@ -56,7 +56,7 @@ export async function shopLossRequest({
     const rows = await get(
       `SELECT l.product_id,l.lot_id,sum(l.shop_delta) shop,sum(l.shop_delta+l.staff_delta) held,
     CAST(sum((l.shop_delta+l.staff_delta)*l.unit_micro) AS TEXT) book,count(*) entries,
-    p.name,p.sku,p.regional_names,i.batch_no,i.expiry_date
+    p.name,p.sku,p.regional_names,p.colour,p.shape,(SELECT c.name FROM categories c WHERE c.franchise_id=p.franchise_id AND c.id=p.category_id) category,i.batch_no,i.expiry_date
     FROM stock_ledger l JOIN products p ON p.franchise_id=l.franchise_id AND p.id=l.product_id
     LEFT JOIN inventory_lots i ON i.franchise_id=l.franchise_id AND i.id=l.lot_id
     WHERE l.franchise_id=? GROUP BY l.product_id,l.lot_id ORDER BY p.name,i.expiry_date`,

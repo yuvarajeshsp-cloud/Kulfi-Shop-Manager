@@ -1,4 +1,5 @@
 import { BarList, CompareBar } from "./Charts";
+import { KulfiGlyph } from "./KulfiGlyph";
 import { billTotals, mergeBills } from "./kioskOps";
 import { Loader } from "./Loader";
 import { useReasons } from "./Advanced";
@@ -248,11 +249,14 @@ export function StaffCollection({
   );
 }
 
-type ReviewData = {
+export type ReviewData = {
   version: number;
   status: string;
   cash: null | { reported_cash: number; reported_upi: number };
   review: Review | null;
+  // Shop setting: show Usable and Lost. Off = returns all go back to stock.
+  track_losses?: boolean;
+  previous?: Review | null;
   history: {
     action: string;
     created_at: string;
@@ -262,7 +266,7 @@ type ReviewData = {
     after_json: { review?: Review } | null;
   }[];
 };
-function initial(session: Session, data: ReviewData): Review {
+export function initial(session: Session, data: ReviewData): Review {
   if (data.review) return data.review;
   // Without a staff submission, kiosk bills give the expected collection.
   const bills = billTotals(session.bills ?? []);
@@ -279,25 +283,34 @@ function initial(session: Session, data: ReviewData): Review {
       verifiedUpi: bills.upi,
       expense: 0,
     };
+  // After the issued stock changed, start from the current returns but keep
+  // the cash figures of the earlier review.
+  const before = data.previous;
   return {
     items: session.items.map((i) => ({
       product_id: i.product_id,
       usable: i.reported_qty ?? 0,
       losses: [],
     })),
-    cash: data.cash?.reported_cash ?? 0,
-    upi: data.cash?.reported_upi ?? 0,
-    handover: 0,
-    verifiedUpi: 0,
-    expense: 0,
+    cash: data.cash?.reported_cash ?? before?.cash ?? 0,
+    upi: data.cash?.reported_upi ?? before?.upi ?? 0,
+    handover: before?.handover ?? 0,
+    verifiedUpi: before?.verifiedUpi ?? 0,
+    expense: before?.expense ?? 0,
+    ...(before?.expenseCategory
+      ? { expenseCategory: before.expenseCategory }
+      : {}),
   };
 }
 export function OwnerSettlement({
   session,
   refresh,
+  noReview = false,
 }: {
   session: Session;
   refresh: () => void;
+  // The day table does the review; this then only offers history and reopen.
+  noReview?: boolean;
 }) {
   const {
     t,
@@ -356,7 +369,7 @@ export function OwnerSettlement({
       {error && <p role="alert">{t(error)}</p>}
       {!mode ? (
         <div className="bar">
-          {allowed && complete && (
+          {allowed && complete && !noReview && (
             <Button disabled={busy} onClick={() => void open("review")}>
               {t("reviewDay")}
             </Button>
@@ -433,6 +446,7 @@ export function OwnerSettlement({
                       save_review: "saveReview",
                       close_day: "closeDay",
                       reopen_day: "reopenDay",
+                      add_issue: "editIssued",
                     } as Record<string, string>
                   )[h.action] || "auditHistory",
                 )}
@@ -479,7 +493,12 @@ export function OwnerSettlement({
               <div className="saleLine" key={item.product_id}>
                 <strong>{p?.regional_names[lang] || p?.name}</strong>
                 <p>
-                  {t("usableReturn")} {item.usable}
+                  {t(
+                    data.track_losses || item.losses.length
+                      ? "usableReturn"
+                      : "returnedCount",
+                  )}{" "}
+                  {item.usable}
                 </p>
                 {item.losses.map((l, i) => (
                   <p key={i}>
@@ -535,7 +554,10 @@ function ReviewTotals({
         legend={[
           { tone: "sold", label: t("chart_sold") },
           { tone: "returned", label: t("chart_returned") },
-          { tone: "lost", label: t("chart_lost") },
+          // Only when something was lost that day.
+          ...(review.items.some((i) => i.losses.length)
+            ? [{ tone: "lost" as const, label: t("chart_lost") }]
+            : []),
         ]}
         rows={session.items.map((i) => {
           const r = review.items.find((x) => x.product_id === i.product_id);
@@ -690,7 +712,8 @@ function ReviewForm({
         const p = session.items.find((i) => i.product_id === item.product_id)!;
         return (
           <fieldset key={item.product_id}>
-            <legend>
+            <legend className="glyphLabel">
+              <KulfiGlyph item={p} size={30} />
               {p.regional_names[lang] || p.name} · {p.sku}
             </legend>
             <p>

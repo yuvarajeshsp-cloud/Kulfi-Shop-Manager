@@ -131,12 +131,14 @@ try {
     operation_id: id(),
     items: [{ product_id: pid, reported_qty: 1 }],
   });
-  const session = (await call("daily")).rows[0];
-  await call("closeDay", {
+  // Save a review first, as an owner would, then raise the issued quantity
+  // after returns: 4 -> 6. The extra 2 count as returned, so sales stay at 3,
+  // and the earlier review is no longer offered as-is.
+  const reviewed = (await call("daily")).rows[0];
+  await call("saveReview", {
     id: day.id,
-    version: session.version,
+    version: reviewed.version,
     operation_id: id(),
-    confirmed: true,
     review: {
       items: [{ product_id: pid, usable: 1, losses: [] }],
       cash: 6000,
@@ -146,7 +148,62 @@ try {
       expense: 0,
     },
   });
+  const before = (await call("daily")).rows[0];
+  const more = (await call("issueOptions", { date: today })).products.find(
+    (p) => p.id === pid,
+  );
+  const extra = {
+    id: day.id,
+    version: before.version,
+    operation_id: id(),
+    items: [
+      {
+        product_id: pid,
+        version: more.version,
+        ledger_version: more.ledger_version,
+        qty: 2,
+      },
+    ],
+  };
+  await call("addIssue", extra);
+  await call("addIssue", extra); // same operation replays, no double stock-out
+  const raised = await call("daily", { id: day.id });
+  assert.equal(raised.items[0].qty, 6);
+  assert.equal(raised.items[0].reported_qty, 3);
+  await call("addIssue", { ...extra, operation_id: id() }, 409);
+  // Usable/Lost switch: off by default, kept per shop, stale edits refused.
+  const tracking = await call("lossPresets");
+  assert.equal(tracking.track, false);
+  await call("setTrackLosses", { on: true, version: tracking.version });
+  await call("setTrackLosses", { on: false, version: tracking.version }, 409);
+  assert.equal((await call("lossPresets")).track, true);
+  const fresh = await call("reviewDay", { id: day.id });
+  assert.equal(fresh.track_losses, true);
+  assert.equal(fresh.review, null);
+  assert.equal(fresh.previous.handover, 6000);
+  const session = (await call("daily")).rows[0];
+  await call("closeDay", {
+    id: day.id,
+    version: session.version,
+    operation_id: id(),
+    confirmed: true,
+    review: {
+      items: [{ product_id: pid, usable: 3, losses: [] }],
+      cash: 6000,
+      upi: 0,
+      handover: 6000,
+      verifiedUpi: 0,
+      expense: 0,
+    },
+  });
   assert.equal((await call("daily")).rows[0].status, "closed");
+  const closed = (await call("daily")).rows[0];
+  const shut = await call(
+    "addIssue",
+    { ...extra, version: closed.version, operation_id: id() },
+    409,
+  );
+  assert.equal(shut.error, "dayClosedForIssue");
   const sales = await db
     .prepare(
       "SELECT sum(final_qty) sold,sum(revenue_paise) revenue FROM v_daily_sales WHERE session_id=?",
@@ -170,7 +227,7 @@ try {
     seller.id,
   );
   console.log(
-    "PASS owner sells as Myself (owner): allocate, close, sales, no salary or staff listing",
+    "PASS owner sells as Myself (owner): allocate, raise issued after returns, close, sales, no salary or staff listing",
   );
 } finally {
   await mf.dispose();

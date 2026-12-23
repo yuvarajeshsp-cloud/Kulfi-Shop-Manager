@@ -54,8 +54,10 @@ export const reportColumns: Record<ReportType, Column[]> = {
   ],
   purchases: [
     day,
+    c("number", "rep_purchaseNo", "text"),
     c("supplier", "rep_supplier", "text"),
     c("invoice", "rep_invoice", "text"),
+    c("reference", "rep_reference", "text"),
     c("amount", "rep_amount", "money", true),
   ],
   inventory: [

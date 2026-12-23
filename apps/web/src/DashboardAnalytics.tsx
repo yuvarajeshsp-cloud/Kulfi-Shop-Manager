@@ -688,7 +688,9 @@ export function Dashboard({ online }: { online: boolean }) {
                 { label: t("rep_revenue"), value: data.totals.revenue },
                 { label: t("rep_cost"), value: -data.totals.cost },
                 { label: t("rep_gross"), value: data.totals.gross },
-                { label: t("rep_loss"), value: -data.totals.loss },
+                ...(data.totals.loss
+                  ? [{ label: t("rep_loss"), value: -data.totals.loss }]
+                  : []),
                 { label: t("salary"), value: -data.totals.salary },
                 { label: t("expenses"), value: -data.totals.expense },
                 { label: t("rep_net"), value: data.totals.net },
@@ -755,28 +757,33 @@ export function Dashboard({ online }: { online: boolean }) {
                 link="#owner/reports/staffSales"
                 linkLabel={t("reports")}
               />
-              <Trend
-                title={t("dash_wasteTrend")}
-                warning
-                days={days}
-                values={days.map(
-                  (d) => data.wasteDaily.find((r) => r.day === d)?.qty || 0,
-                )}
-                format={qty}
-                date={date}
-                empty={empty}
-              />
-              <Donut
-                title={t("dash_waste")}
-                points={data.waste.map((w) => ({
-                  ...w,
-                  label: reason(w.label),
-                }))}
-                format={qty}
-                empty={empty}
-                link="#owner/reports/wastage"
-                linkLabel={t("reports")}
-              />
+              {/* Lost stock charts only when something was lost. */}
+              {data.waste.length > 0 && (
+                <>
+                  <Trend
+                    title={t("dash_wasteTrend")}
+                    warning
+                    days={days}
+                    values={days.map(
+                      (d) => data.wasteDaily.find((r) => r.day === d)?.qty || 0,
+                    )}
+                    format={qty}
+                    date={date}
+                    empty={empty}
+                  />
+                  <Donut
+                    title={t("dash_waste")}
+                    points={data.waste.map((w) => ({
+                      ...w,
+                      label: reason(w.label),
+                    }))}
+                    format={qty}
+                    empty={empty}
+                    link="#owner/reports/wastage"
+                    linkLabel={t("reports")}
+                  />
+                </>
+              )}
               <Donut
                 title={t("dash_expenses")}
                 points={withOther(data.expenses, data.totals.expense)}

@@ -4,7 +4,7 @@ import { api } from "./access";
 import { pack, unpack, type Snapshot } from "../../../packages/shared/archive";
 import { reasons, type Reason } from "../../../packages/shared/settlement";
 type Preset = { label: string; reason: Reason };
-type List = { version: number; items: Preset[] };
+type List = { version: number; items: Preset[]; track?: boolean };
 export function useReasons() {
   const [list, set] = useState<List>(),
     [msg, show] = useState("");
@@ -15,6 +15,45 @@ export function useReasons() {
   }, []);
   return { list, set, msg, show };
 }
+// Shop-wide switch: show the Usable and Lost columns on sales days or not.
+export function LossTracking() {
+  const { t } = useTranslation(),
+    { list, set, msg, show } = useReasons();
+  const [busy, wait] = useState(false);
+  async function save(on: boolean) {
+    if (!list || busy) return;
+    wait(true);
+    show("");
+    try {
+      await api("setTrackLosses", { on, version: list.version });
+      set({ ...list, track: on, version: list.version + 1 });
+      show("updated");
+    } catch (e) {
+      show((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <section className="panel catalog">
+      <h2>{t("lossTracking")}</h2>
+      {list && (
+        <label className="toggle">
+          <input
+            type="checkbox"
+            name="trackLosses"
+            checked={!!list.track}
+            disabled={busy}
+            onChange={(e) => void save(e.target.checked)}
+          />
+          {t("lossTrackingOn")}
+        </label>
+      )}
+      <p className="muted">{t("lossTrackingHint")}</p>
+      <p role="status">{msg && t(msg)}</p>
+    </section>
+  );
+}
 export function Presets() {
   const { t } = useTranslation(),
     { list, set, msg, show } = useReasons();
@@ -24,7 +63,7 @@ export function Presets() {
     wait(true);
     try {
       await api("setLossPresets", { items, version: list.version });
-      set({ items, version: list.version + 1 });
+      set({ ...list, items, version: list.version + 1 });
       show("updated");
     } catch (e) {
       show((e as Error).message);
