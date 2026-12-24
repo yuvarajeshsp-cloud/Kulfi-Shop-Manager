@@ -1,30 +1,67 @@
 .dayDesk {
   margin-top: 8px;
 }
+/* Stages of the day: numbered circles joined by one line that fills in as
+   each stage is finished. */
 .dayDesk .daySteps {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 14px;
+  max-width: 680px;
+  margin: 4px 0 18px;
   padding: 0;
   list-style: none;
 }
 .dayDesk .daySteps li {
-  display: inline-flex;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  gap: 6px;
+  padding: 0 4px;
   font-size: 13px;
   font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
   color: var(--muted, #5c6f6b);
+}
+.dayDesk .daySteps li + li::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: calc(-50% + 16px);
+  right: calc(50% + 16px);
+  height: 3px;
+  background: #cfdcd8;
+}
+.dayDesk .daySteps li.done + li::before {
+  background: var(--teal);
+}
+.dayDesk .daySteps b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #cfdcd8;
+  border-radius: 50%;
   background: white;
+  font-size: 14px;
 }
 .dayDesk .daySteps li.done {
-  border-color: #b9dfd3;
-  background: #e6f4ef;
   color: var(--teal);
+}
+.dayDesk .daySteps li.done b {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: white;
+}
+.dayDesk .daySteps li.now {
+  color: var(--ink);
+}
+.dayDesk .daySteps li.now b {
+  border-color: var(--teal);
+  color: var(--teal);
+  box-shadow: 0 0 0 4px #dff1eb;
 }
 .dayDesk .deskGrid {
   display: grid;
@@ -368,11 +405,8 @@
   .dayDesk tr.lossLine td > * {
     margin: 0;
   }
-  .dayDesk .daySteps {
-    gap: 6px;
-  }
   .dayDesk .daySteps li {
-    padding: 4px 9px;
+    padding: 0 2px;
     font-size: 12px;
   }
   .dayDesk .deskPanel {

@@ -233,3 +233,6 @@ Fixed: a day's panel counted everything issued as sold while returns were still 
 
 ## 23 December 2026 • Usable and Lost can be hidden
 A shop-wide setting (Settings, Usable and lost columns; migration 0021) shows or hides Usable and Lost on sales days. It is off by default: only Returned is entered and everything returned goes back to stock. After a day is saved, Returned can still be corrected downwards. Days that already have lost pieces keep showing them, and the dashboard's non-sale charts and the lost colour in day charts appear only when something was lost.
+
+## 24 December 2026 • Connected day stages
+The stages of a sales day are now one connected line of numbered circles: 1 Stock out, 2 Returns, 3 Cash check, 4 Close. Finished stages are filled with a tick and the line fills in up to them; the stage to do now is ringed.

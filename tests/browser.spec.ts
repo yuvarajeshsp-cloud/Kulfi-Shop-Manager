@@ -818,7 +818,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(panel.locator(".daySteps li.done")).toContainText([
     "Stock out",
     "Returns",
-    "Cash checked",
+    "Cash check",
   ]);
   await panel.reload();
   await expect(

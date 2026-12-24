@@ -383,12 +383,20 @@ export function DayDesk({
   return (
     <div className="dayDesk">
       <ol className="daySteps" aria-label={t("daySteps")}>
-        {steps.map(([k, done]) => (
-          <li key={k} className={done ? "done" : ""}>
-            {done && <Check size={14} aria-hidden />}
-            {t(k)}
-          </li>
-        ))}
+        {steps.map(([k, done], i) => {
+          // The first step not done yet is the one to do now.
+          const now = i === steps.findIndex(([, d]) => !d);
+          return (
+            <li
+              key={k}
+              className={done ? "done" : now ? "now" : ""}
+              aria-current={now ? "step" : undefined}
+            >
+              <b aria-hidden>{done ? <Check size={17} /> : i + 1}</b>
+              <span>{t(k)}</span>
+            </li>
+          );
+        })}
       </ol>
       {session.returnEditor && (
         <p className="deskNote">
