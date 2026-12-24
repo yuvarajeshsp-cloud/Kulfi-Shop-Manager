@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { KulfiGlyph, type Glyph } from "./KulfiGlyph";
 
@@ -323,6 +329,33 @@ export function tiles(values: number[], width: number, height: number) {
 }
 const TILES = 250;
 // Every product as a tile: the bigger the tile, the bigger its share of sales.
+// Lines a label takes in a tile this wide, or 0 when a word would not fit.
+export function labelLines(
+  label: string,
+  width: number,
+  measure: (text: string) => number,
+) {
+  let lines = 1,
+    line = "";
+  for (const word of label.split(" ")) {
+    if (measure(word) > width) return 0;
+    const longer = line ? line + " " + word : word;
+    if (measure(longer) > width) {
+      lines++;
+      line = word;
+    } else line = longer;
+  }
+  return lines;
+}
+// Text width in the font the tiles really use.
+let pen: CanvasRenderingContext2D | null = null;
+const textWidth = (font: string) => (text: string) => {
+  pen ??= document.createElement("canvas").getContext("2d");
+  if (!pen) return text.length * 10;
+  pen.font = font;
+  return pen.measureText(text).width;
+};
+
 export function Treemap({
   rows,
   format,
@@ -335,7 +368,18 @@ export function Treemap({
   const { t } = useTranslation(),
     percent = usePercent(),
     [box, width] = useWidth(),
+    [font, setFont] = useState({ size: 13, css: "700 13px sans-serif" }),
     [on, setOn] = useState<number | null>(null);
+  // The larger-text setting changes the tile text, so its real size decides
+  // what fits.
+  useLayoutEffect(() => {
+    const tile = box.current?.querySelector(".tile");
+    if (!tile) return;
+    const look = getComputedStyle(tile),
+      size = parseFloat(look.fontSize) || 13,
+      css = `700 ${size}px ${look.fontFamily}`;
+    if (css !== font.css) setFont({ size, css });
+  });
   const boxes = tiles(
     rows.map((r) => r.value),
     width,
@@ -352,11 +396,12 @@ export function Treemap({
         {rows.map((r, i) => {
           const { x, y, w, h } = boxes[i],
             // Only what fits is printed; the rest is in the readout and list.
-            lines = Math.ceil((r.label.length * 7.6) / Math.max(1, w - 20)),
-            longest = Math.max(...r.label.split(" ").map((s) => s.length)),
-            named = longest * 8 < w - 18 && lines * 17 + 34 < h,
-            pictured =
-              r.glyph && (named ? h > lines * 17 + 82 : h > 34 && w > 34);
+            measure = textWidth(font.css),
+            lines = labelLines(r.label, w - 22, measure),
+            // The name and its amount, inside the tile's padding.
+            text = (lines + 1) * font.size * 1.25 + 18,
+            named = lines > 0 && text < h,
+            pictured = r.glyph && (named ? h > text + 44 : h > 43 && w > 45);
           const inside = (
             <>
               {pictured && r.glyph && (
@@ -366,14 +411,17 @@ export function Treemap({
                 <span>
                   {r.label}
                   <strong>
-                    {w > 84 ? format(r.value) : percent(r.value, whole)}
+                    {measure(format(r.value)) < w - 22
+                      ? format(r.value)
+                      : percent(r.value, whole)}
                   </strong>
                 </span>
               )}
             </>
           );
           const props = {
-            className: "tile" + (r.other ? " context" : ""),
+            className:
+              "tile" + (r.other ? " context" : "") + (named ? "" : " bare"),
             // Percentages, so tiles never stick out while the screen resizes.
             style: {
               left: (x / width) * 100 + "%",

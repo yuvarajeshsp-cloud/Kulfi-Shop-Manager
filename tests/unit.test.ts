@@ -1,7 +1,13 @@
 import { dateBefore, restockMetrics } from "../packages/shared/restock";
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
-import { axisTicks, shares, tiles, tonesFor } from "../apps/web/src/DashCharts";
+import {
+  axisTicks,
+  labelLines,
+  shares,
+  tiles,
+  tonesFor,
+} from "../apps/web/src/DashCharts";
 import { chartOrder } from "../apps/web/src/Preferences";
 import { periods, reportRange } from "../packages/shared/reports";
 import { date, inr, environment } from "../packages/shared";
@@ -315,6 +321,12 @@ it("chart axis uses at most three clean steps that cover the largest value", () 
   }
 });
 
+it("tile labels wrap by word and never split one", () => {
+  const ten = (text: string) => text.length * 10;
+  expect(labelLines("Kesar Pista", 200, ten)).toBe(1);
+  expect(labelLines("Kesar Pista", 70, ten)).toBe(2);
+  expect(labelLines("Chocolate", 80, ten)).toBe(0);
+});
 it("tiles fill the box in proportion, squares add up to 100", () => {
   const boxes = tiles([50, 30, 15, 5], 400, 250);
   expect(boxes.map((b) => Math.round((b.w * b.h) / 1000))).toEqual([

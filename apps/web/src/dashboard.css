@@ -323,14 +323,22 @@
 
 /* Ring: the total in the middle, the parts named beside it. */
 .vizRing {
-  display: grid;
-  grid-template-columns: minmax(140px, 190px) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  justify-content: center;
+  gap: 10px 20px;
   padding-top: 6px;
 }
 .ringPlot {
   position: relative;
+  flex: none;
+  width: 190px;
+}
+/* Too narrow for the names beside the ring: they go below it. */
+.vizRing .vizLegend {
+  flex: 1 1 220px;
+  min-width: 0;
 }
 .ringPlot svg {
   display: block;
@@ -408,6 +416,9 @@
   line-height: 1.25;
   text-decoration: none;
   forced-color-adjust: none;
+}
+.tile.bare {
+  padding: 0;
 }
 .tile > .kulfiGlyph:only-child {
   margin: auto;
@@ -605,13 +616,8 @@
   }
 }
 @media (max-width: 420px) {
-  .vizRing {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
   .ringPlot {
     width: 168px;
-    justify-self: center;
   }
 }
 

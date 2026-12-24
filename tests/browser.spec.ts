@@ -922,6 +922,90 @@ test("fresh disposable setup through staff offline sign-in", async ({
     path: "test-results/analyticsDesktop.png",
     fullPage: true,
   });
+  // Many products and the larger-text setting: names and amounts stay whole.
+  await analytics.route("**/api/dashboardAnalytics", async (route) => {
+    const response = await route.fetch(),
+      body = await response.json();
+    const names = [
+      "Malai Kulfi",
+      "Kesar Pista",
+      "Pista Badam Kulfi",
+      "Chocolate",
+      "Dry Fruit",
+      "Kesar Badam",
+      "Shahi gulab",
+      "Strawberry",
+    ];
+    await route.fulfill({
+      json: {
+        ...body,
+        totals: { ...body.totals, revenue: 2187000 },
+        products: names.map((name, i) => ({
+          id: "p" + i,
+          name,
+          regional_names: {},
+          colour: null,
+          shape: "stick",
+          qty: 86 - i * 9,
+          revenue: 430000 - i * 45000,
+        })),
+      },
+    });
+  });
+  await analytics.getByLabel("Period").selectOption("month");
+  await expect(analytics.locator(".vizTiles .tile").nth(5)).toBeVisible();
+  for (const larger of [false, true])
+    for (const width of [360, 768, 1024, 1280]) {
+      await analytics.evaluate(
+        (on) =>
+          document
+            .querySelector(".displayPrefs")!
+            .classList.toggle("larger", on),
+        larger,
+      );
+      await analytics.setViewportSize({ width, height: 800 });
+      await expect
+        .poll(() =>
+          analytics.evaluate(() => {
+            const cut = [...document.querySelectorAll(".tile")].filter(
+              (e) =>
+                e.scrollHeight > e.clientHeight ||
+                e.scrollWidth > e.clientWidth ||
+                e.getBoundingClientRect().bottom >
+                  e.parentElement!.getBoundingClientRect().bottom + 1 ||
+                // A word broken over two lines.
+                [...e.querySelectorAll("span")].some((label) => {
+                  const text = label.firstChild!,
+                    range = document.createRange();
+                  return [...text.textContent!.matchAll(/\S+/g)].some((m) => {
+                    range.setStart(text, m.index);
+                    range.setEnd(text, m.index + m[0].length);
+                    return range.getClientRects().length > 1;
+                  });
+                }),
+            );
+            const thin = [
+              ...document.querySelectorAll(".vizRing .vizLegend"),
+            ].filter((e) => e.clientWidth && e.clientWidth < 200);
+            return [
+              cut
+                .map(
+                  (e) =>
+                    `${e.getAttribute("aria-label")} ${e.clientWidth}x${e.clientHeight} needs ${e.scrollWidth}x${e.scrollHeight}`,
+                )
+                .join(),
+              thin.length,
+              Math.max(0, document.documentElement.scrollWidth - innerWidth),
+            ];
+          }),
+        )
+        .toEqual(["", 0, 0]);
+      if (larger)
+        await analytics.screenshot({
+          path: `test-results/analyticsLarger${width}.png`,
+          fullPage: true,
+        });
+    }
   await analytics.close();
 
   await panel.getByText("History and reopen").click();
