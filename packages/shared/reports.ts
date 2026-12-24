@@ -117,6 +117,21 @@ export const chartFields: Partial<Record<ReportType, string>> = {
   wastage: "qty",
   profit: "net",
 };
+// Date choices, in the order they are offered.
+export const periods = [
+  "today",
+  "yesterday",
+  "week",
+  "lastWeek",
+  "month",
+  "lastMonth",
+  "last3Months",
+  "last6Months",
+  "year",
+  "custom",
+] as const;
+// Weeks run Monday to Sunday. "Last 3/6 months" end today and start the day
+// after the same date 3 or 6 months ago.
 export function reportRange(preset: string, today: string): [string, string] {
   const d = new Date(today + "T00:00:00Z");
   const iso = (v: Date) => v.toISOString().slice(0, 10);
@@ -129,7 +144,27 @@ export function reportRange(preset: string, today: string): [string, string] {
     d.setUTCDate(d.getUTCDate() - n);
     return [iso(d), today];
   }
+  if (preset === "lastWeek") {
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) - 1);
+    const end = iso(d);
+    d.setUTCDate(d.getUTCDate() - 6);
+    return [iso(d), end];
+  }
   if (preset === "month") return [today.slice(0, 7) + "-01", today];
+  if (preset === "lastMonth") {
+    d.setUTCDate(0);
+    return [iso(d).slice(0, 7) + "-01", iso(d)];
+  }
+  if (preset === "last3Months" || preset === "last6Months") {
+    const day = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() - (preset === "last3Months" ? 3 : 6));
+    const last = new Date(
+      Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
+    ).getUTCDate();
+    d.setUTCDate(Math.min(day, last) + 1);
+    return [iso(d), today];
+  }
   if (preset === "year") return [today.slice(0, 4) + "-01-01", today];
   return [today, today];
 }

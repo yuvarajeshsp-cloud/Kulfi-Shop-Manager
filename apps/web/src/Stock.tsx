@@ -1,5 +1,6 @@
 import { KulfiGlyph } from "./KulfiGlyph";
 import { ProductPicker, byTypeAndCode } from "./ProductPicker";
+import { PeriodBar, usePeriod } from "./Period";
 import { BarList } from "./Charts";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
@@ -321,9 +322,14 @@ function Records({ product }: { product?: string }) {
       live = false;
     };
   }, [product]);
+  const period = usePeriod("purchases");
   if (!data) return <p role="status">{error ? t(error) : <Loader />}</p>;
   if (!data.rows.length) return <p>{t("noEntries")}</p>;
-  return (
+  // Stock movements of one product are not filtered, only the purchase list.
+  const rows = data.rows.filter(
+    (r) => "business_date" in r || period.within(r.purchase_date),
+  );
+  const grid = (
     <Grid
       name={product ? "movements" : "purchases"}
       headers={
@@ -349,7 +355,7 @@ function Records({ product }: { product?: string }) {
             ]
       }
       numeric={product ? [2, 3, 4] : [5]}
-      rows={data.rows.map((r) =>
+      rows={rows.map((r) =>
         "business_date" in r
           ? {
               id: r.id,
@@ -388,6 +394,23 @@ function Records({ product }: { product?: string }) {
             },
       )}
     />
+  );
+  if (product) return grid;
+  return (
+    <>
+      <PeriodBar period={period}>
+        {t("rep_records")} <strong>{rows.length}</strong> · {t("purchaseTotal")}{" "}
+        <strong>
+          {amount(
+            rows.reduce(
+              (n, r) => n + ("total_paise" in r ? r.total_paise : 0),
+              0,
+            ),
+          )}
+        </strong>
+      </PeriodBar>
+      {rows.length ? grid : <p>{t("noneInPeriod")}</p>}
+    </>
   );
 }
 const blank = () => ({

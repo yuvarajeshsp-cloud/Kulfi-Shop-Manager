@@ -1,4 +1,5 @@
 import { tables, backupFormat } from "../../packages/shared/archive.ts";
+import { periods } from "../../packages/shared/reports.ts";
 import { reasons } from "../../packages/shared/settlement.ts";
 import { reportSchemas, reportRequest } from "./reports.mjs";
 import { restockSchemas, restockRequest } from "./restock.mjs";
@@ -171,7 +172,7 @@ const schemas = {
   kioskLock: z.object({ code: z.string().regex(/^\d{4}$/) }),
   savePrefs: z.object({
     reportPeriod: z.strictObject({
-      preset: z.enum(["today", "yesterday", "week", "month", "year", "custom"]),
+      preset: z.enum(periods),
       range: z.tuple([z.iso.date(), z.iso.date()]).optional(),
     }),
   }),

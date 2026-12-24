@@ -2,6 +2,7 @@ import { Legend, StackBar } from "./Charts";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
+import { PeriodBar, usePeriod } from "./Period";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { inr } from "../../../packages/shared";
 import { useTranslation } from "react-i18next";
@@ -92,6 +93,8 @@ export function Finance({ type, record }: { type: Type; record: string }) {
     [notes, setNotes] = useState(""),
     [reason, setReason] = useState(""),
     [newCategory, setCategoryName] = useState("");
+  const period = usePeriod(type);
+  const rows = (list?.rows ?? []).filter((r) => period.within(r.business_date));
   const [preview, showPreview] = useState<Preview>();
   const request = useRef({ key: "", id: "" });
   const base = "#owner/" + type;
@@ -294,36 +297,59 @@ export function Finance({ type, record }: { type: Type; record: string }) {
           {list && (
             <section className="panel">
               <h2>{label("history")}</h2>
-              <Grid
-                name={type}
-                status={4}
-                numeric={[3]}
-                headers={[
-                  type === "salary" ? t("staff") : label("category"),
-                  label("date"),
-                  label(type === "salary" ? "kind" : "method"),
-                  label("amount"),
-                  label("status"),
-                  type === "salary" ? label("period") : t("notes"),
-                ]}
-                rows={list.rows.map((r) => ({
-                  id: r.id,
-                  to: type + "/" + r.id,
-                  tone: r.voided ? "bad" : "good",
-                  cells: [
-                    r.name || r.category || "—",
-                    r.business_date,
-                    label(r.kind || r.method || ""),
-                    money(r.amount_paise),
-                    r.voided ? t("voidedLoss") : label("posted"),
-                    type === "salary"
-                      ? [r.period_start, r.period_end]
-                          .filter(Boolean)
-                          .join(" – ") || "—"
-                      : r.notes || "—",
-                  ],
-                }))}
-              />
+              {!!list.rows.length && (
+                <PeriodBar period={period}>
+                  {t("rep_records")} <strong>{rows.length}</strong>
+                  {/* Salary mixes earned, advance and paid, so no one total. */}
+                  {type === "expenses" && (
+                    <>
+                      {" "}
+                      · {t("expenses")}{" "}
+                      <strong>
+                        {money(
+                          rows.reduce(
+                            (n, r) => n + (r.voided ? 0 : r.amount_paise),
+                            0,
+                          ),
+                        )}
+                      </strong>
+                    </>
+                  )}
+                </PeriodBar>
+              )}
+              {!!list.rows.length && !rows.length && <p>{t("noneInPeriod")}</p>}
+              {(!!rows.length || !list.rows.length) && (
+                <Grid
+                  name={type}
+                  status={4}
+                  numeric={[3]}
+                  headers={[
+                    type === "salary" ? t("staff") : label("category"),
+                    label("date"),
+                    label(type === "salary" ? "kind" : "method"),
+                    label("amount"),
+                    label("status"),
+                    type === "salary" ? label("period") : t("notes"),
+                  ]}
+                  rows={rows.map((r) => ({
+                    id: r.id,
+                    to: type + "/" + r.id,
+                    tone: r.voided ? "bad" : "good",
+                    cells: [
+                      r.name || r.category || "—",
+                      r.business_date,
+                      label(r.kind || r.method || ""),
+                      money(r.amount_paise),
+                      r.voided ? t("voidedLoss") : label("posted"),
+                      type === "salary"
+                        ? [r.period_start, r.period_end]
+                            .filter(Boolean)
+                            .join(" – ") || "—"
+                        : r.notes || "—",
+                    ],
+                  }))}
+                />
+              )}
             </section>
           )}
         </>

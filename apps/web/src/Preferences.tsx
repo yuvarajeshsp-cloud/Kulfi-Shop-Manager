@@ -7,6 +7,8 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUp, ArrowDown } from "lucide-react";
+import { periods } from "../../../packages/shared/reports";
+import { periodLabels } from "./Period";
 const charts = [
   "rep_salesTrend",
   "dash_productMix",
@@ -20,19 +22,13 @@ const charts = [
   "dash_expenses",
   "dash_stockNow",
 ];
-const periods = {
-  today: "rep_today",
-  yesterday: "dash_yesterday",
-  last7: "dash_last7",
-  last30: "dash_last30",
-  month: "rep_month",
-  year: "rep_year",
-};
+// Custom dates are picked on the dashboard itself, not as a starting choice.
+const startPeriods = periods.filter((p) => p !== "custom");
 const defaults = {
   dark: false,
   compact: true,
   larger: false,
-  period: "last7",
+  period: "month",
   order: charts,
   hidden: [] as string[],
 };
@@ -52,13 +48,15 @@ export function Personalize({
       const p = JSON.parse(localStorage.getItem(key) || "null");
       if (
         p &&
-        Object.hasOwn(periods, p.period) &&
         Array.isArray(p.hidden) &&
         Array.isArray(p.order) &&
         p.order.length === charts.length &&
         charts.every((k) => p.order.includes(k))
       )
-        return p;
+        // A period that is no longer offered must not reset everything else.
+        return startPeriods.includes(p.period)
+          ? p
+          : { ...p, period: defaults.period };
     } catch {}
     return defaults;
   });
@@ -189,9 +187,9 @@ export function Preferences({
               value={p.period}
               onChange={(e) => set({ ...p, period: e.target.value })}
             >
-              {Object.entries(periods).map(([k, v]) => (
+              {startPeriods.map((k) => (
                 <option key={k} value={k}>
-                  {t(v)}
+                  {t(periodLabels[k])}
                 </option>
               ))}
             </select>

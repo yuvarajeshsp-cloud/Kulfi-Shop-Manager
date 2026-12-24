@@ -418,8 +418,6 @@
   "syncBlocked": "Waiting for an earlier change.",
   "syncStorageHint": "Local storage can be cleared by your browser. Sync before clearing browser data.",
   "syncDraftHint": "Drafts are saved on this device until confirmed online.",
-  "dash_last7": "Last 7 days",
-  "dash_last30": "Last 30 days",
   "dash_yesterday": "Yesterday",
   "dash_other": "Other",
   "dash_summary": "Business summary",
@@ -711,5 +709,11 @@
   "lossTrackingOn": "Show Usable and Lost on sales days",
   "lossTrackingHint": "Off: everything returned goes back to stock, and you only enter Returned. On: you can also record pieces that melted, were damaged or went missing. Days that already have lost pieces always show them.",
   "set_lossHint": "Show or hide them on sales days",
-  "returnCap": "Returned can only be lowered after the day is saved. To raise it, close the day and reopen it."
+  "returnCap": "Returned can only be lowered after the day is saved. To raise it, close the day and reopen it.",
+  "dash_lastWeek": "Last week",
+  "dash_lastMonth": "Last month",
+  "dash_last3Months": "Last 3 months",
+  "dash_last6Months": "Last 6 months",
+  "allDates": "All dates",
+  "noneInPeriod": "Nothing in these dates."
 }

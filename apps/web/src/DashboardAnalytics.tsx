@@ -8,7 +8,8 @@ import { useTranslation } from "react-i18next";
 import { api } from "./access";
 import { to as linkTo } from "./links";
 import { businessToday } from "../../../packages/shared/finance";
-import { reportRange } from "../../../packages/shared/reports";
+import { periods, reportRange } from "../../../packages/shared/reports";
+import { periodLabels } from "./Period";
 import { dateBefore } from "../../../packages/shared/restock";
 import { Input, Select } from "../../../packages/ui";
 import "./dashboard.css";
@@ -63,20 +64,6 @@ const colors = [
   "#677782",
   "#a0a8aa",
 ];
-const presets = [
-  "today",
-  "yesterday",
-  "last7",
-  "last30",
-  "month",
-  "year",
-  "custom",
-];
-function rangeFor(p: string, today: string): [string, string] {
-  if (p === "last7") return [dateBefore(today, 6), today];
-  if (p === "last30") return [dateBefore(today, 29), today];
-  return reportRange(p, today);
-}
 function Donut({
   title,
   points,
@@ -457,7 +444,7 @@ export function Dashboard({ online }: { online: boolean }) {
   const [data, setData] = useState<Analytics>(),
     [error, setError] = useState(""),
     [revision, retry] = useState(0);
-  const [from, to] = preset === "custom" ? custom : rangeFor(preset, today);
+  const [from, to] = preset === "custom" ? custom : reportRange(preset, today);
   const valid =
     !!from &&
     !!to &&
@@ -521,20 +508,7 @@ export function Dashboard({ online }: { online: boolean }) {
         ]
       : points;
   const empty = t("rep_noData");
-  const presetLabel = (p: string) =>
-    t(
-      (
-        {
-          today: "rep_today",
-          yesterday: "dash_yesterday",
-          last7: "dash_last7",
-          last30: "dash_last30",
-          month: "rep_month",
-          year: "rep_year",
-          custom: "rep_custom",
-        } as Record<string, string>
-      )[p],
-    );
+  const presetLabel = (p: string) => t(periodLabels[p]);
   const reason = (s: string) => t("loss_" + s);
   return (
     <div className="dashboard">
@@ -548,7 +522,7 @@ export function Dashboard({ online }: { online: boolean }) {
               value={preset}
               onChange={(e) => setPreset(e.target.value)}
             >
-              {presets.map((p) => (
+              {periods.map((p) => (
                 <option key={p} value={p}>
                   {presetLabel(p)}
                 </option>

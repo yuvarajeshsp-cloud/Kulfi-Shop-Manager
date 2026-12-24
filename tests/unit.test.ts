@@ -1,6 +1,7 @@
 import { dateBefore, restockMetrics } from "../packages/shared/restock";
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
+import { periods, reportRange } from "../packages/shared/reports";
 import { date, inr, environment } from "../packages/shared";
 import { Local } from "../apps/web/src/offline";
 it("rejects invalid ports", () =>
@@ -274,4 +275,29 @@ it("discards dependent unsynced changes only within their scope", async () => {
   expect(await db.operations("a")).toHaveLength(0);
   expect(await db.operations("b")).toHaveLength(1);
   await db.delete();
+});
+
+it("date choices: weeks, months and rolling months", () => {
+  const today = "2026-12-24"; // a Thursday
+  expect(reportRange("week", today)).toEqual(["2026-12-21", today]);
+  expect(reportRange("lastWeek", today)).toEqual(["2026-12-14", "2026-12-20"]);
+  expect(reportRange("lastMonth", today)).toEqual(["2026-11-01", "2026-11-30"]);
+  expect(reportRange("last3Months", today)).toEqual(["2026-09-25", today]);
+  expect(reportRange("last6Months", today)).toEqual(["2026-06-25", today]);
+  // Monday and Sunday belong to the same week.
+  expect(reportRange("week", "2026-12-21")[0]).toBe("2026-12-21");
+  expect(reportRange("lastWeek", "2026-12-27")).toEqual([
+    "2026-12-14",
+    "2026-12-20",
+  ]);
+  // Across the new year, and from a day the earlier month does not have.
+  expect(reportRange("lastMonth", "2027-01-31")).toEqual([
+    "2026-12-01",
+    "2026-12-31",
+  ]);
+  expect(reportRange("last3Months", "2027-05-31")[0]).toBe("2027-03-01");
+  for (const p of periods.filter((p) => p !== "custom")) {
+    const [from, to] = reportRange(p, today);
+    expect(from <= to && to <= today).toBe(true);
+  }
 });

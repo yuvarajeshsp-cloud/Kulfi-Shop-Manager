@@ -236,3 +236,6 @@ A shop-wide setting (Settings, Usable and lost columns; migration 0021) shows or
 
 ## 24 December 2026 • Connected day stages
 The stages of a sales day are now one connected line of numbered circles: 1 Stock out, 2 Returns, 3 Cash check, 4 Close. Finished stages are filled with a tick and the line fills in up to them; the stage to do now is ringed.
+
+## 24 December 2026 • One date filter everywhere
+The dashboard, reports, daily operations, salary, expenses and purchases share the same date choices: today, yesterday, this week, last week, this month, last month, last 3 months, last 6 months, this year and custom dates (last 7 and last 30 days are gone; the dashboard now starts on this month). Weeks run Monday to Sunday; last 3 and 6 months end today. The lists start on All dates, show a total for the chosen dates, and keep the choice while the app is open. Salary balances always cover all dates.

@@ -1658,3 +1658,50 @@ a.refLink:hover {
     background: #e2f5ee;
   }
 }
+/* Date filter above a list: choice, custom dates, then the total. */
+.periodBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  margin: 0 0 14px;
+}
+.periodBar label {
+  flex: 0 1 190px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.workspace .periodBar .field {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 4px;
+  border: 1px solid #bdceca;
+  border-radius: 10px;
+  background-color: white;
+}
+.workspace .periodBar select.field {
+  padding: 8px 32px 8px 12px;
+}
+.workspace .periodBar p {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 0 10px;
+  padding: 0;
+  text-align: right;
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .periodBar label {
+    flex: 1 1 130px;
+  }
+  .periodBar label:first-child {
+    flex-basis: 100%;
+  }
+  .workspace .periodBar p {
+    flex-basis: 100%;
+    margin: 0;
+    text-align: left;
+  }
+}

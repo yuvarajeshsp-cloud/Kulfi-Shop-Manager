@@ -9,6 +9,7 @@ import { businessToday } from "../../../packages/shared/finance";
 import {
   chartFields,
   reportColumns,
+  periods,
   reportRange,
   reportTypes,
   type Column,
@@ -16,6 +17,7 @@ import {
 } from "../../../packages/shared/reports";
 import { api } from "./access";
 import { reportLink } from "./links";
+import { periodLabels } from "./Period";
 import { RecordLink } from "./Records";
 import "./reports.css";
 
@@ -200,7 +202,7 @@ export function Dashboard({ online }: { online: boolean }) {
     </div>
   );
 }
-const presets = ["today", "yesterday", "week", "month", "year", "custom"];
+const presets: readonly string[] = periods;
 // The last period choice is saved with the account (so it follows the person
 // across devices and sign-ins) and on this device as a fallback.
 const periodKey = "kulfi-report-period";
@@ -410,7 +412,7 @@ export function Reports({ record, user }: { record: string; user?: Account }) {
                 >
                   {presets.map((p) => (
                     <option key={p} value={p}>
-                      {f.t(p === "yesterday" ? "dash_yesterday" : "rep_" + p)}
+                      {f.t(periodLabels[p])}
                     </option>
                   ))}
                 </Select>

@@ -5,6 +5,7 @@ import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { OwnerSettlement, isSubmission } from "./Settlement";
+import { PeriodBar, usePeriod } from "./Period";
 import { DayDesk, CategoryChips, categoriesOf } from "./DayDesk";
 import { byTypeAndCode } from "./ProductPicker";
 import { isReport, type Report } from "./Returns";
@@ -532,6 +533,7 @@ export function Daily({ record }: { record: string }) {
   const {
     i18n: { language: locale },
   } = useTranslation();
+  const period = usePeriod("daily");
   const onDate = /^on\/(\d{4}-\d{2}-\d{2})$/.exec(record)?.[1];
   const [data, set] = useState<Session | List>(),
     [revision, refresh] = useState(0),
@@ -556,6 +558,11 @@ export function Daily({ record }: { record: string }) {
       live = false;
     };
   }, [record, revision]);
+  // A day opened from a report link (on/<date>) is not filtered again.
+  const dayRows =
+    data && "rows" in data
+      ? data.rows.filter((d) => onDate || period.within(d.business_date))
+      : [];
   return (
     <div className="catalog dailyPage">
       {onDate && (
@@ -586,7 +593,22 @@ export function Daily({ record }: { record: string }) {
       ) : "rows" in data ? (
         <div className="panel">
           {!data.rows.length && <p>{t("empty")}</p>}
-          {!!data.rows.length && (
+          {!!data.rows.length && !onDate && (
+            <PeriodBar period={period}>
+              {t("rep_records")} <strong>{dayRows.length}</strong> ·{" "}
+              {t("rep_sold")}{" "}
+              <strong>{dayRows.reduce((n, d) => n + (d.sold ?? 0), 0)}</strong>{" "}
+              · {t("rep_revenue")}{" "}
+              <strong>
+                {inr(
+                  locale,
+                  dayRows.reduce((n, d) => n + (d.revenue ?? 0), 0) / 100,
+                )}
+              </strong>
+            </PeriodBar>
+          )}
+          {!!data.rows.length && !dayRows.length && <p>{t("noneInPeriod")}</p>}
+          {!!dayRows.length && (
             <Grid
               name="daily"
               status={2}
@@ -599,7 +621,7 @@ export function Daily({ record }: { record: string }) {
                 t("rep_sold"),
                 t("rep_revenue"),
               ]}
-              rows={data.rows.map((d) => ({
+              rows={dayRows.map((d) => ({
                 id: d.id,
                 to: "daily/" + d.id,
                 tone: d.status === "closed" ? "good" : "warn",

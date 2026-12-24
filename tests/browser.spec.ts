@@ -269,7 +269,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
     0,
   );
   await page.goto("/#owner/settings/dashboard");
-  await page.locator(".prefs select").selectOption("last7");
+  await page.locator(".prefs select").selectOption("last3Months");
   await page.getByLabel("Sales trend", { exact: true }).check();
   await page.locator(".prefs .action").click();
   await page.goto("/#owner/dashboard");
@@ -449,6 +449,15 @@ test("fresh disposable setup through staff offline sign-in", async ({
     page.getByRole("link", { name: "Add new purchase" }),
   ).toBeVisible();
   await shot("purchaseList");
+  // The date filter narrows the list and its total, and survives opening a
+  // record and coming back.
+  const bar = cat.locator(".periodBar");
+  await expect(bar).toContainText("₹583.60");
+  await bar.getByLabel("Period").selectOption("lastMonth");
+  await expect(cat).toContainText("Nothing in these dates.");
+  await expect(bar).toContainText("₹0");
+  await bar.getByLabel("Period").selectOption("month");
+  await expect(bar).toContainText("₹583.60");
   await cat.locator(".recordLink").press("Enter");
   await expect(cat.locator(".invoice .posting")).toHaveCount(1);
   await expect(cat.locator(".invoice .bill")).toContainText("₹583.60");
@@ -845,13 +854,30 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(
     analytics.getByRole("heading", { name: "Non-sale stock trend" }),
   ).toBeVisible();
+  expect(
+    await analytics
+      .getByLabel("Period")
+      .locator("option")
+      .evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value)),
+  ).toEqual([
+    "today",
+    "yesterday",
+    "week",
+    "lastWeek",
+    "month",
+    "lastMonth",
+    "last3Months",
+    "last6Months",
+    "year",
+    "custom",
+  ]);
   await analytics.getByLabel("Period").selectOption("custom");
   await analytics.getByLabel("From", { exact: true }).fill("2020-01-01");
   await expect(analytics.getByRole("alert")).toContainText("366 days");
   await analytics.getByLabel("Period").selectOption("today");
   await expect(analytics.locator(".trendSvg").first()).toBeVisible();
   await analytics.getByText("More analytics").click();
-  await analytics.getByLabel("Period").selectOption("last7");
+  await analytics.getByLabel("Period").selectOption("last3Months");
   await expect(analytics.locator(".trendSvg").first()).toBeVisible();
   await analytics.setViewportSize({ width: 390, height: 844 });
   expect(
