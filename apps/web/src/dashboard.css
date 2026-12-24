@@ -1,3 +1,43 @@
+/* Chart colours, one place. Checked for colour-blind safety and contrast on the
+   card behind them; check again before changing either set. */
+.dashboard {
+  --viz-1: #00897b;
+  --viz-2: #d18a25;
+  --viz-context: #a9b9b5;
+  --viz-loss: #b8404c;
+  --viz-card: #ffffff;
+  --viz-3: #6a4ce2;
+  --viz-4: #e0559a;
+  --viz-tile: #08766b;
+  --viz-tile-other: #d5dedb;
+  --viz-empty: #edf2f0;
+  --heat-1: #7cc4b8;
+  --heat-2: #45a597;
+  --heat-3: #0b8376;
+  --heat-4: #065a51;
+  --heat-ink-1: #142e2c;
+  --heat-ink-2: #142e2c;
+  --heat-ink-3: #ffffff;
+}
+.night .dashboard {
+  --viz-1: #1fa292;
+  --viz-2: #d28e05;
+  --viz-context: #5f7a75;
+  --viz-loss: #e0707a;
+  --viz-card: #152927;
+  --viz-3: #9887ef;
+  --viz-4: #e24d8b;
+  --viz-tile: #1c7c70;
+  --viz-tile-other: #36504e;
+  --viz-empty: #1d3533;
+  --heat-1: #2b6f66;
+  --heat-2: #349486;
+  --heat-3: #52bbab;
+  --heat-4: #8fe0d2;
+  --heat-ink-1: #ffffff;
+  --heat-ink-2: #0c1919;
+  --heat-ink-3: #0c1919;
+}
 .dashboard {
   display: grid;
   gap: 12px;
@@ -52,10 +92,8 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  margin-bottom: 8px;
 }
-.dashHead h2,
-.trendPanel h2 {
+.dashHead h2 {
   margin: 0;
 }
 .dashHead a {
@@ -63,60 +101,6 @@
   font-size: 13px;
   flex: none;
   text-decoration: underline;
-}
-.donutLayout {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.donut {
-  width: min(35%, 145px);
-  flex: none;
-}
-.chartLegend {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 5px;
-}
-.chartLegend li {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 13px;
-}
-.chartLegend i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  flex: none;
-}
-.chartLegend span {
-  flex: 1;
-  min-width: 0;
-}
-.chartLegend strong {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.trendPanel {
-  display: grid;
-  gap: 5px;
-  align-content: start;
-}
-.trendScale,
-.trendEnds {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--grey);
-}
-.trendScale {
-  flex-direction: row;
-}
-.trendSvg {
-  width: 100%;
-  max-height: 180px;
 }
 .chartData summary,
 .dashMore summary {
@@ -138,31 +122,6 @@
 }
 .chartTable td {
   text-align: right;
-}
-.dashBars {
-  display: grid;
-  gap: 8px;
-}
-.dashBars li > div:first-child {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-}
-.dashTrack {
-  height: 6px;
-  border-radius: 8px;
-  background: #e3ece9;
-  overflow: hidden;
-}
-.dashTrack i {
-  display: block;
-  height: 100%;
-  background: var(--teal);
-  border-radius: 8px;
-}
-.dashTrack .negativeBar {
-  background: #b64f55;
 }
 .negative {
   color: #a12632;
@@ -197,106 +156,585 @@
   .dashRefresh {
     min-height: 38px;
   }
-  .donut {
-    width: min(30%, 110px);
-  }
 }
 
-.trendInspect {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-}
-.trendInspect input {
-  min-width: 40px;
-  width: 30%;
-  accent-color: var(--teal);
-}
-/* Vertical column chart (replaces the horizontal bars on the dashboard). */
-.dashColumns {
+/* While another period loads, the last figures stay, dimmed. */
+.dashBody {
   display: grid;
+  gap: inherit;
+  min-width: 0;
+  transition: opacity 0.15s;
+}
+.dashBody.loading {
+  opacity: 0.55;
+}
+.dashMetrics .metric {
+  align-content: start;
+}
+.dashMetrics .metric strong {
+  font-variant-numeric: normal;
+}
+/* Money on the first row, counts on the second; amounts never break. */
+@media (min-width: 901px) {
+  .dashboard .dashMetrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .dashboard .dashMetrics .metric {
+    padding: 14px 18px;
+    gap: 2px;
+  }
+}
+.dashboard .dashPanel {
+  display: grid;
+  align-content: start;
   gap: 6px;
-  align-items: end;
+}
+.dashboard .dashPanel .refLink {
+  color: inherit;
+}
+.dashboard .dashPanel .trendInspect .refLink {
+  color: var(--teal);
+}
+
+/* Bars: name, bar, figure. */
+.vizBars,
+.vizLegend {
+  display: grid;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.dashColumns li {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 4px;
-  min-width: 0;
-  text-align: center;
-}
-.dashColumns li > strong {
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.colTrack {
+.vizBars li,
+.vizLegend li {
   position: relative;
-  height: 108px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-.dashColumns.signed .colTrack {
+  display: grid;
   align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  font-size: 13px;
+  line-height: 1.25;
 }
-.dashColumns.signed .colTrack::before {
+/* All rows share the same columns, so every bar is on the same scale. */
+.vizBars {
+  grid-template-columns: minmax(0, 36%) minmax(0, 1fr) minmax(58px, auto);
+  column-gap: 10px;
+}
+.vizBars li {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.vizBars li > :first-child,
+.vizLegend li > :nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vizBars strong,
+.vizLegend strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.vizTrack {
+  position: relative;
+  display: block;
+  height: 14px;
+}
+.vizTrack i {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--viz-1);
+  forced-color-adjust: none;
+}
+.vizTrack i.context {
+  background: var(--viz-context);
+}
+.vizTrack i.loss {
+  border-radius: 4px 0 0 4px;
+  background: var(--viz-loss);
+}
+.vizTrack i[style*="width: 0%"] {
+  display: none;
+}
+.vizTrack b {
+  position: absolute;
+  inset-block: -7px;
+  border-left: 1px solid var(--line);
+}
+.vizBars li:hover i,
+.vizLegend li:hover i {
+  filter: brightness(1.12);
+}
+.waterfall li:not(.total) {
+  color: var(--grey);
+}
+.waterfall li:not(.total) strong {
+  font-weight: 500;
+}
+.waterfall li:not(.total) i {
+  border-radius: 4px;
+}
+
+.vizBars.dots .vizTrack::before {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  border-top: 1px dashed #c3d4cf;
+  inset: 6px 0 auto;
+  border-top: 1px solid var(--line);
 }
-.colTrack i {
-  width: 68%;
-  max-width: 34px;
-  border-radius: 6px 6px 0 0;
-  background: var(--teal);
+.vizBars.dots .vizTrack {
+  margin-right: 7px;
 }
-.dashColumns.signed .colTrack i {
+.vizBars.dots .vizTrack i {
+  inset-block: 6px;
+  min-width: 0;
+  border-radius: 0;
+}
+.vizBars.dots .vizTrack i[style*="width: 0%"] {
+  display: block;
+}
+.vizBars.dots .vizTrack i::after {
+  content: "";
   position: absolute;
-  bottom: 50%;
-  border-radius: 6px 6px 0 0;
+  right: -7px;
+  top: -6px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--viz-card);
+  border-radius: 50%;
+  background: var(--viz-1);
 }
-.dashColumns.signed .colTrack i.negativeBar {
-  bottom: auto;
-  top: 50%;
-  border-radius: 0 0 6px 6px;
-}
-.colTrack i.negativeBar {
-  background: #b64f55;
-}
-.colName {
-  font-size: 11px;
+.vizNote {
   color: var(--grey);
-  line-height: 1.15;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.vizFigure {
+  display: grid;
+  gap: 2px;
+}
+.vizFigure small {
+  color: var(--grey);
+}
+.vizFigure strong {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+/* Ring: the total in the middle, the parts named beside it. */
+.vizRing {
+  display: grid;
+  grid-template-columns: minmax(140px, 190px) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding-top: 6px;
+}
+.ringPlot {
+  position: relative;
+}
+.ringPlot svg {
+  display: block;
+  width: 100%;
+}
+.ringPart {
+  fill: none;
+  stroke-width: 14;
+  transition: opacity 0.15s;
+}
+.ringMiddle {
+  position: absolute;
+  inset: 22px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.ringMiddle strong {
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+.ringMiddle small {
+  color: var(--grey);
+  font-size: 12px;
+}
+.vizLegend li {
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+}
+.vizLegend li > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.dim {
+  opacity: 0.35;
+}
+.tone0 {
+  stroke: var(--viz-1);
+  background: var(--viz-1);
+}
+.tone1 {
+  stroke: var(--viz-2);
+  background: var(--viz-2);
+}
+.tone2 {
+  stroke: var(--viz-3);
+  background: var(--viz-3);
+}
+.tone3 {
+  stroke: var(--viz-4);
+  background: var(--viz-4);
+}
+.toneOther {
+  stroke: var(--viz-context);
+  background: var(--viz-context);
+}
+
+/* Product tiles. */
+.vizTiles {
+  position: relative;
+}
+.tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px 9px;
+  border-radius: 4px;
+  background: var(--viz-tile);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  forced-color-adjust: none;
+}
+.tile > .kulfiGlyph:only-child {
+  margin: auto;
+}
+.tile strong {
+  display: block;
+}
+.tile.context {
+  background: var(--viz-tile-other);
+  color: var(--ink);
+}
+.tile:hover {
+  filter: brightness(1.12);
+}
+.tile:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+/* Rows of kulfi pictures. */
+.vizPictures {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vizPictures li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  font-size: 13px;
+}
+.pictureRow {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.pictureRow span {
+  display: block;
+  line-height: 0;
+}
+
+/* 100 squares. */
+.vizSquares {
+  display: grid;
+  gap: 10px;
+}
+.squareGrid {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+}
+/* Padding, not a gap: the pointer never falls between two squares. */
+.squareGrid i {
+  aspect-ratio: 1;
+  border: 1px solid var(--viz-card);
+  border-radius: 4px;
+  transition: opacity 0.15s;
+}
+.square0 {
+  background: var(--viz-1);
+}
+.square1 {
+  background: var(--viz-3);
+}
+.square2 {
+  background: var(--viz-loss);
+}
+.squareGrid i,
+.vizLegend i,
+.ringPart {
+  forced-color-adjust: none;
+}
+
+/* Sales calendar. */
+.vizCalendar {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.calendarScroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.calendarHead,
+.calendarMonth {
+  color: var(--grey);
+  font-size: 11px;
+  text-align: center;
   white-space: nowrap;
 }
-/* Linked columns: the whole column (value, bar, name) opens the record. */
-.dashColumns .colLink {
+.vizCalendar.weeks {
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 6px;
+}
+.weeks .calendarKey {
+  grid-column: 1 / -1;
+}
+.calendarDays,
+.calendarGrid.long {
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 4px;
-  color: inherit;
+  grid-template-rows: 16px repeat(7, 20px);
+  gap: 3px;
+}
+/* Level with the seven day rows, below the month names. */
+.calendarDays {
+  grid-template-rows: repeat(7, 20px);
+  align-content: start;
+  padding-top: 19px;
+  line-height: 20px;
+}
+.calendarGrid.long {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(13px, 1fr);
+}
+.long .calendarMonth {
+  width: 0;
+  text-align: left;
+}
+.day {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  border-radius: 5px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
   text-decoration: none;
+  forced-color-adjust: none;
+}
+.long .day {
+  min-height: 18px;
+  border-radius: 3px;
+}
+.day:is(a):hover,
+.day:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
+.level0 {
+  background: var(--viz-empty);
+  color: var(--grey);
+}
+.level1 {
+  background: var(--heat-1);
+  color: var(--heat-ink-1);
+}
+.level2 {
+  background: var(--heat-2);
+  color: var(--heat-ink-2);
+}
+.level3 {
+  background: var(--heat-3);
+  color: var(--heat-ink-3);
+}
+.level4 {
+  background: var(--heat-4);
+  color: var(--heat-ink-3);
+}
+.day.open {
+  border: 2px dashed var(--grey);
+  background: none;
+}
+.calendarKey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--grey);
+  font-size: 12px;
+}
+.calendarKey .day {
+  width: 16px;
+  min-height: 16px;
+  border-radius: 3px;
+}
+.openKey {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 10px;
+}
+/* An odd last card takes the whole row instead of leaving a hole. */
+@media (min-width: 901px) {
+  .dashGrid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 420px) {
+  .vizRing {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .ringPlot {
+    width: 168px;
+    justify-self: center;
+  }
+}
+
+/* Readout on hover and keyboard focus. */
+.vizTip {
+  position: absolute;
+  z-index: 3;
+  top: -6px;
+  transform: translateX(-50%);
+  padding: 5px 9px;
+  border: 1px solid var(--line);
   border-radius: 8px;
+  background: var(--viz-card);
+  color: var(--grey);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
 }
-.dashColumns .colLink:hover .colName,
-.dashColumns .colLink:focus-visible .colName {
-  color: var(--teal);
-  text-decoration: underline;
+.vizTip strong {
+  color: var(--ink);
 }
-.dashColumns li:has(.colLink) {
+.rowTip {
+  top: auto;
+  bottom: calc(100% - 4px);
+  right: 0;
+  transform: none;
+  opacity: 0;
+}
+.vizBars li:hover .rowTip,
+.vizBars li:focus-within .rowTip,
+.vizLegend li:hover .rowTip {
+  opacity: 1;
+}
+
+/* Daily amounts. */
+.trendPlot {
+  position: relative;
+  min-width: 0;
+  --mark: var(--viz-1);
+}
+.trendPlot.warning {
+  --mark: var(--viz-2);
+}
+.trendSvg {
   display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.trendSvg text {
+  fill: var(--grey);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.trendSvg .grid {
+  stroke: var(--line);
+}
+.trendSvg .cross {
+  stroke: var(--grey);
+}
+.trendSvg .mark {
+  fill: var(--mark);
+}
+.trendSvg .mark.on {
+  filter: brightness(1.12);
+}
+.trendSvg .area {
+  fill: var(--mark);
+  opacity: 0.1;
+}
+.trendSvg .line {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.trendSvg .dot {
+  fill: var(--mark);
+  stroke: var(--viz-card);
+  stroke-width: 2;
+}
+.trendSvg .open {
+  fill: var(--viz-card);
+  stroke: var(--grey);
+  stroke-width: 2;
+}
+.dashboard .trendKeys {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.trendPlot:has(.trendKeys:focus-visible) {
+  outline: 2px solid var(--teal);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.trendInspect {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+.trendKey {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--grey);
+  font-size: 12px;
+}
+.trendKey i {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--grey);
+  border-radius: 50%;
 }

@@ -2,7 +2,7 @@ import { RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { ChartGroup, usePreferences } from "./Preferences";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { inr } from "../../../packages/shared";
 import { useTranslation } from "react-i18next";
 import { api } from "./access";
@@ -12,12 +12,27 @@ import { periods, reportRange } from "../../../packages/shared/reports";
 import { periodLabels } from "./Period";
 import { dateBefore } from "../../../packages/shared/restock";
 import { Input, Select } from "../../../packages/ui";
+import {
+  Bars,
+  Calendar,
+  Card,
+  Pictures,
+  Ring,
+  Squares,
+  Treemap,
+  Trend,
+  Waterfall,
+  tonesFor,
+  type Point,
+} from "./DashCharts";
 import "./dashboard.css";
 
 type Product = {
   id: string;
   name: string;
   regional_names: Record<string, string>;
+  colour: string | null;
+  shape: string;
   qty: number;
   revenue: number;
 };
@@ -30,7 +45,6 @@ type Money = {
   expense: number;
   net: number;
 };
-type Point = { label: string; value: number; href?: string };
 type Analytics = {
   today: string;
   daily: (Money & { day: string })[];
@@ -40,396 +54,20 @@ type Analytics = {
   slow: Product[];
   staff: { id: string; role: string; name: string; value: number }[];
   collection: { cash: number; upi: number };
-  waste: Point[];
+  waste: { label: string; value: number }[];
   wasteDaily: { day: string; qty: number }[];
-  expenses: Point[];
+  expenses: { label: string; value: number }[];
   stock: { shop: number; staff: number; expired: number };
   pending: number;
   low: number;
   openDays?: string[];
   previous?: { revenue: number; gross: number; net: number } | null;
 };
-// Change against the period just before; null when there is nothing to compare.
+// Change against the period just before; null when there is nothing to compare
+// or either side is a loss, where a percentage would mean nothing.
 function change(now: number, before: number | undefined) {
-  if (before == null || before === 0) return null;
-  return Math.round(((now - before) / Math.abs(before)) * 100);
-}
-const colors = [
-  "#08766b",
-  "#397eaa",
-  "#d18a25",
-  "#7457aa",
-  "#b64f55",
-  "#4c8c45",
-  "#677782",
-  "#a0a8aa",
-];
-function Donut({
-  title,
-  points,
-  format,
-  empty,
-  link,
-  linkLabel,
-}: {
-  title: string;
-  points: Point[];
-  format: (n: number) => string;
-  empty: string;
-  link: string;
-  linkLabel: string;
-}) {
-  const positive = points.filter((p) => p.value > 0);
-  const total = positive.reduce((n, p) => n + p.value, 0),
-    circumference = 2 * Math.PI * 42;
-  let offset = 0;
-  return (
-    <section className="panel dashPanel">
-      <div className="dashHead">
-        <h2>{title}</h2>
-        <a href={link}>{linkLabel}</a>
-      </div>
-      {!total ? (
-        <p>{empty}</p>
-      ) : (
-        <div className="donutLayout">
-          <svg
-            viewBox="0 0 110 110"
-            className="donut"
-            role="img"
-            aria-label={title}
-          >
-            <circle
-              cx="55"
-              cy="55"
-              r="42"
-              fill="none"
-              stroke="#e2ece9"
-              strokeWidth="17"
-            />
-            {positive.map((p, i) => {
-              const length = (p.value / total) * circumference,
-                start = offset;
-              offset += length;
-              return (
-                <circle
-                  key={i}
-                  cx="55"
-                  cy="55"
-                  r="42"
-                  fill="none"
-                  stroke={colors[i % colors.length]}
-                  strokeWidth="17"
-                  strokeDasharray={length + " " + (circumference - length)}
-                  strokeDashoffset={-start}
-                  transform="rotate(-90 55 55)"
-                >
-                  <title>
-                    {p.label} · {format(p.value)}
-                  </title>
-                </circle>
-              );
-            })}
-          </svg>
-          <ul className="chartLegend">
-            {positive.map((p, i) => (
-              <li key={i}>
-                <i style={{ background: colors[i % colors.length] }} />
-                {p.href ? (
-                  <a className="refLink" href={p.href}>
-                    {p.label}
-                  </a>
-                ) : (
-                  <span>{p.label}</span>
-                )}
-                <strong>{format(p.value)}</strong>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
-  );
-}
-function Trend({
-  days,
-  values,
-  format,
-  date,
-  title,
-  empty,
-  warning = false,
-  open = [],
-  dayLink,
-}: {
-  dayLink?: (day: string) => string;
-  days: string[];
-  values: number[];
-  open?: string[];
-  format: (n: number) => string;
-  date: (s: string) => string;
-  title: string;
-  empty: string;
-  warning?: boolean;
-}) {
-  const { t } = useTranslation();
-  const [chosen, choose] = useState<number | null>(null);
-  const selected = Math.max(
-    0,
-    Math.min(values.length - 1, chosen ?? values.length - 1),
-  );
-  const max = Math.max(1, ...values),
-    width = 320,
-    height = 112,
-    pad = 8;
-  const xy = values.map((v, i) => [
-    pad +
-      (width - 2 * pad) * (values.length === 1 ? 0.5 : i / (values.length - 1)),
-    height - pad - ((height - 2 * pad) * v) / max,
-  ]);
-  // Days with sessions still open are gaps, not ₹0: the line skips them.
-  const isOpen = days.map((d) => open.includes(d));
-  const segments: number[][] = [];
-  isOpen.forEach((o, i) => {
-    if (o) return;
-    if (i && !isOpen[i - 1] && segments.length) segments.at(-1)!.push(i);
-    else segments.push([i]);
-  });
-  const pathOf = (s: number[]) =>
-    s.map((i, k) => (k ? "L" : "M") + xy[i][0] + "," + xy[i][1]).join(" ");
-  return (
-    <section className="panel dashPanel trendPanel">
-      <h2>{title}</h2>
-      {!values.some((v) => v > 0) ? (
-        <p>{empty}</p>
-      ) : (
-        <>
-          <div className="trendScale">
-            <span>{format(max)}</span>
-          </div>
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            className="trendSvg"
-            role="img"
-            aria-label={title}
-            onPointerDown={(event) => {
-              const rect = event.currentTarget.getBoundingClientRect();
-              const fraction =
-                (((event.clientX - rect.left) / rect.width) * width - pad) /
-                (width - 2 * pad);
-              choose(
-                Math.max(
-                  0,
-                  Math.min(
-                    values.length - 1,
-                    Math.round(fraction * (values.length - 1)),
-                  ),
-                ),
-              );
-            }}
-          >
-            {[8, 56, 104].map((y) => (
-              <line
-                key={y}
-                x1="8"
-                y1={y}
-                x2="312"
-                y2={y}
-                stroke="#dce8e4"
-                strokeDasharray="3 3"
-              />
-            ))}
-            {values.length === 1 ? (
-              <rect
-                x="144"
-                y={xy[0][1]}
-                width="32"
-                height={104 - xy[0][1]}
-                rx="4"
-                fill={warning ? "#a76612" : "#08766b"}
-              />
-            ) : (
-              segments.map((s) => (
-                <g key={s[0]}>
-                  <path
-                    d={
-                      pathOf(s) +
-                      ` L${xy[s.at(-1)!][0]},104 L${xy[s[0]][0]},104 Z`
-                    }
-                    fill={warning ? "#fff0d2" : "#d5eee6"}
-                  />
-                  <path
-                    d={pathOf(s)}
-                    stroke={warning ? "#a76612" : "#08766b"}
-                    strokeWidth="2.5"
-                    fill="none"
-                    strokeLinejoin="round"
-                  />
-                </g>
-              ))
-            )}
-            {xy.map(([x, y], i) =>
-              isOpen[i] ? (
-                <line
-                  key={days[i]}
-                  x1={x}
-                  y1={8}
-                  x2={x}
-                  y2={104}
-                  stroke="#9aa9a5"
-                  strokeWidth={i === selected ? 2 : 1}
-                  strokeDasharray="2 3"
-                >
-                  <title>
-                    {date(days[i])} · {t("dash_notClosed")}
-                  </title>
-                </line>
-              ) : (
-                <circle
-                  key={days[i]}
-                  cx={x}
-                  cy={y}
-                  r={i === selected ? 4 : values.length > 40 ? 1.5 : 3}
-                  fill={warning ? "#a76612" : "#08766b"}
-                >
-                  <title>
-                    {date(days[i])} · {format(values[i])}
-                  </title>
-                </circle>
-              ),
-            )}
-          </svg>
-          <div className="trendEnds">
-            <span>{date(days[0])}</span>
-            {days.length > 1 && <span>{date(days.at(-1)!)}</span>}
-          </div>
-          <label className="trendInspect">
-            <span>
-              {date(days[selected])} ·{" "}
-              <strong>
-                {isOpen[selected]
-                  ? t("dash_notClosed")
-                  : format(values[selected])}
-              </strong>
-            </span>
-            {dayLink && (isOpen[selected] || values[selected] > 0) && (
-              <a className="refLink" href={dayLink(days[selected])}>
-                {t("dash_openDay")} →
-              </a>
-            )}
-            {values.length > 1 && (
-              <input
-                aria-label={t("dash_selectDay")}
-                type="range"
-                min={0}
-                max={values.length - 1}
-                value={selected}
-                onChange={(e) => choose(Number(e.target.value))}
-              />
-            )}
-          </label>
-        </>
-      )}
-      <details className="chartData">
-        <summary>{t("dash_viewData")}</summary>
-        <div className="chartTable">
-          <table>
-            <tbody>
-              {days.map((d, i) => (
-                <tr key={d}>
-                  <th scope="row">
-                    {dayLink && (isOpen[i] || values[i] > 0) ? (
-                      <a className="refLink" href={dayLink(d)}>
-                        {date(d)}
-                      </a>
-                    ) : (
-                      date(d)
-                    )}
-                  </th>
-                  <td>{format(values[i])}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </section>
-  );
-}
-// A column links to its record when it has one.
-function ColumnBody({
-  href,
-  children,
-}: {
-  href?: string;
-  children: ReactNode;
-}) {
-  return href ? (
-    <a className="colLink" href={href}>
-      {children}
-    </a>
-  ) : (
-    <>{children}</>
-  );
-}
-// Vertical column chart. When any value is negative (profit breakdown) bars
-// rise and fall from a centre line; otherwise they grow up from the bottom.
-function Columns({
-  title,
-  rows,
-  format,
-  empty,
-  link,
-  linkLabel,
-}: {
-  title: string;
-  rows: Point[];
-  format: (n: number) => string;
-  empty: string;
-  link: string;
-  linkLabel: string;
-}) {
-  const max = Math.max(1, ...rows.map((r) => Math.abs(r.value)));
-  const signed = rows.some((r) => r.value < 0);
-  const span = signed ? 50 : 100;
-  return (
-    <section className="panel dashPanel">
-      <div className="dashHead">
-        <h2>{title}</h2>
-        <a href={link}>{linkLabel}</a>
-      </div>
-      {!rows.length || rows.every((r) => r.value === 0) ? (
-        <p>{empty}</p>
-      ) : (
-        <ul
-          className={"dashColumns" + (signed ? " signed" : "")}
-          style={{ gridTemplateColumns: `repeat(${rows.length}, 1fr)` }}
-        >
-          {rows.map((r, i) => (
-            <li key={i} title={r.label + " · " + format(r.value)}>
-              <ColumnBody href={r.href}>
-                <strong className={r.value < 0 ? "negative" : ""}>
-                  {format(r.value)}
-                </strong>
-                <div className="colTrack">
-                  <i
-                    className={r.value < 0 ? "negativeBar" : ""}
-                    style={{
-                      height: (Math.abs(r.value) / max) * span + "%",
-                      background: signed
-                        ? undefined
-                        : colors[i % colors.length],
-                    }}
-                  />
-                </div>
-                <span className="colName">{r.label}</span>
-              </ColumnBody>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
+  if (before == null || before <= 0 || now < 0) return null;
+  return Math.round(((now - before) / before) * 100);
 }
 export function Dashboard({ online }: { online: boolean }) {
   const { t, i18n } = useTranslation(),
@@ -441,7 +79,10 @@ export function Dashboard({ online }: { online: boolean }) {
       dateBefore(today, 6),
       today,
     ]);
-  const [data, setData] = useState<Analytics>(),
+  // The dates travel with the figures: while a new period loads, the old one
+  // stays on screen (dimmed) with its own dates.
+  const [data, setData] = useState<Analytics & { from: string; to: string }>(),
+    [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [revision, retry] = useState(0);
   const [from, to] = preset === "custom" ? custom : reportRange(preset, today);
@@ -453,22 +94,23 @@ export function Dashboard({ online }: { online: boolean }) {
     Date.parse(to) - Date.parse(from) <= 365 * 86400000;
   useEffect(() => {
     let active = true;
-    setData(undefined);
+    const stop = (message: string) => {
+      setData(undefined);
+      setError(message);
+      setLoading(false);
+    };
+    if (!valid) return stop("dash_rangeError");
+    if (!online) return stop("offline");
     setError("");
-    if (!valid) {
-      setError("dash_rangeError");
-      return;
-    }
-    if (!online) {
-      setError("offline");
-      return;
-    }
+    setLoading(true);
     api<Analytics>("dashboardAnalytics", { from, to })
       .then((r) => {
-        if (active) setData(r);
+        if (!active) return;
+        setData({ ...r, from, to });
+        setLoading(false);
       })
       .catch((e) => {
-        if (active) setError(e.message || "service");
+        if (active) stop(e.message || "service");
       });
     return () => {
       active = false;
@@ -481,20 +123,22 @@ export function Dashboard({ online }: { online: boolean }) {
       timeZone: "UTC",
       day: "numeric",
       month: "short",
-      ...(from.slice(0, 4) !== to.slice(0, 4)
+      ...(data && data.from.slice(0, 4) !== data.to.slice(0, 4)
         ? { year: "2-digit" as const }
         : {}),
     });
   const days = useMemo(() => {
-    if (!valid) return [];
-    const n = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
-    return Array.from({ length: n }, (_, i) => dateBefore(to, n - 1 - i));
-  }, [from, to, valid]);
+    if (!data) return [];
+    const n =
+      Math.round((Date.parse(data.to) - Date.parse(data.from)) / 86400000) + 1;
+    return Array.from({ length: n }, (_, i) => dateBefore(data.to, n - 1 - i));
+  }, [data]);
   const productName = (p: Product) => p.regional_names[lang] || p.name;
-  const productPoints = (p: Product[]) =>
+  const productPoints = (p: Product[], key: "revenue" | "qty") =>
     p.map((x) => ({
       label: productName(x),
-      value: x.revenue,
+      value: x[key],
+      glyph: x,
       href: linkTo.product(x.id),
     }));
   const withOther = (points: Point[], total: number) =>
@@ -504,11 +148,34 @@ export function Dashboard({ online }: { online: boolean }) {
           {
             label: t("dash_other"),
             value: total - points.reduce((n, p) => n + p.value, 0),
+            other: true,
           },
         ]
       : points;
   const empty = t("rep_noData");
   const presetLabel = (p: string) => t(periodLabels[p]);
+  const profit = data
+    ? [
+        { label: t("rep_revenue"), value: data.totals.revenue, total: true },
+        { label: t("rep_cost"), value: -data.totals.cost },
+        { label: t("rep_gross"), value: data.totals.gross, total: true },
+        ...(data.totals.loss
+          ? [{ label: t("rep_loss"), value: -data.totals.loss }]
+          : []),
+        { label: t("salary"), value: -data.totals.salary },
+        { label: t("expenses"), value: -data.totals.expense },
+        { label: t("rep_net"), value: data.totals.net, total: true },
+      ]
+    : [];
+  // The four biggest expense types by name, the rest together.
+  const topExpenses = data ? data.expenses.slice(0, 4) : [],
+    tones = tonesFor(topExpenses.map((e) => e.label));
+  const expenseParts = data
+    ? withOther(topExpenses, data.totals.expense).map((p, i) => ({
+        ...p,
+        tone: tones[i],
+      }))
+    : [];
   const reason = (s: string) => t("loss_" + s);
   return (
     <div className="dashboard">
@@ -569,7 +236,10 @@ export function Dashboard({ online }: { online: boolean }) {
       ) : !data ? (
         <Loader />
       ) : (
-        <>
+        <div
+          className={"dashBody" + (loading ? " loading" : "")}
+          aria-busy={loading}
+        >
           <section
             className="reportMetrics dashMetrics"
             aria-label={t("dash_summary")}
@@ -603,11 +273,7 @@ export function Dashboard({ online }: { online: boolean }) {
                 <small>{t(key)}</small>
                 <strong
                   className={
-                    key === "rep_net"
-                      ? data.totals.net < 0
-                        ? "negative"
-                        : "positive"
-                      : ""
+                    key === "rep_net" && data.totals.net < 0 ? "negative" : ""
                   }
                 >
                   {value}
@@ -632,108 +298,155 @@ export function Dashboard({ online }: { online: boolean }) {
               </a>
             ))}
           </section>
-          <ChartGroup>
-            <Trend
-              title={t("rep_salesTrend")}
-              dayLink={linkTo.day}
-              days={days}
-              open={data.openDays}
-              values={days.map(
-                (d) => data.daily.find((r) => r.day === d)?.revenue || 0,
-              )}
-              format={money}
-              date={date}
-              empty={empty}
-            />
-            <Donut
-              title={t("dash_productMix")}
-              points={withOther(
-                productPoints(data.products),
-                data.totals.revenue,
-              )}
-              format={money}
-              empty={empty}
-              link="#owner/reports/productSales"
-              linkLabel={t("reports")}
-            />
-            <Columns
-              title={t("rep_profit")}
-              rows={[
-                { label: t("rep_revenue"), value: data.totals.revenue },
-                { label: t("rep_cost"), value: -data.totals.cost },
-                { label: t("rep_gross"), value: data.totals.gross },
-                ...(data.totals.loss
-                  ? [{ label: t("rep_loss"), value: -data.totals.loss }]
-                  : []),
-                { label: t("salary"), value: -data.totals.salary },
-                { label: t("expenses"), value: -data.totals.expense },
-                { label: t("rep_net"), value: data.totals.net },
-              ]}
-              format={money}
-              empty={empty}
-              link="#owner/reports/profit"
-              linkLabel={t("reports")}
-            />
-            <Donut
-              title={t("dash_collection")}
-              points={[
-                { label: t("dash_cash"), value: data.collection.cash },
-                { label: t("fin_upi"), value: data.collection.upi },
-              ]}
-              format={money}
-              empty={empty}
-              link="#owner/reports/reconciliation"
-              linkLabel={t("reports")}
-            />
-          </ChartGroup>
+          <ChartGroup
+            charts={{
+              rep_salesTrend: (
+                <Trend
+                  title={t("rep_salesTrend")}
+                  dayLink={linkTo.day}
+                  days={days}
+                  open={data.openDays}
+                  values={days.map(
+                    (d) => data.daily.find((r) => r.day === d)?.revenue || 0,
+                  )}
+                  format={money}
+                  unit={100}
+                  date={date}
+                  empty={empty}
+                />
+              ),
+              dash_productMix: (
+                <Card
+                  title={t("dash_productMix")}
+                  link="#owner/reports/productSales"
+                  linkLabel={t("reports")}
+                  empty={!data.totals.revenue && empty}
+                >
+                  <Treemap
+                    rows={withOther(
+                      productPoints(data.products, "revenue").filter(
+                        (p) => p.value > 0,
+                      ),
+                      data.totals.revenue,
+                    )}
+                    format={money}
+                    whole={data.totals.revenue}
+                  />
+                </Card>
+              ),
+              rep_profit: (
+                <Card
+                  title={t("rep_profit")}
+                  link="#owner/reports/profit"
+                  linkLabel={t("reports")}
+                  empty={profit.every((r) => !r.value) && empty}
+                >
+                  <Waterfall rows={profit} format={money} />
+                </Card>
+              ),
+              dash_collection: (
+                <Card
+                  title={t("dash_collection")}
+                  link="#owner/reports/reconciliation"
+                  linkLabel={t("reports")}
+                  empty={!(data.collection.cash + data.collection.upi) && empty}
+                >
+                  <Ring
+                    parts={[
+                      {
+                        label: t("dash_cash"),
+                        value: data.collection.cash,
+                        tone: 0,
+                      },
+                      {
+                        label: t("fin_upi"),
+                        value: data.collection.upi,
+                        tone: 1,
+                      },
+                    ]}
+                    format={money}
+                  />
+                </Card>
+              ),
+              dash_calendar: (
+                <Card
+                  title={t("dash_calendar")}
+                  link="#owner/daily"
+                  linkLabel={t("daily")}
+                  empty={
+                    !data.totals.revenue && !data.openDays?.length && empty
+                  }
+                >
+                  <Calendar
+                    days={days}
+                    values={days.map(
+                      (d) => data.daily.find((r) => r.day === d)?.revenue || 0,
+                    )}
+                    open={data.openDays}
+                    format={money}
+                    date={date}
+                    dayLink={linkTo.day}
+                  />
+                </Card>
+              ),
+              rep_fastProducts: (
+                <Card
+                  title={t("rep_fastProducts")}
+                  link="#owner/reports/productSales"
+                  linkLabel={t("reports")}
+                  empty={!data.fast.some((p) => p.qty > 0) && empty}
+                >
+                  <Pictures
+                    rows={productPoints(
+                      data.fast.filter((p) => p.qty > 0),
+                      "qty",
+                    )}
+                    format={qty}
+                  />
+                </Card>
+              ),
+            }}
+          />
           <details className="dashMore">
             <summary>{t("dash_more")}</summary>
-            <ChartGroup extra>
-              <Columns
-                title={t("rep_fastProducts")}
-                rows={data.fast
-                  .filter((p) => p.qty > 0)
-                  .map((p) => ({
-                    label: productName(p),
-                    value: p.qty,
-                    href: linkTo.product(p.id),
-                  }))}
-                format={qty}
-                empty={empty}
-                link="#owner/reports/productSales"
-                linkLabel={t("reports")}
-              />
-              <Columns
-                title={t("dash_slow")}
-                rows={
-                  data.totals.revenue
-                    ? data.slow.map((p) => ({
-                        label: productName(p),
-                        value: p.qty,
-                        href: linkTo.product(p.id),
-                      }))
-                    : []
-                }
-                format={qty}
-                empty={empty}
-                link="#owner/reports/productSales"
-                linkLabel={t("reports")}
-              />
-              <Columns
-                title={t("dash_topStaff")}
-                rows={data.staff.map((s) => ({
-                  label: s.name,
-                  value: s.value,
-                  href: s.role === "staff" ? linkTo.staff(s.id) : undefined,
-                }))}
-                format={money}
-                empty={empty}
-                link="#owner/reports/staffSales"
-                linkLabel={t("reports")}
-              />
-              {/* Lost stock charts only when something was lost. */}
-              {data.waste.length > 0 && (
-                <>
+            <ChartGroup
+              charts={{
+                dash_slow: (
+                  <Card
+                    title={t("dash_slow")}
+                    link="#owner/reports/productSales"
+                    linkLabel={t("reports")}
+                    empty={!data.totals.revenue && empty}
+                  >
+                    <Bars
+                      dots
+                      rows={productPoints(data.slow, "qty")}
+                      format={qty}
+                    />
+                  </Card>
+                ),
+                dash_topStaff: (
+                  <Card
+                    title={t("dash_topStaff")}
+                    link="#owner/reports/staffSales"
+                    linkLabel={t("reports")}
+                    empty={!data.staff.length && empty}
+                  >
+                    <Bars
+                      rows={data.staff.map((s) => ({
+                        label: s.name,
+                        value: s.value,
+                        href:
+                          s.role === "staff" ? linkTo.staff(s.id) : undefined,
+                      }))}
+                      format={money}
+                      whole={data.totals.revenue}
+                      shareKey="dash_ofSales"
+                    />
+                  </Card>
+                ),
+                // Lost stock charts only when something was lost.
+                dash_wasteTrend: data.waste.length > 0 && (
                   <Trend
                     title={t("dash_wasteTrend")}
                     warning
@@ -745,45 +458,63 @@ export function Dashboard({ online }: { online: boolean }) {
                     date={date}
                     empty={empty}
                   />
-                  <Donut
+                ),
+                dash_waste: data.waste.length > 0 && (
+                  <Card
                     title={t("dash_waste")}
-                    points={data.waste.map((w) => ({
-                      ...w,
-                      label: reason(w.label),
-                    }))}
-                    format={qty}
-                    empty={empty}
                     link="#owner/reports/wastage"
                     linkLabel={t("reports")}
-                  />
-                </>
-              )}
-              <Donut
-                title={t("dash_expenses")}
-                points={withOther(data.expenses, data.totals.expense)}
-                format={money}
-                empty={empty}
-                link="#owner/reports/expenses"
-                linkLabel={t("reports")}
-              />
-              <Columns
-                title={t("dash_stockNow")}
-                rows={[
-                  { label: t("dash_shop"), value: data.stock.shop },
-                  { label: t("rest_staff"), value: data.stock.staff },
-                  { label: t("rep_expired"), value: data.stock.expired },
-                ]}
-                format={qty}
-                empty={empty}
-                link="#owner/inventory"
-                linkLabel={t("inventory")}
-              />
-            </ChartGroup>
+                  >
+                    <Bars
+                      rows={data.waste.map((w) => ({
+                        ...w,
+                        label: reason(w.label),
+                      }))}
+                      format={qty}
+                      whole={data.waste.reduce((n, w) => n + w.value, 0)}
+                    />
+                  </Card>
+                ),
+                dash_expenses: (
+                  <Card
+                    title={t("dash_expenses")}
+                    link="#owner/reports/expenses"
+                    linkLabel={t("reports")}
+                    empty={!data.totals.expense && empty}
+                  >
+                    <Ring parts={expenseParts} format={money} />
+                  </Card>
+                ),
+                dash_stockNow: (
+                  <Card
+                    title={t("dash_stockNow")}
+                    link="#owner/inventory"
+                    linkLabel={t("inventory")}
+                    empty={
+                      !(
+                        data.stock.shop +
+                        data.stock.staff +
+                        data.stock.expired
+                      ) && empty
+                    }
+                  >
+                    <Squares
+                      parts={[
+                        { label: t("dash_shop"), value: data.stock.shop },
+                        { label: t("rest_staff"), value: data.stock.staff },
+                        { label: t("rep_expired"), value: data.stock.expired },
+                      ]}
+                      format={qty}
+                    />
+                  </Card>
+                ),
+              }}
+            />
           </details>
           <p className="dashNote">
             {t("rep_finalHint")} {t("dash_stockNote")}
           </p>
-        </>
+        </div>
       )}
     </div>
   );

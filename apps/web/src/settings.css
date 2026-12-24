@@ -140,7 +140,7 @@ main .hub .recordLink {
     .recordLink:hover,
     .recordLink:focus-visible
   ) {
-  background: #152927 !important;
+  background-color: #152927 !important;
   color: var(--ink) !important;
   border-color: var(--line) !important;
 }

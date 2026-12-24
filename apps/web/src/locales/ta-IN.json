@@ -715,5 +715,12 @@
   "dash_last3Months": "கடந்த 3 மாதங்கள்",
   "dash_last6Months": "கடந்த 6 மாதங்கள்",
   "allDates": "அனைத்து தேதிகளும்",
-  "noneInPeriod": "இந்தத் தேதிகளில் எதுவும் இல்லை."
+  "noneInPeriod": "இந்தத் தேதிகளில் எதுவும் இல்லை.",
+  "dash_ofSales": "விற்பனையில் {{pct}}",
+  "dash_ofTotal": "மொத்தத்தில் {{pct}}",
+  "dash_total": "மொத்தம்",
+  "dash_calendar": "விற்பனை நாட்காட்டி",
+  "dash_pictureIs": "1 படம் = {{n}} விற்பனை",
+  "dash_squareIs": "ஒவ்வொரு கட்டமும் உங்கள் இருப்பில் 1%",
+  "dash_viewAmounts": "தொகைகளைக் காண்க"
 }

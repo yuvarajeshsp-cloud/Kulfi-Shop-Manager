@@ -1,5 +1,5 @@
 import {
-  Children,
+  Fragment,
   createContext,
   useContext,
   useState,
@@ -14,6 +14,7 @@ const charts = [
   "dash_productMix",
   "rep_profit",
   "dash_collection",
+  "dash_calendar",
   "rep_fastProducts",
   "dash_slow",
   "dash_topStaff",
@@ -22,6 +23,14 @@ const charts = [
   "dash_expenses",
   "dash_stockNow",
 ];
+// The first six are always on show, the rest are under "More analytics".
+const onShow = (k: string) => charts.indexOf(k) < 6;
+// A saved order keeps its place when a chart is added in an update.
+export function chartOrder(saved: string[]) {
+  const known = saved.filter((k) => charts.includes(k)),
+    all = [...new Set([...known, ...charts])];
+  return [...all.filter(onShow), ...all.filter((k) => !onShow(k))];
+}
 // Custom dates are picked on the dashboard itself, not as a starting choice.
 const startPeriods = periods.filter((p) => p !== "custom");
 const defaults = {
@@ -46,17 +55,13 @@ export function Personalize({
   const [prefs, set] = useState<Prefs>(() => {
     try {
       const p = JSON.parse(localStorage.getItem(key) || "null");
-      if (
-        p &&
-        Array.isArray(p.hidden) &&
-        Array.isArray(p.order) &&
-        p.order.length === charts.length &&
-        charts.every((k) => p.order.includes(k))
-      )
+      if (p && Array.isArray(p.hidden) && Array.isArray(p.order))
         // A period that is no longer offered must not reset everything else.
-        return startPeriods.includes(p.period)
-          ? p
-          : { ...p, period: defaults.period };
+        return {
+          ...p,
+          order: chartOrder(p.order),
+          period: startPeriods.includes(p.period) ? p.period : defaults.period,
+        };
     } catch {}
     return defaults;
   });
@@ -79,22 +84,18 @@ export function Personalize({
     </Context.Provider>
   );
 }
-export function ChartGroup({
-  children,
-  extra = false,
-}: {
-  children: ReactNode;
-  extra?: boolean;
-}) {
-  const { prefs } = usePreferences(),
-    items = Children.toArray(children);
+// Shows the given charts in the owner's order, without the hidden ones.
+export function ChartGroup({ charts }: { charts: Record<string, ReactNode> }) {
+  const { prefs } = usePreferences();
   const visible = prefs.order.filter(
-    (k) => charts.indexOf(k) >= 4 === extra && !prefs.hidden.includes(k),
+    (k) => charts[k] && !prefs.hidden.includes(k),
   );
   if (!visible.length) return null;
   return (
     <div className="dashGrid">
-      {visible.map((k) => items[charts.indexOf(k) - (extra ? 4 : 0)])}
+      {visible.map((k) => (
+        <Fragment key={k}>{charts[k]}</Fragment>
+      ))}
     </div>
   );
 }
@@ -131,10 +132,7 @@ export function Preferences({
           type="button"
           key={n}
           aria-label={t(n < 0 ? "moveUp" : "moveDown") + " " + t(k)}
-          disabled={
-            !p.order[i + n] ||
-            charts.indexOf(k) < 4 !== charts.indexOf(p.order[i + n]) < 4
-          }
+          disabled={!p.order[i + n] || onShow(k) !== onShow(p.order[i + n])}
           onClick={() => {
             const order = p.order.slice();
             [order[i], order[i + n]] = [order[i + n], order[i]];

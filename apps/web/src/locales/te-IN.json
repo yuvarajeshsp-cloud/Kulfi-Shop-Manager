@@ -715,5 +715,12 @@
   "dash_last3Months": "గత 3 నెలలు",
   "dash_last6Months": "గత 6 నెలలు",
   "allDates": "అన్ని తేదీలు",
-  "noneInPeriod": "ఈ తేదీల్లో ఏమీ లేదు."
+  "noneInPeriod": "ఈ తేదీల్లో ఏమీ లేదు.",
+  "dash_ofSales": "అమ్మకాల్లో {{pct}}",
+  "dash_ofTotal": "మొత్తంలో {{pct}}",
+  "dash_total": "మొత్తం",
+  "dash_calendar": "అమ్మకాల క్యాలెండర్",
+  "dash_pictureIs": "1 చిత్రం = {{n}} అమ్మకాలు",
+  "dash_squareIs": "ప్రతి గడి మీ స్టాక్‌లో 1%",
+  "dash_viewAmounts": "మొత్తాలను చూడండి"
 }

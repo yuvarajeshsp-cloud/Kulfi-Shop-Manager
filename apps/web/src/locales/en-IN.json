@@ -715,5 +715,12 @@
   "dash_last3Months": "Last 3 months",
   "dash_last6Months": "Last 6 months",
   "allDates": "All dates",
-  "noneInPeriod": "Nothing in these dates."
+  "noneInPeriod": "Nothing in these dates.",
+  "dash_ofSales": "{{pct}} of sales",
+  "dash_ofTotal": "{{pct}} of the total",
+  "dash_total": "Total",
+  "dash_calendar": "Sales calendar",
+  "dash_pictureIs": "1 picture = {{n}} sold",
+  "dash_squareIs": "Each square is 1% of your stock",
+  "dash_viewAmounts": "View amounts"
 }

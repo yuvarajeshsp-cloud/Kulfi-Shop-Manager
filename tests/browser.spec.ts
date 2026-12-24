@@ -226,7 +226,7 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await page.locator(".prefs .action").click();
   await page.goto("/#owner/settings/dashboard");
   const chartRows = page.locator(".prefs .prefRow");
-  await expect(chartRows).toHaveCount(11);
+  await expect(chartRows).toHaveCount(12);
   for (const width of [1373, 768, 360]) {
     await page.setViewportSize({ width, height: 781 });
     const aligned = await chartRows.evaluateAll((rows) =>
@@ -846,10 +846,21 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(
     analytics.getByRole("heading", { name: "Sales by product" }),
   ).toBeVisible();
-  await expect(analytics.locator(".donut").first()).toBeVisible();
+  await expect(analytics.locator(".vizTiles .tile")).toContainText("₹660");
+  await expect(analytics.locator(".vizRing").first()).toContainText("₹");
+  await expect(analytics.locator(".vizPictures")).toContainText("24");
+  await expect(analytics.locator(".vizCalendar a.day")).toHaveCount(1);
   await analytics.getByText("View daily values").first().click();
   await expect(analytics.locator(".chartTable").first()).toBeVisible();
+  // Pointing at a column and moving by keyboard give the same readout.
+  await analytics.getByLabel("Period").selectOption("month");
+  const plot = analytics.locator(".trendPlot").first();
+  await plot.locator(".mark").hover();
+  await expect(plot.locator(".vizTip")).toContainText("₹660");
+  await analytics.mouse.move(0, 0);
+  await expect(plot.locator(".vizTip")).toHaveCount(0);
   await analytics.getByLabel("Select chart day").first().fill("0");
+  await expect(plot.locator(".vizTip")).toContainText("₹0");
   await analytics.getByText("More analytics").click();
   await expect(
     analytics.getByRole("heading", { name: "Non-sale stock trend" }),
@@ -874,8 +885,9 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await analytics.getByLabel("Period").selectOption("custom");
   await analytics.getByLabel("From", { exact: true }).fill("2020-01-01");
   await expect(analytics.getByRole("alert")).toContainText("366 days");
+  // A single day is a figure, not a one-column chart.
   await analytics.getByLabel("Period").selectOption("today");
-  await expect(analytics.locator(".trendSvg").first()).toBeVisible();
+  await expect(analytics.locator(".vizFigure").first()).toContainText("₹660");
   await analytics.getByText("More analytics").click();
   await analytics.getByLabel("Period").selectOption("last3Months");
   await expect(analytics.locator(".trendSvg").first()).toBeVisible();
@@ -883,6 +895,25 @@ test("fresh disposable setup through staff offline sign-in", async ({
   expect(
     await analytics.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+  // A long calendar opens at the latest week with the weekdays still in sight.
+  const calendar = analytics.locator(".vizCalendar.weeks");
+  await calendar.scrollIntoViewIfNeeded();
+  await expect(calendar.locator(".calendarHead").first()).toBeInViewport();
+  await expect(calendar.locator(".calendarGrid .day").last()).toBeInViewport();
+  const rowsOf = (selector: string) =>
+    calendar
+      .locator(selector)
+      .evaluateAll((cells) => [
+        ...new Set(
+          cells
+            .map((c) => Math.round(c.getBoundingClientRect().top))
+            .sort((x, y) => x - y),
+        ),
+      ]);
+  expect(await rowsOf(".calendarHead")).toEqual(
+    await rowsOf(".calendarGrid .day"),
+  );
+  expect(await rowsOf(".calendarHead")).toHaveLength(7);
   await analytics.evaluate(() => window.scrollTo(0, 0));
   await analytics.screenshot({ path: "test-results/analyticsMobile.png" });
   await analytics.setViewportSize({ width: 1280, height: 800 });

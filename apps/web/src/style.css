@@ -1379,7 +1379,7 @@ main .detailsHead button.action {
   width: auto;
 }
 .night .pageActions :is(button:not(.action), select, input) {
-  background: #172d2b;
+  background-color: #172d2b;
 }
 .workspace main > .title + .catalog {
   margin-top: 0;

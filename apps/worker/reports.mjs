@@ -84,7 +84,7 @@ export async function reportRequest({ path, b, f, q, db, answer, fail }) {
     )
       return fail("dash_rangeError", 400);
     const range = [f, b.from, b.to];
-    const products = `SELECT p.id,p.name,p.regional_names,coalesce(sum(s.final_qty),0) qty,
+    const products = `SELECT p.id,p.name,p.regional_names,p.colour,p.shape,coalesce(sum(s.final_qty),0) qty,
       coalesce(sum(s.revenue_paise),0) revenue
       FROM products p LEFT JOIN v_daily_sales s ON s.franchise_id=p.franchise_id AND s.product_id=p.id
       AND s.status='closed' AND s.business_date BETWEEN ? AND ?

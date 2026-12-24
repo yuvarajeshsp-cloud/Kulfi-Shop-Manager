@@ -715,5 +715,12 @@
   "dash_last3Months": "ಕಳೆದ 3 ತಿಂಗಳು",
   "dash_last6Months": "ಕಳೆದ 6 ತಿಂಗಳು",
   "allDates": "ಎಲ್ಲಾ ದಿನಾಂಕಗಳು",
-  "noneInPeriod": "ಈ ದಿನಾಂಕಗಳಲ್ಲಿ ಏನೂ ಇಲ್ಲ."
+  "noneInPeriod": "ಈ ದಿನಾಂಕಗಳಲ್ಲಿ ಏನೂ ಇಲ್ಲ.",
+  "dash_ofSales": "ಮಾರಾಟದಲ್ಲಿ {{pct}}",
+  "dash_ofTotal": "ಒಟ್ಟಿನಲ್ಲಿ {{pct}}",
+  "dash_total": "ಒಟ್ಟು",
+  "dash_calendar": "ಮಾರಾಟ ಕ್ಯಾಲೆಂಡರ್",
+  "dash_pictureIs": "1 ಚಿತ್ರ = {{n}} ಮಾರಾಟ",
+  "dash_squareIs": "ಪ್ರತಿ ಚೌಕವು ನಿಮ್ಮ ಸ್ಟಾಕ್‌ನ 1%",
+  "dash_viewAmounts": "ಮೊತ್ತಗಳನ್ನು ನೋಡಿ"
 }

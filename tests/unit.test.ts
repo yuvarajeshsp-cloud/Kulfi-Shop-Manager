@@ -1,6 +1,8 @@
 import { dateBefore, restockMetrics } from "../packages/shared/restock";
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
+import { axisTicks, shares, tiles, tonesFor } from "../apps/web/src/DashCharts";
+import { chartOrder } from "../apps/web/src/Preferences";
 import { periods, reportRange } from "../packages/shared/reports";
 import { date, inr, environment } from "../packages/shared";
 import { Local } from "../apps/web/src/offline";
@@ -300,4 +302,37 @@ it("date choices: weeks, months and rolling months", () => {
     const [from, to] = reportRange(p, today);
     expect(from <= to && to <= today).toBe(true);
   }
+});
+
+it("chart axis uses at most three clean steps that cover the largest value", () => {
+  expect(axisTicks(423000, 100)).toEqual([0, 200000, 400000, 600000]);
+  expect(axisTicks(7)).toEqual([0, 5, 10]);
+  expect(axisTicks(0)).toEqual([0, 1]);
+  for (const max of [1, 3, 99, 660, 72000, 999999]) {
+    const ticks = axisTicks(max);
+    expect(ticks.length).toBeLessThanOrEqual(4);
+    expect(ticks.at(-1)).toBeGreaterThanOrEqual(max);
+  }
+});
+
+it("tiles fill the box in proportion, squares add up to 100", () => {
+  const boxes = tiles([50, 30, 15, 5], 400, 250);
+  expect(boxes.map((b) => Math.round((b.w * b.h) / 1000))).toEqual([
+    50, 30, 15, 5,
+  ]);
+  for (const b of boxes) {
+    expect(b.x + b.w).toBeLessThanOrEqual(400.001);
+    expect(b.y + b.h).toBeLessThanOrEqual(250.001);
+  }
+  expect(shares([412, 60, 4])).toEqual([86, 13, 1]);
+  expect(shares([99999, 1, 1])).toEqual([98, 1, 1]);
+  expect(shares([0, 0, 0])).toEqual([0, 0, 0]);
+});
+it("a name keeps its colour, and a saved chart order survives a new chart", () => {
+  expect(tonesFor(["Ice", "Petrol"])).toEqual([0, 1]);
+  expect(tonesFor(["Rent", "Petrol", "Ice"])).toEqual([2, 1, 0]);
+  const order = chartOrder(["rep_profit", "rep_salesTrend", "dash_slow"]);
+  expect(order.slice(0, 2)).toEqual(["rep_profit", "rep_salesTrend"]);
+  expect(order.indexOf("dash_calendar")).toBeLessThan(6);
+  expect(new Set(order).size).toBe(12);
 });

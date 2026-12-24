@@ -715,5 +715,12 @@
   "dash_last3Months": "കഴിഞ്ഞ 3 മാസം",
   "dash_last6Months": "കഴിഞ്ഞ 6 മാസം",
   "allDates": "എല്ലാ തീയതികളും",
-  "noneInPeriod": "ഈ തീയതികളിൽ ഒന്നുമില്ല."
+  "noneInPeriod": "ഈ തീയതികളിൽ ഒന്നുമില്ല.",
+  "dash_ofSales": "വിൽപ്പനയുടെ {{pct}}",
+  "dash_ofTotal": "ആകെയുടെ {{pct}}",
+  "dash_total": "ആകെ",
+  "dash_calendar": "വിൽപ്പന കലണ്ടർ",
+  "dash_pictureIs": "1 ചിത്രം = {{n}} വിൽപ്പന",
+  "dash_squareIs": "ഓരോ ചതുരവും നിങ്ങളുടെ സ്റ്റോക്കിന്റെ 1%",
+  "dash_viewAmounts": "തുകകൾ കാണുക"
 }
