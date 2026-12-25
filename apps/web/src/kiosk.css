@@ -112,7 +112,7 @@
 }
 .kioskCart {
   position: sticky;
-  bottom: calc(72px + env(safe-area-inset-bottom));
+  bottom: calc(var(--navSpace) + 2px);
   display: grid;
   gap: 10px;
   padding: 14px;

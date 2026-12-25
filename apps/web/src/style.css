@@ -977,7 +977,7 @@ main .detailsHead button.action {
   }
   .workspace main {
     width: calc(100% - 24px);
-    padding: 12px 0 calc(70px + env(safe-area-inset-bottom));
+    padding: 12px 0 calc(var(--navSpace) + 6px);
   }
   .workspace .title {
     display: flex;
@@ -1029,7 +1029,7 @@ main .detailsHead button.action {
     height: 19px;
   }
   html {
-    scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--navSpace);
   }
   .reportsPage {
     gap: 10px;
@@ -1480,91 +1480,115 @@ main .detailsHead button.action {
     min-width: 44px;
   }
 }
-/* Bottom bar in the Thulir style, Kulfi colours: rounded teal bar with the
-   selected tab cut out in the page colour (from @rajesh-hub/ui BottomNav). */
+/* Bottom menu taken from the Thulir tracker, in Kulfi colours: a floating
+   rounded bar. The open tab's icon sits in a circle that rises 11px above the
+   bar, in a notch of the page's own colour with curved corners. */
 :root {
   --page: #f6f9f8;
-  --bar: #08695e;
+  --navGap: max(8px, calc(env(safe-area-inset-bottom) - 20px));
+  /* What the menu covers at the bottom of a phone, the raised circle too. */
+  --navSpace: calc(78px + var(--navGap));
 }
 .night {
   --page: #0c1919;
-  --bar: #17433e;
 }
 .workspace nav.mobile {
-  height: calc(64px + env(safe-area-inset-bottom));
-  padding: 0 0 env(safe-area-inset-bottom);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 12px var(--navGap);
   border-top: 0;
-  border-radius: 28px 28px 0 0;
-  background: var(--bar);
-  box-shadow: 0 -4px 18px rgb(0 0 0 / 0.1);
+  background: var(--page) !important;
 }
-.workspace nav.mobile a {
+.workspace .mobileBar {
   position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--tabs), minmax(0, 1fr));
+  height: 66px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--teal) 12%, transparent);
+  box-shadow: 0 6px 20px rgb(20 46 44 / 0.08);
+}
+/* 54px across: 44px of teal and a 5px ring. */
+.workspace .mobileBubble {
+  position: absolute;
+  top: -11px;
+  left: calc((var(--tab) + 0.5) * 100% / var(--tabs) - 27px);
+  width: 54px;
+  height: 54px;
+  box-sizing: border-box;
+  border: 5px solid var(--page);
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: inset 0 -3px 6px rgb(0 0 0 / 0.12);
+  transition: left 0.4s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+/* The curved corners where the notch meets the top of the bar. */
+.workspace .mobileBubble::before,
+.workspace .mobileBubble::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  width: 12px;
+  height: 10px;
+}
+.workspace .mobileBubble::before {
+  left: -12px;
+  background: radial-gradient(
+    circle at 0 8px,
+    transparent 7.5px,
+    var(--page) 8px
+  );
+}
+.workspace .mobileBubble::after {
+  right: -12px;
+  background: radial-gradient(
+    circle at 100% 8px,
+    transparent 7.5px,
+    var(--page) 8px
+  );
+}
+.workspace nav.mobile a,
+.workspace nav.mobile a[aria-current] {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
   min-height: 0;
   margin: 0;
-  padding: 0 2px 8px;
-  border-radius: 0;
-  background: none;
-  color: rgb(255 255 255 / 0.8);
-}
-.workspace nav.mobile a:hover {
-  background: none;
+  padding: 0 1px 9px;
+  border-radius: 16px;
+  background: none !important;
+  color: var(--grey) !important;
+  font-weight: 600;
+  transition: color 0.2s;
 }
 .workspace nav.mobile a[aria-current] {
-  background: none;
-  color: var(--teal);
-  font-weight: 700;
+  color: var(--teal) !important;
+  font-weight: 750;
 }
-.workspace nav.mobile a > svg,
+.workspace nav.mobile a > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  transition: transform 0.4s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
 .workspace nav.mobile a > span {
-  position: relative;
+  line-height: 13px;
 }
-.workspace nav.mobile .notch {
-  position: absolute;
-  top: -1px;
-  bottom: 8px;
-  left: 6px;
-  right: 6px;
-  border-radius: 0 0 22px 22px;
-  background: var(--page);
+/* Up into the circle, whose centre is 16px below the top of the bar. */
+.workspace nav.mobile a[aria-current] > svg {
+  transform: translateY(-13px);
+  color: var(--page);
+  stroke-width: 2.3;
 }
-.workspace nav.mobile .fillet {
-  position: absolute;
-  top: -1px;
-  width: 14px;
-  height: 15px;
-}
-.workspace nav.mobile .fillet.left {
-  left: -8px;
-  background: radial-gradient(
-    circle at 0 100%,
-    transparent 14px,
-    var(--page) 14.5px
-  );
-}
-.workspace nav.mobile .fillet.right {
-  right: -8px;
-  background: radial-gradient(
-    circle at 100% 100%,
-    transparent 14px,
-    var(--page) 14.5px
-  );
-}
-.workspace nav.mobile a:first-child .notch {
-  left: 0;
-}
-.workspace nav.mobile a:last-child .notch {
-  right: 0;
-}
-.workspace nav.mobile a:first-child .fillet.left,
-.workspace nav.mobile a:last-child .fillet.right {
-  display: none;
+@media (prefers-reduced-motion: reduce) {
+  .workspace .mobileBubble,
+  .workspace nav.mobile a > svg {
+    transition: none;
+  }
 }
 .devTools {
   display: grid;
@@ -1616,17 +1640,18 @@ a.refLink {
 a.refLink:hover {
   text-decoration-color: currentColor;
 }
-/* Kiosk is a normal tab, picked out in kulfi orange with an outline. When it
-   is the open page it uses the same cut-out as the others. */
+/* Kiosk is picked out in kulfi orange with an outline until it is open; then
+   it rises into the circle like the others. */
 .workspace nav.mobile a.kioskTab:not([aria-current]) {
-  color: #3d2400;
-  font-weight: 700;
+  color: #3d2400 !important;
+  font-weight: 750;
 }
 .workspace nav.mobile a.kioskTab:not([aria-current])::before {
   content: "";
   position: absolute;
-  inset: 5px 5px 11px;
-  border: 2px solid white;
+  z-index: -1;
+  inset: 10px 4px 4px;
+  border: 2px solid #c77700;
   border-radius: 16px;
   background: #f3a83b;
 }

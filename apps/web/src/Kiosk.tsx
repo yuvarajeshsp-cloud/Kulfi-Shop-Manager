@@ -92,7 +92,7 @@ function useFitScreen() {
       const bar = document.querySelector<HTMLElement>("nav.mobile");
       const below =
         bar && getComputedStyle(bar).position === "fixed"
-          ? bar.offsetHeight
+          ? bar.offsetHeight + 8 // the open tab rises above the bar
           : 0;
       const height = Math.max(420, window.innerHeight - top - below - 8);
       el.style.setProperty("--kioskH", height + "px");

@@ -296,7 +296,7 @@
   }
   .dayDesk .deskActions {
     position: sticky;
-    bottom: 78px;
+    bottom: calc(var(--navSpace) + 4px);
     z-index: 3;
     padding: 8px;
     margin: 0 -8px;

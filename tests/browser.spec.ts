@@ -848,14 +848,16 @@ test("fresh disposable setup through staff offline sign-in", async ({
   // browsers. Saying no leaves the day open.
   const question = panel.getByRole("dialog");
   await panel.setViewportSize({ width: 390, height: 844 });
-  // Every tab in the bottom menu is the same: icons sit on one line.
-  const iconTops = await panel
-    .locator("nav.mobile a > svg")
-    .evaluateAll((all) =>
-      all.map((x) => Math.round(x.getBoundingClientRect().top)),
-    );
-  expect(iconTops).toHaveLength(5);
-  expect(new Set(iconTops).size).toBe(1);
+  // The open tab's icon is raised into the circle; the others share one line.
+  await expect
+    .poll(() =>
+      panel.locator("nav.mobile a > svg").evaluateAll((all) => {
+        const tops = all.map((x) => x.getBoundingClientRect().top);
+        const base = Math.max(...tops);
+        return tops.map((x) => Math.round(base - x));
+      }),
+    )
+    .toEqual([0, 13, 0, 0, 0]);
   await panel.getByRole("button", { name: "Close day", exact: true }).click();
   await expect(question).toContainText("Close this day");
   await panel.screenshot({ path: "test-results/closeQuestion.png" });

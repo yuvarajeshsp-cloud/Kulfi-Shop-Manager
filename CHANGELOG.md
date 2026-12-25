@@ -339,3 +339,7 @@ The round Kiosk button now sits inside the bottom bar instead of rising above it
 ## 25 December 2026 • Kiosk is a normal tab in the phone menu
 
 The phone menu now follows the shared Thulir-style bar fully: all five tabs are the same size, and the selected one, Kiosk included, is cut out of the bar. Kiosk is highlighted in orange with a white outline. The kiosk bill total stays on one line on small phones.
+
+## 25 December 2026 • Phone menu like the Thulir tracker
+
+The phone menu is now the Thulir tracker's floating bar in Kulfi colours: a light rounded bar where the open tab's icon rises into a circle that slides between tabs. Kiosk stays highlighted in orange with an outline.

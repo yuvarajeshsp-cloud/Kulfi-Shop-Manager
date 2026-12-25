@@ -451,12 +451,16 @@ function App({
       )}
     </Panel>
   );
-  // Phone bottom menu: Kiosk is the big button in the middle for everyone.
+  // Phone bottom menu: Kiosk is in the middle for everyone, highlighted.
   // The owner's other pages open from the menu icon in the phone header.
   const mobile = staff
     ? ["today", "returns", "kiosk", "collection"]
     : ["dashboard", "daily", "kiosk", "inventory", "staff"];
   const mobileTabs = staff ? [...mobile, "more"] : mobile;
+  // -1 when the open page is not in the bar: then no tab is raised.
+  const openTab = mobileTabs.indexOf(
+    staff && !mobile.includes(page) ? "more" : page,
+  );
   const mobileLabel: Record<string, string> = {
     dashboard: "home",
     today: "home",
@@ -717,30 +721,34 @@ function App({
             )}
           </ActionSlots.Provider>
         </main>
+        {/* The Thulir tracker's floating bar: the open tab's icon sits in a
+            circle, in a notch that slides between the tabs. */}
         <nav className="mobile">
-          {mobileTabs.map((n) => {
-            const Icon = icons[n];
-            const active = n === "more" ? !mobile.includes(page) : page === n;
-            return (
-              <a
-                key={n}
-                href={link(n)}
-                className={n === "kiosk" ? "kioskTab" : undefined}
-                aria-current={active ? "page" : undefined}
-              >
-                {/* Thulir-style cut-out: the page colour flows into the bar. */}
-                {active && (
-                  <>
-                    <i className="notch" aria-hidden />
-                    <i className="fillet left" aria-hidden />
-                    <i className="fillet right" aria-hidden />
-                  </>
-                )}
-                <Icon size={20} />
-                <span>{t(mobileLabel[n])}</span>
-              </a>
-            );
-          })}
+          <div
+            className="mobileBar"
+            style={
+              {
+                "--tabs": mobileTabs.length,
+                "--tab": openTab,
+              } as React.CSSProperties
+            }
+          >
+            {openTab >= 0 && <i className="mobileBubble" aria-hidden />}
+            {mobileTabs.map((n, i) => {
+              const Icon = icons[n];
+              return (
+                <a
+                  key={n}
+                  href={link(n)}
+                  className={n === "kiosk" ? "kioskTab" : undefined}
+                  aria-current={i === openTab ? "page" : undefined}
+                >
+                  <Icon size={22} />
+                  <span>{t(mobileLabel[n])}</span>
+                </a>
+              );
+            })}
+          </div>
         </nav>
       </div>
     </>
