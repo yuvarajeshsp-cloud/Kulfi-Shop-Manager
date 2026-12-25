@@ -335,3 +335,7 @@ An amount field that has not been filled is empty with a plain 0 as the hint, so
 ## 25 December 2026 • Kiosk button lower in the phone menu
 
 The round Kiosk button now sits inside the bottom bar instead of rising above it, so it no longer covers the fields and buttons behind it.
+
+## 25 December 2026 • Kiosk is a normal tab in the phone menu
+
+The phone menu now follows the shared Thulir-style bar fully: all five tabs are the same size, and the selected one, Kiosk included, is cut out of the bar. Kiosk is highlighted in orange with a white outline. The kiosk bill total stays on one line on small phones.

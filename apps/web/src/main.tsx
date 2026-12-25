@@ -729,20 +729,14 @@ function App({
                 aria-current={active ? "page" : undefined}
               >
                 {/* Thulir-style cut-out: the page colour flows into the bar. */}
-                {active && n !== "kiosk" && (
+                {active && (
                   <>
                     <i className="notch" aria-hidden />
                     <i className="fillet left" aria-hidden />
                     <i className="fillet right" aria-hidden />
                   </>
                 )}
-                {n === "kiosk" ? (
-                  <b className="kioskOrb">
-                    <Icon size={22} />
-                  </b>
-                ) : (
-                  <Icon size={20} />
-                )}
+                <Icon size={20} />
                 <span>{t(mobileLabel[n])}</span>
               </a>
             );

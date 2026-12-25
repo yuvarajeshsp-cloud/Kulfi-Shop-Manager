@@ -848,14 +848,14 @@ test("fresh disposable setup through staff offline sign-in", async ({
   // browsers. Saying no leaves the day open.
   const question = panel.getByRole("dialog");
   await panel.setViewportSize({ width: 390, height: 844 });
-  // The round Kiosk button stays inside the bottom bar.
-  expect(
-    await panel.evaluate(
-      () =>
-        document.querySelector(".kioskOrb")!.getBoundingClientRect().top -
-        document.querySelector("nav.mobile")!.getBoundingClientRect().top,
-    ),
-  ).toBeGreaterThanOrEqual(0);
+  // Every tab in the bottom menu is the same: icons sit on one line.
+  const iconTops = await panel
+    .locator("nav.mobile a > svg")
+    .evaluateAll((all) =>
+      all.map((x) => Math.round(x.getBoundingClientRect().top)),
+    );
+  expect(iconTops).toHaveLength(5);
+  expect(new Set(iconTops).size).toBe(1);
   await panel.getByRole("button", { name: "Close day", exact: true }).click();
   await expect(question).toContainText("Close this day");
   await panel.screenshot({ path: "test-results/closeQuestion.png" });

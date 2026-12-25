@@ -1616,31 +1616,19 @@ a.refLink {
 a.refLink:hover {
   text-decoration-color: currentColor;
 }
-/* The round Kiosk button sits inside the bar, so it never covers the page. */
-.workspace nav.mobile a.kioskTab {
-  justify-content: flex-end;
-  gap: 1px;
-  padding-bottom: 5px;
-  color: white;
+/* Kiosk is a normal tab, picked out in kulfi orange with an outline. When it
+   is the open page it uses the same cut-out as the others. */
+.workspace nav.mobile a.kioskTab:not([aria-current]) {
+  color: #3d2400;
   font-weight: 700;
 }
-.workspace nav.mobile .kioskOrb {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  margin: 0;
-  border-radius: 50%;
+.workspace nav.mobile a.kioskTab:not([aria-current])::before {
+  content: "";
+  position: absolute;
+  inset: 5px 5px 11px;
+  border: 2px solid white;
+  border-radius: 16px;
   background: #f3a83b;
-  color: #3d2400;
-}
-.workspace nav.mobile a.kioskTab[aria-current] .kioskOrb {
-  background: white;
-  color: var(--teal);
-}
-.workspace nav.mobile a.kioskTab[aria-current] {
-  color: white;
 }
 /* Menu icon in the phone header: the owner's other pages. */
 .workspace > header .mobileMore {

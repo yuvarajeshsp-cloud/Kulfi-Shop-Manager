@@ -527,6 +527,7 @@
 }
 .kiosk .kioskTotal strong {
   font-size: 22px;
+  white-space: nowrap;
 }
 .kiosk .kioskPay {
   font-size: 16px;
