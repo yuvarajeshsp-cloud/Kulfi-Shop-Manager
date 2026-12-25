@@ -743,7 +743,17 @@ function App({
                   className={n === "kiosk" ? "kioskTab" : undefined}
                   aria-current={i === openTab ? "page" : undefined}
                 >
-                  <Icon size={22} />
+                  {n === "kiosk" ? (
+                    <picture className="kioskLogo">
+                      <source
+                        media="(prefers-reduced-motion: reduce)"
+                        srcSet="/mark.svg"
+                      />
+                      <img src="/melting-v2.gif" alt="" />
+                    </picture>
+                  ) : (
+                    <Icon size={22} />
+                  )}
                   <span>{t(mobileLabel[n])}</span>
                 </a>
               );

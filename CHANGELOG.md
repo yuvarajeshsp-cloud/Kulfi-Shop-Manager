@@ -342,4 +342,4 @@ The phone menu now follows the shared Thulir-style bar fully: all five tabs are 
 
 ## 25 December 2026 • Phone menu like the Thulir tracker
 
-The phone menu is now the Thulir tracker's floating bar in Kulfi colours: a light rounded bar where the open tab's icon rises into a circle that slides between tabs. Kiosk stays highlighted in orange with an outline.
+The phone menu is now the Thulir tracker's floating bar in Kulfi colours: a light rounded bar where the open tab's icon rises into a circle that slides between tabs. Kiosk wears the melting kulfi from the loading screen (the still logo when the phone asks for less motion).

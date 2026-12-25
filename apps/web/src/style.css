@@ -1640,20 +1640,39 @@ a.refLink {
 a.refLink:hover {
   text-decoration-color: currentColor;
 }
-/* Kiosk is picked out in kulfi orange with an outline until it is open; then
-   it rises into the circle like the others. */
-.workspace nav.mobile a.kioskTab:not([aria-current]) {
-  color: #3d2400 !important;
-  font-weight: 750;
+/* Kiosk wears the melting kulfi from the loading screen. The picture has a
+   white margin, so it is enlarged and cropped to its green tile. When Kiosk is
+   open it fills the raised circle. */
+.workspace nav.mobile .kioskLogo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 28%;
+  background: #08695e;
+  transition: transform 0.4s cubic-bezier(0.3, 1.25, 0.5, 1);
 }
-.workspace nav.mobile a.kioskTab:not([aria-current])::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 10px 4px 4px;
-  border: 2px solid #c77700;
-  border-radius: 16px;
-  background: #f3a83b;
+.workspace nav.mobile .kioskLogo img {
+  width: 48px;
+  max-width: none;
+  height: 48px;
+  margin: -7px;
+}
+.workspace nav.mobile a[aria-current] .kioskLogo {
+  border-radius: 50%;
+  transform: translateY(-7px) scale(1.3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace nav.mobile .kioskLogo {
+    transition: none;
+  }
+  .workspace nav.mobile .kioskLogo img {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+  }
 }
 /* Menu icon in the phone header: the owner's other pages. */
 .workspace > header .mobileMore {

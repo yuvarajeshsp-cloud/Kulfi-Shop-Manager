@@ -851,10 +851,10 @@ test("fresh disposable setup through staff offline sign-in", async ({
   // The open tab's icon is raised into the circle; the others share one line.
   await expect
     .poll(() =>
-      panel.locator("nav.mobile a > svg").evaluateAll((all) => {
-        const tops = all.map((x) => x.getBoundingClientRect().top);
-        const base = Math.max(...tops);
-        return tops.map((x) => Math.round(base - x));
+      panel.locator("nav.mobile a > :is(svg, picture)").evaluateAll((all) => {
+        const ends = all.map((x) => x.getBoundingClientRect().bottom);
+        const base = Math.max(...ends);
+        return ends.map((x) => Math.round(base - x));
       }),
     )
     .toEqual([0, 13, 0, 0, 0]);
