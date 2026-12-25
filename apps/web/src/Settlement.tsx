@@ -1,3 +1,4 @@
+import { ask } from "./Ask";
 import { BarList, CompareBar } from "./Charts";
 import { KulfiGlyph } from "./KulfiGlyph";
 import { billTotals, mergeBills } from "./kioskOps";
@@ -408,9 +409,12 @@ export function OwnerSettlement({
         />
       ) : mode === "reopen" ? (
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (reason.trim().length >= 3 && window.confirm(t("reopenWarning")))
+            if (
+              reason.trim().length >= 3 &&
+              (await ask(t("reopenWarning"), t("reopenDay")))
+            )
               void mutate("reopenDay", { reason, confirmed: true });
           }}
         >
@@ -689,13 +693,13 @@ function ReviewForm({
     ) &&
     Object.values(fields).every((v) => Number.isSafeInteger(parseMoney(v))) &&
     (!parsed.expense || !!r.expenseCategory?.trim());
-  function submit(close: boolean) {
+  async function submit(close: boolean) {
     if (!valid) {
       fail("reviewError");
       return;
     }
     fail("");
-    if (close && !window.confirm(t("closeWarning"))) return;
+    if (close && !(await ask(t("closeWarning"), t("closeDay")))) return;
     save(parsed, close);
   }
   return (

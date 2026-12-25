@@ -1,3 +1,4 @@
+import { ask } from "./Ask";
 import { Legend, StackBar } from "./Charts";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
@@ -606,11 +607,11 @@ export function Finance({ type, record }: { type: Type; record: string }) {
           {!detail.voided &&
             (type === "salary" || detail.source === "business") && (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
                   if (
                     reason.trim().length >= 3 &&
-                    window.confirm(label("reverseWarning"))
+                    (await ask(label("reverseWarning"), label("reverse")))
                   )
                     void submit("financeReverse", {
                       type,

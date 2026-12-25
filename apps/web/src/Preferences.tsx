@@ -8,6 +8,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { periods } from "../../../packages/shared/reports";
+import { AskHost } from "./Ask";
 import { periodLabels } from "./Period";
 const charts = [
   "rep_salesTrend",
@@ -80,6 +81,7 @@ export function Personalize({
         ].join(" ")}
       >
         {children}
+        <AskHost />
       </div>
     </Context.Provider>
   );

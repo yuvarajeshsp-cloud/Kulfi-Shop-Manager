@@ -323,3 +323,7 @@ Many-coloured columns became ranked bars in one colour, each with its amount. Pr
 ## 24 December 2026 • More kinds of dashboard charts
 
 Each question has its own kind of chart. Sales by product: tiles sized by sales, with the kulfi picture. Verified collections and expenses by category: rings with the total in the middle. New sales calendar: darker days sold more, open days are outlined, and a day opens its record; long periods run week by week. Fast-moving products: rows of kulfi pictures. Slow-moving products: dots. Current inventory: 100 squares. The sales calendar and fast-moving products are always on show, and a saved chart order is kept when a chart is added. Tile and ring labels fit whole words with the larger-text setting too.
+
+## 25 December 2026 • Questions no longer depend on browser pop-ups
+
+Some phone browsers silently block the browser's own confirm box and answer "no", so Close day did nothing and showed no error. Close day, Reopen day, reversing a loss or finance entry, cancelling a kiosk bill, discarding an offline change, signing out with unsent work, and revoking a device or developer now ask in the app's own box.

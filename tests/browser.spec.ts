@@ -776,8 +776,11 @@ test("fresh disposable setup through staff offline sign-in", async ({
     await page.goto("/#staff/sync");
     await expect(page.locator("main")).toContainText("Conflict");
     await expect(page.locator("main")).toContainText("₹500");
-    page.once("dialog", (d) => d.accept());
     await page.locator("main").getByRole("button", { name: "Discard" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Discard" })
+      .click();
     await page.goto("/#staff/collection");
     await cat.locator(".recordLink").first().click();
     await cat.getByLabel("Reported cash").fill("500.00");
@@ -833,8 +836,21 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(
     panel.getByLabel("Verified usable return · QA product"),
   ).toHaveValue("6");
-  panel.once("dialog", (d) => d.accept());
+  // The question is the app's own: browser pop-ups are blocked in some phone
+  // browsers. Saying no leaves the day open.
+  const question = panel.getByRole("dialog");
+  await panel.setViewportSize({ width: 390, height: 844 });
   await panel.getByRole("button", { name: "Close day", exact: true }).click();
+  await expect(question).toContainText("Close this day");
+  await panel.screenshot({ path: "test-results/closeQuestion.png" });
+  await question.getByRole("button", { name: "Go back" }).click();
+  await expect(question).toHaveCount(0);
+  await expect(panel.locator(".dailyPage")).toContainText(
+    "Pending verification",
+  );
+  await panel.setViewportSize({ width: 1280, height: 800 });
+  await panel.getByRole("button", { name: "Close day", exact: true }).click();
+  await question.getByRole("button", { name: "Close day" }).click();
   await expect(panel.locator(".dailyPage")).toContainText("Closed");
   await expect(panel.locator(".deskTotals")).toContainText("₹660");
   const analytics = await admin.newPage();
@@ -1011,11 +1027,11 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await panel.getByText("History and reopen").click();
   await panel.getByRole("button", { name: "Reopen day" }).click();
   await panel.getByLabel("Reason for reopening").fill("Correct damaged count");
-  panel.once("dialog", (d) => d.accept());
   await panel
     .locator(".settlement form")
     .getByRole("button", { name: "Reopen day" })
     .click();
+  await question.getByRole("button", { name: "Reopen day" }).click();
   await expect(panel.locator(".dailyPage")).toContainText("Reopened");
   await panel.getByText("History and reopen").click();
   await panel.getByRole("button", { name: "Audit history" }).click();
@@ -1143,8 +1159,8 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await expect(
     panel.getByRole("button", { name: "Revoke access" }),
   ).toHaveCount(1);
-  panel.once("dialog", (d) => d.accept());
   await panel.getByRole("button", { name: "Revoke access" }).click();
+  await question.getByRole("button", { name: "Revoke access" }).click();
   await expect(panel.getByText("Device access revoked")).toBeVisible();
   await context.setOffline(false);
   await expect(page.locator(".switch")).toBeVisible();

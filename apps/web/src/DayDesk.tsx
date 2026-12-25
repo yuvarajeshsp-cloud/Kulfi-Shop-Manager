@@ -10,6 +10,7 @@ import {
   type Review,
 } from "../../../packages/shared/settlement";
 import { revenue } from "../../../packages/shared/sales";
+import { ask } from "./Ask";
 import { api } from "./access";
 import { KulfiGlyph } from "./KulfiGlyph";
 import { Loader } from "./Loader";
@@ -246,7 +247,7 @@ export function DayDesk({
     if (!cashValid) return fail("reviewError");
     if (money5.expense && !category.trim()) return fail("reviewError");
     if (close && !allReturned) return fail("returnError");
-    if (close && !window.confirm(t("closeWarning"))) return;
+    if (close && !(await ask(t("closeWarning"), t("closeDay")))) return;
     wait(true);
     fail("");
     try {

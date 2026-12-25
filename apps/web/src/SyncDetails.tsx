@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ask } from "./Ask";
 import { db } from "./offline";
 import { type useAssigned } from "./Daily";
 export function SyncDetails({
@@ -52,7 +53,8 @@ export function SyncDetails({
               <button
                 disabled={state.busy}
                 onClick={async () => {
-                  if (!window.confirm(t("syncDiscardWarning"))) return;
+                  if (!(await ask(t("syncDiscardWarning"), t("syncDiscard"))))
+                    return;
                   try {
                     await db.discard(scope, op.id);
                     fail("");

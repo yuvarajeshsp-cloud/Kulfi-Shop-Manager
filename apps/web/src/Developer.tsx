@@ -9,6 +9,7 @@ import {
   name,
   setup,
 } from "../../../packages/shared/registration";
+import { ask } from "./Ask";
 import { api, type Account } from "./access";
 import { Facts } from "./Records";
 import { Loader } from "./Loader";
@@ -136,7 +137,8 @@ export function DeveloperAccess({ user }: { user: Account }) {
       .catch((e) => setProblem(errorKey(e)));
   }, [tick]);
   async function remove(d: Developer) {
-    if (!window.confirm(t("dev_removeConfirm", { name: d.name }))) return;
+    if (!(await ask(t("dev_removeConfirm", { name: d.name }), t("dev_remove"))))
+      return;
     try {
       await api("revokeDeveloper", { id: d.id });
       refresh((n) => n + 1);

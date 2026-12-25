@@ -1,3 +1,4 @@
+import { askText } from "./Ask";
 import { KulfiGlyph } from "./KulfiGlyph";
 import { CategoryChips, categoriesOf } from "./DayDesk";
 import { byTypeAndCode } from "./ProductPicker";
@@ -334,7 +335,9 @@ export function Kiosk({
   }
   async function cancel(bill: Bill) {
     if (!day) return;
-    const reason = window.prompt(t("kiosk_voidReason"))?.trim();
+    const reason = (
+      await askText(t("kiosk_voidReason"), t("kiosk_cancel"))
+    )?.trim();
     if (!reason || reason.length < 3) return;
     try {
       if (staff) await state.voidBill(day, bill.id, reason);

@@ -1,3 +1,4 @@
+import { ask } from "./Ask";
 import { StaffMonth } from "./StaffCharts";
 import { IncentiveSettings } from "./Incentive";
 import { Grid, pages } from "./Workspace";
@@ -435,7 +436,7 @@ export function Gate({
     if (
       user &&
       (await db.hasWork(scopeOf(user))) &&
-      !window.confirm(t("syncLeaveWarning"))
+      !(await ask(t("syncLeaveWarning"), t("logout")))
     )
       return;
     if (offline) {
@@ -1028,8 +1029,8 @@ export function Manage({
                   <p>{t("thisDevice")}</p>
                 ) : (
                   <button
-                    onClick={() => {
-                      if (confirm(t("revokeHint")))
+                    onClick={async () => {
+                      if (await ask(t("revokeHint"), t("revoke")))
                         void save("revoke", { id: d.id });
                     }}
                     disabled={busy}

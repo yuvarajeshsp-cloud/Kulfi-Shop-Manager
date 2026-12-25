@@ -1,3 +1,4 @@
+import { ask } from "./Ask";
 import { Grid, pages } from "./Workspace";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
@@ -126,7 +127,10 @@ export function ShopLoss({ record }: { record: string }) {
   const [voiding, confirmVoid] = useState(false),
     [reasonText, setReasonText] = useState("");
   async function voidLoss(loss: Loss) {
-    if (reasonText.trim().length < 3 || !window.confirm(t("voidLossWarning")))
+    if (
+      reasonText.trim().length < 3 ||
+      !(await ask(t("voidLossWarning"), t("voidLoss")))
+    )
       return;
     const key = "void:" + loss.id + ":" + reasonText.trim();
     if (req.current.key !== key) req.current = { key, id: crypto.randomUUID() };

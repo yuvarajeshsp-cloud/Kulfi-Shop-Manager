@@ -1705,3 +1705,40 @@ a.refLink:hover {
     text-align: left;
   }
 }
+/* The app's own question box, used instead of browser pop-ups. */
+.askBox {
+  width: min(420px, calc(100vw - 32px));
+  max-width: none;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+}
+.night .askBox {
+  background: #152927;
+}
+.askBox p,
+.askBox label > span {
+  display: block;
+  margin: 0 0 18px;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+.askBox label .field {
+  width: 100%;
+  margin-bottom: 18px;
+}
+.askButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.askBox .askButtons .action {
+  width: 100%;
+  margin: 0;
+  min-height: 48px;
+}
+.askButtons .secondary {
+  background: white;
+  color: var(--teal);
+  border: 1px solid var(--teal);
+}
