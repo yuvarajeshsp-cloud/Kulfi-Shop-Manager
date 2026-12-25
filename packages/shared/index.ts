@@ -26,5 +26,8 @@ export const inr = (locale: string, n: number) => {
     maximumFractionDigits: digits,
   }).format(n);
 };
+// An amount as typed in a field: 4090, or 12.50 when there are paise.
+export const plainAmount = (paise: number) =>
+  paise % 100 ? (paise / 100).toFixed(2) : String(paise / 100);
 export const salaryLabel = (locale: string, paise: number) =>
   inr(locale, paise / 100);

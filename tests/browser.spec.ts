@@ -804,14 +804,22 @@ test("fresh disposable setup through staff offline sign-in", async ({
   await panel.reload();
   const review = panel.locator(".dayDesk");
   await expect(review.locator(".deskTable thead th")).toHaveCount(7);
-  await expect(review.getByLabel("Reported cash")).toHaveValue("500.00");
+  await expect(review.getByLabel("Reported cash")).toHaveValue("500");
   await review
     .getByRole("button", { name: "Add non-sale stock · QA product" })
     .click();
   await review.getByLabel("Non-sale reason").selectOption("damaged");
   await review.getByLabel("Quantity", { exact: true }).fill("2");
   await review.getByLabel("Verified usable return · QA product").fill("6");
-  await review.getByLabel("Cash handed over").fill("490.00");
+  // An amount not entered yet is empty with a plain 0 as the hint.
+  const handover = review.getByLabel("Cash handed over");
+  await expect(handover).toHaveValue("");
+  await expect(handover).toHaveAttribute("placeholder", "0");
+  await handover.fill("490");
+  await expect(handover).toHaveCSS("background-image", /svg/);
+  await review
+    .locator(".deskCash")
+    .screenshot({ path: "test-results/amountFields.png" });
   await review.getByLabel("Verified UPI").fill("160.00");
   await review.getByLabel("Approved expenses from cash").fill("10.00");
   await review.getByLabel("Expense category").fill("Petrol");
@@ -840,6 +848,14 @@ test("fresh disposable setup through staff offline sign-in", async ({
   // browsers. Saying no leaves the day open.
   const question = panel.getByRole("dialog");
   await panel.setViewportSize({ width: 390, height: 844 });
+  // The round Kiosk button stays inside the bottom bar.
+  expect(
+    await panel.evaluate(
+      () =>
+        document.querySelector(".kioskOrb")!.getBoundingClientRect().top -
+        document.querySelector("nav.mobile")!.getBoundingClientRect().top,
+    ),
+  ).toBeGreaterThanOrEqual(0);
   await panel.getByRole("button", { name: "Close day", exact: true }).click();
   await expect(question).toContainText("Close this day");
   await panel.screenshot({ path: "test-results/closeQuestion.png" });

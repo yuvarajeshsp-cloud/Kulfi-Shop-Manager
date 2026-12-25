@@ -738,7 +738,7 @@ function App({
                 )}
                 {n === "kiosk" ? (
                   <b className="kioskOrb">
-                    <Icon size={26} />
+                    <Icon size={22} />
                   </b>
                 ) : (
                   <Icon size={20} />

@@ -9,7 +9,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Pencil, ImagePlus, IceCreamBowl, Tags, History } from "lucide-react";
 import { api } from "./access";
-import { languages, salaryLabel as money } from "../../../packages/shared";
+import {
+  plainAmount,
+  languages,
+  salaryLabel as money,
+} from "../../../packages/shared";
 import { Input, Select, Button } from "../../../packages/ui";
 import "./catalog.css";
 type Category = { id: string; name: string; version: number };
@@ -591,16 +595,17 @@ export function Catalog({ record }: { record: string }) {
                 ).map((k, i) => (
                   <label key={k}>
                     {t(k)}
-                    {i < 2 ? " (₹)" : ""}
                     <Input
                       name={k}
                       required
                       inputMode={i < 2 ? "decimal" : "numeric"}
+                      placeholder={i < 2 ? "0" : undefined}
+                      className={i < 2 ? "rupee" : undefined}
                       defaultValue={
                         product
                           ? [
-                              (product.reference_paise / 100).toFixed(2),
-                              (product.selling_paise / 100).toFixed(2),
+                              plainAmount(product.reference_paise),
+                              plainAmount(product.selling_paise),
                               product.min_stock,
                               product.target_stock,
                               product.pack_size ?? 1,

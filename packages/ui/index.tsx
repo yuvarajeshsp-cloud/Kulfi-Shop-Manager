@@ -5,6 +5,17 @@ export function Button(props: ComponentProps<"button">) {
 export function Input(props: ComponentProps<"input">) {
   return <input {...props} className={"field " + (props.className || "")} />;
 }
+// An amount in rupees: the ₹ sign sits inside the field, 0 is only a hint.
+export function MoneyInput(props: ComponentProps<"input">) {
+  return (
+    <Input
+      inputMode="decimal"
+      placeholder="0"
+      {...props}
+      className={"rupee " + (props.className || "")}
+    />
+  );
+}
 export function Select(props: ComponentProps<"select">) {
   return <select {...props} className={"field " + (props.className || "")} />;
 }

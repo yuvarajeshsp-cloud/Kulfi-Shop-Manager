@@ -7,7 +7,7 @@ import { PeriodBar, usePeriod } from "./Period";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { inr } from "../../../packages/shared";
 import { useTranslation } from "react-i18next";
-import { Button, Input, Select } from "../../../packages/ui";
+import { MoneyInput, Button, Input, Select } from "../../../packages/ui";
 import { balance } from "../../../packages/shared/finance";
 import { api } from "./access";
 import { AddRecord, Facts } from "./Records";
@@ -505,10 +505,9 @@ export function Finance({ type, record }: { type: Type; record: string }) {
           )}
           {(type === "expenses" || kind !== "accrual") && (
             <label>
-              {label("amount")} (₹)
-              <Input
+              {label("amount")}
+              <MoneyInput
                 required
-                inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />

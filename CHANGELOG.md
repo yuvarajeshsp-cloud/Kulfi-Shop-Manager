@@ -327,3 +327,11 @@ Each question has its own kind of chart. Sales by product: tiles sized by sales,
 ## 25 December 2026 • Questions no longer depend on browser pop-ups
 
 Some phone browsers silently block the browser's own confirm box and answer "no", so Close day did nothing and showed no error. Close day, Reopen day, reversing a loss or finance entry, cancelling a kiosk bill, discarding an offline change, signing out with unsent work, and revoking a device or developer now ask in the app's own box.
+
+## 25 December 2026 • Amount fields without .00
+
+An amount field that has not been filled is empty with a plain 0 as the hint, so there is nothing to delete before typing; empty counts as 0. Whole amounts read 4090, and paise still show as 12.50. The ₹ sign sits inside every amount field, before the number.
+
+## 25 December 2026 • Kiosk button lower in the phone menu
+
+The round Kiosk button now sits inside the bottom bar instead of rising above it, so it no longer covers the fields and buttons behind it.

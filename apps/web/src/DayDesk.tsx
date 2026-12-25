@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, Input, Select } from "../../../packages/ui";
+import { MoneyInput, Button, Input, Select } from "../../../packages/ui";
 import {
   reasons,
   reconcile,
@@ -507,8 +507,7 @@ export function DayDesk({
             ).map(([k, label, locked]) => (
               <label key={k}>
                 {t(label)}
-                <Input
-                  inputMode="decimal"
+                <MoneyInput
                   value={cash[k]}
                   readOnly={locked}
                   onChange={(e) => setCash({ ...cash, [k]: e.target.value })}

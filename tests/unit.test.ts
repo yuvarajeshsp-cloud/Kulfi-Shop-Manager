@@ -10,7 +10,8 @@ import {
 } from "../apps/web/src/DashCharts";
 import { chartOrder } from "../apps/web/src/Preferences";
 import { periods, reportRange } from "../packages/shared/reports";
-import { date, inr, environment } from "../packages/shared";
+import { date, inr, environment, plainAmount } from "../packages/shared";
+import { moneyText, parseMoney } from "../apps/web/src/Settlement";
 import { Local } from "../apps/web/src/offline";
 it("rejects invalid ports", () =>
   expect(() => environment.parse({ WEB_PORT: 99999 })).toThrow());
@@ -347,4 +348,12 @@ it("a name keeps its colour, and a saved chart order survives a new chart", () =
   expect(order.slice(0, 2)).toEqual(["rep_profit", "rep_salesTrend"]);
   expect(order.indexOf("dash_calendar")).toBeLessThan(6);
   expect(new Set(order).size).toBe(12);
+});
+it("amount fields have no .00 and an empty one counts as 0", () => {
+  expect([409000, 1250, 0].map(plainAmount)).toEqual(["4090", "12.50", "0"]);
+  expect([409000, 1250, 0].map(moneyText)).toEqual(["4090", "12.50", ""]);
+  expect(["", "4090", "4090.", "12.5", "4090.00"].map(parseMoney)).toEqual([
+    0, 409000, 409000, 1250, 409000,
+  ]);
+  expect(parseMoney("abc")).toBeNaN();
 });

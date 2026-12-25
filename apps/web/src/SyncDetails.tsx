@@ -1,3 +1,4 @@
+import { plainAmount } from "../../../packages/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ask } from "./Ask";
@@ -45,8 +46,8 @@ export function SyncDetails({
             ))}
             {p.cash !== undefined && (
               <p>
-                {t("cash")} ₹{(p.cash / 100).toFixed(2)} · {t("upi")} ₹
-                {((p.upi || 0) / 100).toFixed(2)}
+                {t("cash")} ₹{plainAmount(p.cash)} · {t("upi")} ₹
+                {plainAmount(p.upi || 0)}
               </p>
             )}
             {op.state !== "syncing" && (

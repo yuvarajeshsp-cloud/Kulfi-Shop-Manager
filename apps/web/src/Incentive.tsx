@@ -1,4 +1,5 @@
 // Owner sets slab incentives per staff member; staff see progress in the kiosk.
+import { MoneyInput } from "../../../packages/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
@@ -171,9 +172,7 @@ export function IncentiveSettings({
           </label>
           <label>
             {t("inc_amount")}
-            <input
-              className="field"
-              inputMode="decimal"
+            <MoneyInput
               value={r.amount}
               onChange={(e) =>
                 setRows(

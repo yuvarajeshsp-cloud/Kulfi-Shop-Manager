@@ -18,8 +18,8 @@ import {
   PackageCheck,
 } from "lucide-react";
 import { api } from "./access";
-import { Input, Select, Button } from "../../../packages/ui";
-import { inr } from "../../../packages/shared";
+import { MoneyInput, Input, Select, Button } from "../../../packages/ui";
+import { plainAmount, inr } from "../../../packages/shared";
 import "./stock.css";
 type Product = {
   id: string;
@@ -564,7 +564,7 @@ function Purchase({
   // the edit icon is pressed (or the product has no price yet).
   const listPrice = (id: string) => {
     const r = find(id)?.reference_paise;
-    return r ? (r / 100).toFixed(2) : "";
+    return r ? plainAmount(r) : "";
   };
   const choose = (id: string) => {
     const price = listPrice(id);
@@ -808,12 +808,11 @@ function Purchase({
                 )}
               </label>
               <label>
-                {t("unitCost")} (₹) {mark}
+                {t("unitCost")} {mark}
                 <span className="costField">
-                  <Input
+                  <MoneyInput
                     required
                     name="price"
-                    inputMode="decimal"
                     readOnly={!editable}
                     value={entry.price}
                     onChange={(e) =>

@@ -35,6 +35,7 @@ import {
   CloudOff,
 } from "lucide-react";
 import {
+  plainAmount,
   type Locale,
   languages,
   salaryLabel,
@@ -157,6 +158,8 @@ function Field({
           type={secret && !visible ? "password" : type}
           name={name}
           inputMode={mode}
+          className={mode === "decimal" ? "rupee" : undefined}
+          placeholder={mode === "decimal" ? "0" : undefined}
           autoComplete={
             secret
               ? name === "secret"
@@ -963,9 +966,7 @@ export function Manage({
                       name="amount"
                       mode="decimal"
                       value={
-                        person
-                          ? (person.salary_paise / 100).toFixed(2)
-                          : undefined
+                        person ? plainAmount(person.salary_paise) : undefined
                       }
                     />
                   </>

@@ -1,3 +1,4 @@
+import { plainAmount } from "../../../packages/shared";
 import { ask } from "./Ask";
 import { BarList, CompareBar } from "./Charts";
 import { KulfiGlyph } from "./KulfiGlyph";
@@ -6,7 +7,7 @@ import { Loader } from "./Loader";
 import { useReasons } from "./Advanced";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Input, Select } from "../../../packages/ui";
+import { MoneyInput, Button, Input, Select } from "../../../packages/ui";
 import {
   reasons,
   reconcile,
@@ -21,9 +22,11 @@ import { isReport } from "./Returns";
 import type { Session, useAssigned } from "./Daily";
 import "./settlement.css";
 
-export const moneyText = (n: number) => (n / 100).toFixed(2);
+// Amount fields: nothing entered shows the "0" hint and counts as 0.
+export const moneyText = (n: number) => (n ? plainAmount(n) : "");
 export function parseMoney(s: string) {
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(s)) return NaN;
+  if (!s.trim()) return 0;
+  if (!/^\d{1,10}(\.\d{0,2})?$/.test(s)) return NaN;
   const [a, b = ""] = s.split(".");
   return Number(a) * 100 + Number(b.padEnd(2, "0"));
 }
@@ -48,8 +51,8 @@ export function StaffCollection({
   const { t } = useTranslation();
   const sessions = state.data?.sessions || [];
   const s = sessions.find((x) => x.id === record);
-  const [cash, setCash] = useState("0.00"),
-    [upi, setUpi] = useState("0.00"),
+  const [cash, setCash] = useState(""),
+    [upi, setUpi] = useState(""),
     [loaded, load] = useState(false),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
@@ -212,8 +215,7 @@ export function StaffCollection({
           >
             <label>
               {t("cashCollected")}
-              <Input
-                inputMode="decimal"
+              <MoneyInput
                 value={cash}
                 readOnly={submitPage}
                 onChange={(e) => setCash(e.target.value)}
@@ -221,8 +223,7 @@ export function StaffCollection({
             </label>
             <label>
               {t("upiCollected")}
-              <Input
-                inputMode="decimal"
+              <MoneyInput
                 value={upi}
                 readOnly={submitPage}
                 onChange={(e) => setUpi(e.target.value)}
@@ -861,8 +862,7 @@ function ReviewForm({
                 expense: "approvedExpense",
               }[k],
             )}
-            <Input
-              inputMode="decimal"
+            <MoneyInput
               value={fields[k]}
               readOnly={!!data.cash && (k === "cash" || k === "upi")}
               onChange={(e) => amounts({ ...fields, [k]: e.target.value })}
