@@ -2,7 +2,7 @@
 
 Owner and staff app for running a kulfi franchise: catalogue, purchases, stock, daily issue, returns and settlement, shop wastage, salaries and expenses, smart restock, dashboard and reports. Works offline as an installable PWA, in English, Tamil, Telugu, Kannada and Malayalam.
 
-**Live:** https://kulfi-franchise-manager.kulfi-shop.workers.dev (Cloudflare Workers + D1)
+**Live:** https://app.kulfishop.workers.dev (Cloudflare Workers + D1)
 
 ## Layout
 

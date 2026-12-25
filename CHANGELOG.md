@@ -343,3 +343,7 @@ The phone menu now follows the shared Thulir-style bar fully: all five tabs are 
 ## 25 December 2026 • Phone menu like the Thulir tracker
 
 The phone menu is now the Thulir tracker's floating bar in Kulfi colours: a light rounded bar where the open tab's icon rises into a circle that slides between tabs. Kiosk wears the melting kulfi from the loading screen (the still logo when the phone asks for less motion).
+
+## 25 December 2026 • Shorter address
+
+The app moved to https://app.kulfishop.workers.dev. The Worker was renamed from `kulfi-franchise-manager` to `app` and the account's free address from `kulfi-shop` to `kulfishop`, both in the Cloudflare dashboard, so the secrets, the D1 database and the nightly job stayed attached. The old address no longer works.

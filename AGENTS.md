@@ -1,6 +1,6 @@
 # Working on Kulfi
 
-Kulfi Franchise Manager: owner and staff app for a kulfi franchise (catalogue, purchases, stock, daily issue/returns/settlement, shop loss, finance, restock, reports). Live at https://kulfi-franchise-manager.kulfi-shop.workers.dev.
+Kulfi Franchise Manager: owner and staff app for a kulfi franchise (catalogue, purchases, stock, daily issue/returns/settlement, shop loss, finance, restock, reports). Live at https://app.kulfishop.workers.dev.
 
 ## Stack
 - One Cloudflare Worker (`apps/worker`) serves the API under `/api/*` and the built web app; data in Cloudflare D1 (`kulfi`, binding `DB`). Config: `wrangler.toml`.

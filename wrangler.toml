@@ -1,6 +1,6 @@
 # Cloudflare Workers deployment on your own account.
 # Build first (npm run build), then: npm run deploy
-name = "kulfi-franchise-manager"
+name = "app"
 main = "dist/worker/index.js"
 compatibility_date = "2026-12-01"
 # dist/worker/index.js is already bundled (web assets inlined) by scripts/bundle.mjs.
