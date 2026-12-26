@@ -12,3 +12,7 @@ playwright-report/
 *.pem
 *.key
 .DS_Store
+*.jks
+*.keystore
+keystore.properties
+apps/mobile/www/

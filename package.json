@@ -7,6 +7,10 @@
     "packages/*"
   ],
   "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/share": "^8.0.4",
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource-variable/noto-sans": "^5.3.1",
     "@fontsource-variable/noto-sans-kannada": "^5.3.1",
@@ -42,6 +46,7 @@
     "test:backup": "npm run build && node tests/backup.mjs",
     "test:standalone": "node tests/standalone.mjs",
     "db:migrate": "wrangler d1 migrations apply kulfi --remote",
+    "android": "node scripts/android.mjs",
     "deploy": "npm run build && wrangler deploy",
     "test:owner": "node tests/owner-seller.mjs",
     "test:kiosk": "node tests/kiosk.mjs",
@@ -50,6 +55,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@capacitor/cli": "^8.7.2",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.5",

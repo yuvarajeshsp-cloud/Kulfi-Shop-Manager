@@ -347,3 +347,7 @@ The phone menu is now the Thulir tracker's floating bar in Kulfi colours: a ligh
 ## 25 December 2026 • Shorter address
 
 The app moved to https://app.kulfishop.workers.dev. The Worker was renamed from `kulfi-franchise-manager` to `app` and the account's free address from `kulfi-shop` to `kulfishop`, both in the Cloudflare dashboard, so the secrets, the D1 database and the nightly job stayed attached. The old address no longer works.
+
+## 26 December 2026 • Android app
+
+Added an Android app (`apps/mobile`, Capacitor) that opens the live site and keeps working offline. Backup files go to the phone's share screen, reports open the Android print screen, and Back leaves the app open behind instead of doing nothing. Closing the share screen without saving no longer counts as a backup. `npm run android` builds the signed APK. Tested as owner and staff on an Android 16 emulator against a disposable shop.

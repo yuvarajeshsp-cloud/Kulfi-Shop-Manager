@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- apps/web/public/mark.svg, scaled into the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="4" android:translateY="6" android:pivotX="50" android:pivotY="50" android:scaleX="0.68" android:scaleY="0.68">
+        <group android:rotation="25" android:pivotX="50" android:pivotY="50">
+            <path android:fillColor="#ffbf63" android:pathData="M50,58a5,5 0 0 1 5,5v20a5,5 0 0 1 -10,0v-20a5,5 0 0 1 5,-5z" />
+            <path android:fillColor="#fff9df" android:pathData="M29,59L32,29C34,6 66,6 68,29L71,59Q71,66 64,66H36Q29,66 29,59" />
+            <path android:strokeColor="#f5ac43" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M42,32V50M56,32V50" />
+        </group>
+    </group>
+</vector>

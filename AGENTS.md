@@ -15,6 +15,12 @@ Kulfi Franchise Manager: owner and staff app for a kulfi franchise (catalogue, p
 - Every query is scoped by franchise. Business rules enforced by D1 triggers stay in the database.
 - Record screens: list first, Add action above the list, each row links to a detail page, editing separate with a way back.
 
+## Android app
+- `apps/mobile` is a Capacitor app (`com.rajesh.kulfi`) that opens the live site, so a normal deploy also updates the phones. A new APK is needed only when `apps/mobile` itself changes; raise `versionCode` in `apps/mobile/android/app/build.gradle` first.
+- `npm run android` builds the signed `dist/Kulfi.apk`. `npm run android -- --test` builds `dist/Kulfi-test.apk`, which installs beside it and opens a disposable shop at https://localhost:4180 (certificate: `apps/mobile/test-shop.key` and `app/src/debug/res/raw/test_ca.pem`; run `adb reverse tcp:4180 tcp:4180`).
+- Signing key: `apps/mobile/android/release.jks` and `keystore.properties`, ignored by git. Never commit, replace or lose them: phones accept updates only with the same key.
+- Downloads and printing go through `apps/web/src/device.ts`; plain `<a download>` and `window.print()` do nothing inside the app.
+
 ## Database changes
 - Add a new numbered file in `packages/database/d1/migrations/`; never edit a migration that is already applied.
 - Try it locally first: `npm run dev:setup` (or `npm run db:reset`) applies it to the local D1 database; `npm run dev` runs the app against it.

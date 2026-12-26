@@ -1,3 +1,4 @@
+import { saveFile } from "./device";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "./access";
@@ -167,11 +168,11 @@ export function Backup({ scope }: { scope: string }) {
             });
             const blob = await pack(snapshot, pass);
             await unpack(blob, pass, scope);
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = "Kulfi-" + snapshot.at.slice(0, 10) + ".kulfi";
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+            const saved = await saveFile(
+              "Kulfi-" + snapshot.at.slice(0, 10) + ".kulfi",
+              blob,
+            );
+            if (!saved) return;
             set(snapshot.at);
             localStorage.setItem(key, snapshot.at);
           }

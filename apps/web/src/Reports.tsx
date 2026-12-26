@@ -1,3 +1,4 @@
+import { printPage } from "./device";
 import { PageActions } from "./PageActions";
 import { Loader } from "./Loader";
 import { useEffect, useRef, useState } from "react";
@@ -294,7 +295,7 @@ export function Reports({ record, user }: { record: string; user?: Account }) {
   useEffect(() => {
     if (printing && printRequested.current) {
       printRequested.current = false;
-      window.print();
+      void printPage().catch(() => fail("service"));
     }
   }, [printing]);
   function changePreset(p: string) {
